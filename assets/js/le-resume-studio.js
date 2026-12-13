@@ -248,18 +248,44 @@
     clearTimeout(st.timer);
     st.timer = setTimeout(renderPreview, ms == null ? 180 : ms);
   }
+  /* The preview always ends as pages or as plain words with Try again; the shimmer never stays (owner, 14 December 2026:
+     "stuck with loading the preview"; the font decoder never answered, see docs/RESUME.md "The preview always ends").
+     - The design's fonts get PV.fonts ms (a picture behind the text a third of that); later than that the page is
+       drawn in a standard font (the zone in its plain colour) and drawn again when they are in.
+     - PV.dog ms without a result: the wait is replaced by a message and Try again. */
+  var PV = { fonts: 5000, dog: 20000 };
+  function pvClear(box) { [].slice.call(box.children).forEach(function (n) { if (!n.classList.contains('rsm-pop')) n.remove(); }); }
+  function pvWait(box) {
+    pvClear(box);
+    box.insertBefore(h('div', 'rsm-pv-wait', '<span class="skel rsm-pv-skel-a"></span><span class="skel rsm-pv-skel-b"></span><span class="skel rsm-pv-skel-c"></span><span class="skel rsm-pv-skel-d"></span><p class="rsm-pv-wait-t">Drawing your page…</p>', { role: 'status', 'aria-busy': 'true' }), box.firstChild);
+  }
+  function pvFail(box, why) {
+    pvClear(box);
+    var note = h('div', 'rsm-pv-fail', '<p><strong>The preview could not be drawn.</strong> ' + esc(why) + ' Your words are safe.</p>', { role: 'alert' });
+    note.appendChild(btn('btn', ic('redo') + '<span>Try again</span>', function () { schedule(0); }, { 'data-act': 'resume-pv-retry' }));
+    box.insertBefore(note, box.firstChild);
+    $('.rsm-pv-info', W).textContent = '';
+  }
   function renderPreview() {
     if (!st || !W || W.hidden) return;
-    var seq = ++st.seq, doc = RS.clone(st.doc), box = $('.rsm-pages', W);
-    if (!box.firstChild) box.innerHTML = '<div class="rsm-pv-wait" role="status" aria-busy="true"><span class="skel"></span></div>';
-    R.layout(doc).then(function (res) {
-      return R.webFonts(res).then(function () { return res; });
+    var mine = st, seq = ++st.seq, doc = RS.clone(st.doc), box = $('.rsm-pages', W);
+    var live = function () { return st === mine && seq === st.seq; };
+    if (!$('.rsm-page', box)) pvWait(box);
+    clearTimeout(st.dog);
+    st.dog = setTimeout(function () {
+      if (!live()) return;
+      st.seq++;
+      pvFail(box, 'It took too long.');
+    }, PV.dog);
+    Promise.resolve().then(function () { return R.layout(doc, { wait: PV.fonts }); }).then(function (res) {
+      return R.webFonts(res).then(function () { return res; }, function () { return res; });
     }).then(function (res) {
-      if (!st || seq !== st.seq) return;
+      if (!live()) return;
+      clearTimeout(st.dog);
       st.res = res;
       var scroll = box.scrollTop;
       /* redraw the pages, keep an open popover editor where it is */
-      [].slice.call(box.children).forEach(function (n) { if (!n.classList.contains('rsm-pop')) n.remove(); });
+      pvClear(box);
       var popEl = $('.rsm-pop', box);
       res.pages.forEach(function (pg, i) {
         var fig = h('figure', 'rsm-page', R.toSVG(pg, { hits: true, label: 'Résumé page ' + (i + 1) + ' of ' + res.pages.length }), { 'data-page': i });
@@ -271,9 +297,13 @@
       if (res.warnings.length) $('.rsm-pv-info', W).textContent += ' · ' + res.warnings[0].text;
       if (st.pop) markHit(st.pop.ref);
       if (st.mode === 'steps' && STEPS[st.step] && STEPS[st.step].id === 'finish') refreshCheck();
+      /* fonts or a picture that came after the page was drawn: draw it once more with them (fonts that failed in the
+         end: once more too, so the bar says so) */
+      [res.fontsLate, res.mediaLate].forEach(function (late, i) { if (late) late.then(function (got) { if ((got || !i) && st === mine) schedule(0); }, function () {}); });
     }).catch(function (e) {
-      if (!st || seq !== st.seq) return;
-      box.innerHTML = '<p class="ps-note" role="alert">The preview could not be drawn: ' + esc(e && e.message ? e.message : e) + '</p>';
+      if (!live()) return;
+      clearTimeout(st.dog);
+      pvFail(box, e && e.message ? String(e.message) : '');
     });
   }
   function hitAt(ev) {
@@ -1088,5 +1118,5 @@
     }, 0);
   }
 
-  PS.resume = { open: openNew, openEditor: openEditor, openInStudio: openInStudio, close: close, goStep: goStep, setMode: setMode, toMarkup: toMarkup, fillRich: fillRich, get doc() { return st && st.doc; }, STEPS: STEPS };
+  PS.resume = { open: openNew, openEditor: openEditor, openInStudio: openInStudio, close: close, goStep: goStep, setMode: setMode, toMarkup: toMarkup, fillRich: fillRich, get doc() { return st && st.doc; }, STEPS: STEPS, wait: PV };
 })(typeof window !== 'undefined' ? window : globalThis);

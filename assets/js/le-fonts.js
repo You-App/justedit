@@ -597,7 +597,7 @@
   function pdfTools() {
     return Promise.all([
       loadScript('assets/vendor/fontkit.umd.min.js', function () { return !!window.fontkit; }),
-      loadScript('assets/vendor/woff2-decompress.js', function () { return !!window.LEWoff2Decompress; }),
+      loadScript('assets/vendor/woff2-decode.js', function () { return !!window.LEWoff2Decompress; }),
       loadScript('assets/js/le-fonts-sfnt.js', function () { return !!window.LEFontSfnt; })
     ]);
   }
