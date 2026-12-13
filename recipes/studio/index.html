@@ -58,6 +58,21 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.4"/><path d="m21 15-4.2-4.2a1.5 1.5 0 0 0-2.1 0L7 18"/></svg><span>Open photo</span>
       <input type="file" id="rx-photo-2" accept="image/*,.heic,.heif">
     </label>
+    <!-- One tap to the Design Studio with the photo and this look on it (openStudio in le-recipes-ui.js). Phones reach it under More. -->
+    <button type="button" class="rx-tb rx-to-studio" id="rx-studio-top" aria-disabled="true" title="Open a photo first">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg><span class="rx-tb-label"><span class="rx-long">Open in </span>Design Studio</span>
+    </button>
+    <div class="rx-more">
+      <button type="button" class="rx-tb" id="rx-more" aria-haspopup="menu" aria-expanded="false" aria-controls="rx-more-menu">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span class="rx-tb-label">More</span>
+      </button>
+      <div class="rx-more-menu" id="rx-more-menu" role="menu" aria-label="More" hidden>
+        <button type="button" class="rx-more-item rx-to-studio" id="rx-studio-menu" role="menuitem" aria-disabled="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg>
+          <span><b>Open in Design Studio</b><small class="rx-studio-note">Open a photo first</small></span>
+        </button>
+      </div>
+    </div>
     <button type="button" class="btn btn-gold btn-sm rx-need-photo" id="rx-download">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Download</span>
     </button>
