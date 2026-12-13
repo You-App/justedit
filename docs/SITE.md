@@ -271,6 +271,12 @@ The scrim is the page colour (copy measured at 4.57:1 or more on the worst pixel
 
 **Hero clips.** `<video data-le-video="path/without-extension" poster="…" preload="none" muted loop playsinline>` anywhere on a page that loads `le-page-nav.js`: nothing is fetched with the page; after the load event and an idle moment a clip in view gets its `.webm` and `.mp4` sources (`data-le-video-m` names a phone cut for screens up to 600 px) and plays, pausing off screen and in hidden tabs. Under reduced motion, Save-Data or without IntersectionObserver it stays its poster (`data-le-video-still`).
 
+## Feature pages with their own layout
+
+An entry with `"page"` is laid out by its own module from the shared parts: `"page": "resume"` is `scripts/build-resume-page.js`
+(`/resume-builder/`, docs/RESUME.md, "The /resume-builder/ page"). It still needs every field a feature needs; it also reads
+`lead`, `relatedCards` and `coverLetter`.
+
 ## Photo and PDF hub tops, and the /tools/ top
 
 `/photo/` and `/pdf/` open with a working top instead of a picture (`showcaseHero()`, `hsDemos()`, `hsStudio()` and `hsPills()` in `scripts/build-pages.js`; `SHOWCASE` lists the hubs, `HS` holds each hub's jobs, samples and kinds, `HS_STUDIO` its studio section). No breadcrumb (the BreadcrumbList JSON-LD stays). Styles `assets/css/hub-hero.css`, behaviour `assets/js/le-hub-hero.js`, tests `tests/hub-heroes.test.js`. `/tools/` shares the drop card and the sticky bar (`toolsHero()`, `toolsPicks()`, `toolsPills()`; `tools-page.css`; `tests/tools-page.test.js`) and has no contents panel.

@@ -1,0 +1,273 @@
+{
+ "note": "Written by scripts/gen-media/resume-page-media.js. Do not edit by hand.",
+ "hero": [
+  {
+   "id": "atelier-cv",
+   "name": "Atelier",
+   "group": "Creative",
+   "blurb": "Dark side column with your photo",
+   "ats": "good",
+   "layout": "side-left",
+   "photo": true,
+   "src": "assets/photos/pages/resume/design-atelier-cv-",
+   "w": 720,
+   "h": 1024
+  },
+  {
+   "id": "horizon-cv",
+   "name": "Horizon",
+   "group": "Creative",
+   "blurb": "Colour band header, photo, skill tags",
+   "ats": "best",
+   "layout": "single",
+   "photo": true,
+   "src": "assets/photos/pages/resume/design-horizon-cv-",
+   "w": 720,
+   "h": 1024
+  },
+  {
+   "id": "dusk",
+   "name": "Dusk",
+   "group": "With images",
+   "blurb": "Midnight-to-teal photo header",
+   "ats": "best",
+   "layout": "single",
+   "photo": true,
+   "src": "assets/photos/pages/resume/design-dusk-",
+   "w": 720,
+   "h": 1024
+  }
+ ],
+ "designs": [
+  {
+   "id": "meridian-cv",
+   "name": "Meridian",
+   "group": "Standard",
+   "blurb": "Clean sans, rules under headings",
+   "ats": "best",
+   "layout": "single",
+   "photo": false,
+   "src": "assets/photos/pages/resume/design-meridian-cv-",
+   "w": 720,
+   "h": 1024
+  },
+  {
+   "id": "executive",
+   "name": "Executive",
+   "group": "Standard",
+   "blurb": "Serif name, contact on the right",
+   "ats": "best",
+   "layout": "single",
+   "photo": false,
+   "src": "assets/photos/pages/resume/design-executive-",
+   "w": 720,
+   "h": 1024
+  },
+  {
+   "id": "ivy",
+   "name": "Ivy",
+   "group": "Standard",
+   "blurb": "Traditional serif, centred, school first",
+   "ats": "best",
+   "layout": "single",
+   "photo": false,
+   "src": "assets/photos/pages/resume/design-ivy-",
+   "w": 720,
+   "h": 1024
+  },
+  {
+   "id": "swiss-cv",
+   "name": "Swiss",
+   "group": "Standard",
+   "blurb": "Grid: headings in the left column",
+   "ats": "best",
+   "layout": "single",
+   "photo": false,
+   "src": "assets/photos/pages/resume/design-swiss-cv-",
+   "w": 720,
+   "h": 1024
+  },
+  {
+   "id": "canvas-cv",
+   "name": "Canvas",
+   "group": "Creative",
+   "blurb": "Warm side column, timeline of roles",
+   "ats": "good",
+   "layout": "side-right",
+   "photo": true,
+   "src": "assets/photos/pages/resume/design-canvas-cv-",
+   "w": 720,
+   "h": 1024
+  },
+  {
+   "id": "editorial-cv",
+   "name": "Editorial",
+   "group": "Creative",
+   "blurb": "Magazine serif, numbered sections",
+   "ats": "best",
+   "layout": "single",
+   "photo": false,
+   "src": "assets/photos/pages/resume/design-editorial-cv-",
+   "w": 720,
+   "h": 1024
+  },
+  {
+   "id": "slate-cv",
+   "name": "Slate",
+   "group": "Creative",
+   "blurb": "Slate side column, skill dots",
+   "ats": "good",
+   "layout": "side-left",
+   "photo": true,
+   "src": "assets/photos/pages/resume/design-slate-cv-",
+   "w": 720,
+   "h": 1024
+  },
+  {
+   "id": "sunrise",
+   "name": "Sunrise",
+   "group": "Creative",
+   "blurb": "Coral side column, photo and dots",
+   "ats": "good",
+   "layout": "side-left",
+   "photo": true,
+   "src": "assets/photos/pages/resume/design-sunrise-",
+   "w": 720,
+   "h": 1024
+  },
+  {
+   "id": "marble",
+   "name": "Marble",
+   "group": "With images",
+   "blurb": "Carrara marble paper, refined serif",
+   "ats": "best",
+   "layout": "single",
+   "photo": false,
+   "src": "assets/photos/pages/resume/design-marble-",
+   "w": 720,
+   "h": 1024
+  },
+  {
+   "id": "monstera",
+   "name": "Monstera",
+   "group": "With images",
+   "blurb": "Leaf-shadow photo column, green and calm",
+   "ats": "good",
+   "layout": "side-right",
+   "photo": true,
+   "src": "assets/photos/pages/resume/design-monstera-",
+   "w": 720,
+   "h": 1024
+  },
+  {
+   "id": "skyline",
+   "name": "Skyline",
+   "group": "With images",
+   "blurb": "Architecture photo across the top",
+   "ats": "best",
+   "layout": "single",
+   "photo": true,
+   "src": "assets/photos/pages/resume/design-skyline-",
+   "w": 720,
+   "h": 1024
+  },
+  {
+   "id": "velvet",
+   "name": "Velvet",
+   "group": "With images",
+   "blurb": "Black and gold backdrop column, luxe",
+   "ats": "good",
+   "layout": "side-left",
+   "photo": true,
+   "src": "assets/photos/pages/resume/design-velvet-",
+   "w": 720,
+   "h": 1024
+  }
+ ],
+ "ats": {
+  "id": "atelier-cv",
+  "name": "Atelier",
+  "src": "assets/photos/pages/resume/ats-atelier-cv-",
+  "w": 720,
+  "h": 1024
+ },
+ "check": {
+  "score": 100,
+  "items": [
+   {
+    "id": "columns",
+    "level": "ok",
+    "text": "This design has two columns. Its PDF keeps the reading order (top, then main column, then side), and “ATS copy” saves a one-column version for online forms."
+   },
+   {
+    "id": "photo",
+    "level": "ok",
+    "text": "A photo is fine in India, Europe and much of Asia; leave it out for the US, UK, Canada and Australia, where employers ask for none."
+   },
+   {
+    "id": "text",
+    "level": "ok",
+    "text": "Every word in the PDF is real, selectable text in embedded fonts; nothing is a picture."
+   }
+  ]
+ },
+ "match": {
+  "score": 79,
+  "found": [
+   "design",
+   "product",
+   "product design",
+   "usability testing",
+   "health",
+   "prototyping",
+   "accessibility",
+   "apps",
+   "booking",
+   "designer",
+   "engineering",
+   "figma",
+   "fintech",
+   "management",
+   "research",
+   "senior",
+   "stakeholder",
+   "system",
+   "systems"
+  ],
+  "missing": [
+   "app",
+   "lead",
+   "managers",
+   "patient",
+   "sprint"
+  ],
+  "total": 24,
+  "advert": "Senior Product Designer, Health app. You will lead product design for our patient booking app, own the design system, run usability testing and user research, and work with engineering and product managers. We want 6+ years of product design, strong prototyping in Figma, accessibility (WCAG) experience, design systems experience and stakeholder management. Experience with health or fintech apps is a plus. Prototyping and usability testing every sprint."
+ },
+ "total": 39,
+ "portrait": {
+  "src": "assets/photos/pages/resume/portrait.webp",
+  "w": 200,
+  "h": 240
+ },
+ "steps": [
+  {
+   "name": "resume-gallery",
+   "src": "assets/photos/pages/resume/step-resume-gallery.webp",
+   "w": 800,
+   "h": 500
+  },
+  {
+   "name": "resume-about",
+   "src": "assets/photos/pages/resume/step-resume-about.webp",
+   "w": 800,
+   "h": 500
+  },
+  {
+   "name": "resume-check",
+   "src": "assets/photos/pages/resume/step-resume-check.webp",
+   "w": 800,
+   "h": 500
+  }
+ ]
+}
