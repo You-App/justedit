@@ -63,7 +63,7 @@ every design with the design's own colour and a pale yellow).
 The eight designs in **With images** put a picture from the site's own library (`assets/photos/stock/`, listed in
 `assets/data/stock-local.json`; made for JustEdit, no outside licence) behind a zone: the whole page (Marble, Linen:
 textures), the side column (Gallery, Monstera, Velvet) or the header band (Dusk, Spectrum, Skyline). Since 14 December
-2026 eight Creative designs draw one too and stay in their group: Paper (laid paper, page), Slate (slate stone), Mint
+2026 seven Creative designs draw one too and stay in their group: Paper (laid paper, page), Slate (slate stone), Mint
 (sage gradient) and Canvas (washi paper) in the side column, Horizon (teal waves), Terra (terracotta grain) and Cards
 (pastel orbs) in the header band. `tests/resume-designs.test.js` checks that every picture is a file of the library.
 
