@@ -570,7 +570,7 @@
       L.push(env.svg({ id: 'halftone', name: 'Halftone dots', markup: halftone(560, 560, C.rgba(ink2, dark ? 0.2 : 0.26), 34, v.photo ? 'tr' : 'br'), x: W - 560, y: v.photo ? (env.tall ? 120 : 0) : H - 560 - (env.tall ? 180 : 0), w: 560, h: 560 }));
       var tA = { x: M, y: top + 10, w: W - 2 * M, h: H - top - bottom - 20 }, foot = [];
       if (v.photo) {
-        var bw = W - 2 * M - 30, bh = Math.round(H * (env.tall ? 0.3 : env.square ? 0.27 : 0.34) * (n > 200 ? 0.78 : 1));
+        var bw = W - 2 * M - 30, bh = Math.round(H * (env.tall ? 0.3 : env.square ? 0.22 : 0.32) * (n > 200 ? 0.78 : 1));
         foot.push(env.rect({ id: 'print', name: 'Photo frame', x: M + 10, y: 0, w: bw + 20, h: bh + 20, radius: 34, fill: ink2, rotation: -2, shadow: { color: C.rgba(ink2, 1), blur: 0, x: 16, y: 16 } }));
         foot.push(env.photo({ id: 'photo', name: 'Photo', src: v.photo, x: M + 20, y: 10, w: bw, h: bh, radius: 26, rotation: -2, label: 'Add a photo' }));
         foot.push(env.shape('burst', { id: 'burst', name: 'Sticker', x: M + bw - 130, y: -66, w: 180, h: 180, fill: ink2, rotation: 12, params: { points: 14, innerRatio: 0.8 } }));
@@ -579,9 +579,9 @@
       var bar = env.rect({ id: 'bar', name: 'Bar', x: M, y: 0, w: 132, h: 20, fill: ink2 });
       var cr2 = creditsOf(v, env, { x: M, w: tA.w, ink: bg, muted: ink2, font: 'Space Grotesk', weight: 700, size: 30, track: 0.06, sfont: 'Space Grotesk', sweight: 500, ssize: 29, gap: 20, pill: { color: ink2, radius: 999, padding: 24, padY: 8, shape: 'line' } });
       if (cr2.length && v.author) { cr2[0].x += 24; cr2.forEach(function (l, i) { if (i) l.y += 10; }); }
-      var used2 = hOf2(foot) + hOf2(cr2) + 20 + 46 + 44 + (foot.length ? 110 : 0);
+      var used2 = hOf2(foot) + hOf2(cr2) + 20 + 46 + 46 + (foot.length ? 84 : 0);
       var big = env.text({ id: 'quote', name: 'Quote', text: q, x: M, y: 0, w: tA.w, h: Math.max(120, tA.h - used2), font: 'Archivo Black', weight: 400, size: v.photo ? sizeFor(n, [124, 96, 70, 54]) : sizeFor(n, [150, 116, 84, 62]), min: 26, lineHeight: 1.04, tracking: -0.012, color: ink2 });
-      cr2.gap = 96;
+      cr2.gap = 84;
       var blk2 = stackUp([bar, big, cr2, foot], 46);
       env.place(blk2, tA, foot.length ? 'bottom' : 'middle');
       if (foot.length) { var dy = Math.max(0, (blk2[0].y - tA.y) * 0.42); blk2.forEach(function (l) { if (foot.indexOf(l) < 0) l.y -= dy; }); }

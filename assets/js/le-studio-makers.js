@@ -302,7 +302,7 @@
     "photobook": ["02b44729","Photo book","5512abd5"],
     "photobooth": ["5531e2e5","Photobooth strip","89ea75e8"],
     "qrinvite": ["d7768b6e","Invitation with QR","1fd05259"],
-    "quote": ["29f7f1f1","Quote card","a1849eae"],
+    "quote": ["29f7f1f1","Quote card","a16735df"],
     "recap": ["84bc541d","Recap collage","2aceacf0"],
     "receipt": ["a429f145","Receipt list","19db7729"],
     "resume": ["70725417","CV on one page","1571cb90"],
@@ -323,7 +323,7 @@
      its cards live as before. */
   /* style-thumbs:start */
   var STYLE_THUMBS = {
-    "quote": ["2b3a2f9e",["square","portrait","story"],"a1849eae","editorial"]
+    "quote": ["de60d16e",["square","portrait","story"],"a16735df","editorial"]
   };
   /* style-thumbs:end */
   /* Before the maker's own code is here: the picture the form will open with (the first style at the first size, or
