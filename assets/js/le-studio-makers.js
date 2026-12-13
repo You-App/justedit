@@ -302,7 +302,7 @@
     "photobook": ["02b44729","Photo book","5512abd5"],
     "photobooth": ["5531e2e5","Photobooth strip","89ea75e8"],
     "qrinvite": ["d7768b6e","Invitation with QR","1fd05259"],
-    "quote": ["6c5a09b8","Quote card","2e9d09fc"],
+    "quote": ["29f7f1f1","Quote card","a1849eae"],
     "recap": ["84bc541d","Recap collage","2aceacf0"],
     "receipt": ["a429f145","Receipt list","19db7729"],
     "resume": ["70725417","CV on one page","1571cb90"],
@@ -315,12 +315,46 @@
     "zine": ["a38e12be","Mini zine","af60c66b"]
   };
   /* thumbs:end */
+  /* Ready-made pictures of a maker's styles (assets/img/makers/styles/<maker>/<style>-<size>.webp, about 200 px wide,
+     a few KB each), written by scripts/maker-style-thumbs.js from each style's own sample: the style cards show them at
+     once and never redraw (only the big preview shows the person's words), and the big preview shows the chosen style's
+     picture until its real drawing is ready. Each entry is [version, [size ids], source hash, first style]; tests/makers-quote.test.js
+     fails when the maker changed since (run node scripts/maker-style-thumbs.js --only=<id>). A maker missing here draws
+     its cards live as before. */
+  /* style-thumbs:start */
+  var STYLE_THUMBS = {
+    "quote": ["2b3a2f9e",["square","portrait","story"],"a1849eae","editorial"]
+  };
+  /* style-thumbs:end */
+  /* Before the maker's own code is here: the picture the form will open with (the first style at the first size, or
+     the ones asked for) starts loading with the maker, so the preview has it the moment the form appears. */
+  function warmStyle(id, opts) {
+    var t = STYLE_THUMBS[id];
+    if (!t || !t[3] || (opts && opts.edit)) return;
+    var sid = word(opts && opts.style) || t[3], size = word(opts && opts.size) || t[1][0];
+    if (t[1].indexOf(size) >= 0) new Image().src = root() + 'assets/img/makers/styles/' + id + '/' + sid + '-' + size + '.webp?v=' + t[0];
+  }
+  function word(s) { return typeof s === 'string' && /^[\w-]{1,40}$/.test(s) ? s : ''; }
+  function styleThumbUrl(m, sid, size) {
+    var t = STYLE_THUMBS[m.id];
+    if (!t || t[1].indexOf(size) < 0 || ST.noStyleStatic[m.id + '|' + sid + '|' + size]) return '';
+    return root() + 'assets/img/makers/styles/' + m.id + '/' + sid + '-' + size + '.webp?v=' + t[0];
+  }
   function thumbCanvas(id) {
     var m = M.get(id);
-    var vals = clone(m.sample.values || {});
+    var vals = sampleOf(m, m.styles[0].id);
     return images(null, m, vals).then(function (imgs) {
       return M.build(id, vals, { images: imgs, size: 'portrait', today: '2026-11-12' }).then(function (out) {
         return M.renderPage(out.pages[0], { images: imgs, maxEdge: 360 });
+      });
+    });
+  }
+  /* One style at one size with that style's own sample: what scripts/maker-style-thumbs.js saves. */
+  function styleCanvas(id, sid, size, edge) {
+    var m = M.get(id), vals = sampleOf(m, sid);
+    return images(null, m, vals).then(function (imgs) {
+      return M.build(id, vals, { images: imgs, style: sid, size: size, today: '2026-11-12' }).then(function (out) {
+        return M.renderPage(out.pages[0], { images: imgs, maxEdge: edge || 270 });
       });
     });
   }
@@ -432,6 +466,7 @@
     var extras = Promise.all([profileReady(), brandNow().catch(function () { return { brand: null }; })]);
     /* This maker only (and the helpers it waits for), and the maker of the page on screen (a run of its pages is kept). */
     var cur = c && c.scene && c.scene.toJSON ? c.scene.toJSON().maker : null;
+    warmStyle(id, opts);
     return Promise.all([M.ready(cur && cur.id && cur.id !== id ? [id, cur.id] : [id]), extras]).then(function (r) {
       var Pf = r[1][0], BR = r[1][1] || {};
       var m = M.get(id);
@@ -930,7 +965,7 @@
      time and only when its card is on screen; results are cached by maker, style, size and values. Styles with
      group 'luxury' come first under "Luxury"; with many styles the rest sit in folds (<details class="le-fold">), one
      per other group name, ungrouped ones under "More styles". Generic: works for every maker (docs/MAKERS.md). */
-  var GROUP_NAMES = { luxury: 'Luxury', essentials: 'Essentials', classic: 'Classic', modern: 'Modern', bold: 'Bold', playful: 'Playful', seasonal: 'Seasonal', minimal: 'Minimal' };
+  var GROUP_NAMES = { featured: 'Featured', luxury: 'Luxury', essentials: 'Essentials', classic: 'Classic', modern: 'Modern', bold: 'Bold', playful: 'Playful', seasonal: 'Seasonal', minimal: 'Minimal' };
   function groupName(g) { return GROUP_NAMES[g] || (g ? g.charAt(0).toUpperCase() + g.slice(1).replace(/-/g, ' ') : 'More styles'); }
   function styleGroups(m) {
     var lux = [], named = {}, order = [], rest = [];
@@ -940,6 +975,8 @@
       else rest.push(s);
     });
     var out = [];
+    /* 'featured' (a maker's best looks) leads when a maker has it; Luxury follows, also open. */
+    if (named.featured) { out.push({ id: 'featured', name: groupName('featured'), styles: named.featured }); order.splice(order.indexOf('featured'), 1); }
     if (lux.length) out.push({ id: 'luxury', name: groupName('luxury'), styles: lux });
     order.forEach(function (g) { out.push({ id: g, name: groupName(g), styles: named[g] }); });
     if (rest.length) out.push({ id: 'more', name: out.length ? 'More styles' : 'Styles', styles: rest });
@@ -948,6 +985,7 @@
   var THUMB_CAP = 360;
   ST.styleThumbs = {};
   ST.styleOrder = [];
+  ST.noStyleStatic = {};
   function thumbKey(F, sid, brand) { return F.m.id + '|' + sid + '|' + F.size + '|' + JSON.stringify(F.values) + (brand ? '|brand:' + brand.key : ''); }
   /* A card draws with the brand when it is the "Your brand" card, or every card does ("Apply my brand to every style"). */
   function cardBrand(F, btn) { return F.brand && (btn.getAttribute('data-brand') === '1' || F.brandAll) ? F.brand : null; }
@@ -1045,12 +1083,30 @@
           schedule(F, 0);
         };
         g.appendChild(b);
-        var key = thumbKey(F, s.id, cardBrand(F, b));
+        /* A ready-made picture: shown at once and kept (the card is the style, not the person's words). Only a card
+           that wears the person's brand, or a picture that will not load, is drawn live. */
+        var ready = !cardBrand(F, b) && styleThumbUrl(m, s.id, F.size);
+        if (ready) { staticStyle(F, b, ready, s.id); return; }
+        liveStyle(b, s.id, idx);
+      });
+      function liveStyle(b, sid, idx) {
+        var key = thumbKey(F, sid, cardBrand(F, b));
         if (ST.styleThumbs[key]) paintStyle(b, ST.styleThumbs[key]);
         /* After the preview has drawn and the person has had a moment (a quick Make it is never held up). */
-        if (P.eager.size < EAGER || s.id === F.style || (open && idx === 0)) { P.eager.add(b); setTimeout(function () { if (F.picker === P && !F.making) queueThumb(F, b); }, 1200); }
+        if (P.eager.size < EAGER || sid === F.style || (open && idx === 0)) { P.eager.add(b); setTimeout(function () { if (F.picker === P && !F.making) queueThumb(F, b); }, 1200); }
         if (P.io) P.io.observe(b); else { P.visible.add(b); queueThumb(F, b); }
-      });
+      }
+      function staticStyle(F, b, url, sid) {
+        var box = b.querySelector('.mk-style-thumb'), img = new Image();
+        img.alt = ''; img.decoding = 'async'; img.loading = 'lazy';
+        try { img.fetchPriority = 'low'; } catch (e) {}   /* the big preview's photo and fonts go first on a slow line */
+        img.width = 216; img.height = Math.round(216 / ratio);
+        img.onload = function () { img.onload = img.onerror = null; box.classList.add('is-ready'); };
+        img.onerror = function () { img.onload = img.onerror = null; ST.noStyleStatic[m.id + '|' + sid + '|' + F.size] = 1; img.remove(); if (F.picker === P) liveStyle(b, sid, 99); };
+        b.setAttribute('data-static', '1');
+        box.appendChild(img);
+        img.src = url;
+      }
       return g;
     }
     /* "Your brand" first: the brand kit (or the profile's colours) on the maker's own first style, and a switch that
@@ -1088,7 +1144,7 @@
       }
       /* The first group (Luxury when there is one) stays open; the others fold, the one holding the chosen style open. */
       var has = gr.styles.some(function (s) { return s.id === F.style; });
-      if (i === 0) { box.appendChild(el('<span class="mk-style-head"' + (gr.id === 'luxury' ? ' data-le-help="maker-looks-luxury"' : '') + '>' + esc(gr.name) + ' <small>' + gr.styles.length + '</small></span>')); box.appendChild(grid(gr.styles, gr.name)); return; }
+      if (i === 0 || gr.id === 'luxury') { box.appendChild(el('<span class="mk-style-head"' + (gr.id === 'luxury' ? ' data-le-help="maker-looks-luxury"' : '') + '>' + esc(gr.name) + ' <small>' + gr.styles.length + '</small></span>')); box.appendChild(grid(gr.styles, gr.name)); return; }
       var d = el('<details class="le-fold mk-style-fold"><summary>' + esc(gr.name) + ' <small>' + gr.styles.length + '</small></summary></details>');
       d.setAttribute('data-le-fold', 'mk-styles-' + m.id + '-' + gr.id);
       d.setAttribute('data-le-fold-desc', gr.styles.slice(0, 3).map(function (s) { return s.name; }).join(', ') + (gr.styles.length > 3 ? ' and ' + (gr.styles.length - 3) + ' more' : ''));
@@ -1358,7 +1414,8 @@
     if (sk) sk.onclick = function () { go(F, n - 1); };
     var box = el('<div class="mk-wiz-step"><h3 class="mk-wiz-q" tabindex="-1"></h3></div>');
     box.querySelector('h3').textContent = step.title;
-    if (step.sub) { var sub = el('<p class="mk-wiz-sub"></p>'); sub.textContent = step.sub; box.appendChild(sub); }
+    /* Ready-made style pictures show sample words: the line under "Pick a look" says where the person's own words are. */
+    if (step.sub) { var sub = el('<p class="mk-wiz-sub"></p>'); sub.textContent = step.look && STYLE_THUMBS[F.m.id] ? 'Each card shows a look with sample words. The big picture shows yours. You can change it any time.' : step.sub; box.appendChild(sub); }
     if (ask && i === 0) box.appendChild(ask);
     wiz.appendChild(box);
     if (step.look) {
@@ -1430,6 +1487,8 @@
     /* Busy shows with the tap (not after the wait below); the picture on screen stays until the next one is ready. */
     if (busy) busy.hidden = false;
     previewFail(F, false);
+    var look = F.style + '|' + F.size + '|' + (buildBrand(F) ? 1 : 0);
+    previewFirst(F, look);
     F.timer = setTimeout(function () {
       if (LE.fb) LE.fb.work(F.canvas, true);
       var vals = clone(F.values);
@@ -1454,6 +1513,7 @@
         cv.className = 'mk-render';
         F.canvas.innerHTML = '';
         F.canvas.appendChild(cv);
+        F.shownLook = look;
         fitStrip(F);
         if (LE.fb) LE.fb.work(F.canvas, false);
         if (busy) busy.hidden = true;
@@ -1469,6 +1529,27 @@
         previewFail(F, true);
       });
     }, ms == null ? 180 : ms);
+  }
+
+  /* A look not drawn yet (the form just opened, or another style or size was picked): its ready-made picture fills the
+     preview at once, scaled up, and the real drawing replaces it. Typing never brings it back. */
+  function previewFirst(F, look) {
+    if (F.shownLook === look || F.firstLook === look || !F.canvas) return;
+    var url = look.slice(-1) === '0' ? styleThumbUrl(F.m, F.style, F.size) : '';
+    if (!url) return;
+    F.firstLook = look;
+    var sz = F.m.sizes.filter(function (x) { return x.id === F.size; })[0] || F.m.sizes[0], img = new Image();
+    img.alt = ''; img.decoding = 'async'; img.className = 'mk-render mk-render-first';
+    img.style.aspectRatio = sz.w + ' / ' + sz.h;
+    img.onload = function () {
+      img.onload = img.onerror = null;
+      if (F.firstLook !== look || F.shownLook === look || ST.form !== F || img.parentNode) return;
+      F.canvas.innerHTML = '';
+      F.canvas.appendChild(img);
+    };
+    img.src = url;
+    /* An empty preview (the form just opened) takes it straight away; a drawing on screen stays until it has loaded. */
+    if (!F.canvas.firstChild) F.canvas.appendChild(img);
   }
 
   /* "The preview could not be updated" over the preview, with Try again. The form and Make it keep working. */
@@ -1886,6 +1967,10 @@
     normalize: normalize,
     /* scripts/maker-thumbs.js: the live picture of a maker's card, and the ready-made ones this copy ships. */
     thumbCanvas: function (id) { return M.ready([id]).then(function () { return thumbCanvas(id); }); },
-    thumbs: function () { return JSON.parse(JSON.stringify(THUMBS)); }
+    thumbs: function () { return JSON.parse(JSON.stringify(THUMBS)); },
+    /* scripts/maker-style-thumbs.js: one style of a maker with its own sample, and the ready-made ones this copy ships. */
+    styleCanvas: function (id, style, size, edge) { return M.ready([id]).then(function () { return styleCanvas(id, style, size, edge); }); },
+    styleThumbs: function () { return JSON.parse(JSON.stringify(STYLE_THUMBS)); },
+    styleThumbUrl: function (id, style, size) { var m = M.get(id); return m ? styleThumbUrl(m, style, size) : ''; }
   };
 })();

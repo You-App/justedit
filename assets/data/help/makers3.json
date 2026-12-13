@@ -661,8 +661,8 @@
  },
  "mk-style-quote-editorial": {
   "title": "Editorial (quote card)",
-  "short": "Cream paper, italic Playfair",
-  "long": "Cream paper, italic Playfair. One of the well-known everyday looks people recognise at a glance. It makes a quote with who said it from your words and photos as ordinary layers you can still edit. Your colour, when you pick one, replaces the accent or the background.",
+  "short": "Cream paper, a photo on a colour block, italic Playfair",
+  "long": "A magazine page: your photo sits on a block of your colour with a round quotation badge on its corner, the words in italic Playfair on grained cream paper inside a fine frame. Everything is made of ordinary layers you can still edit.",
   "where": [
    "A post for social media",
    "A slide or print with a saying",
@@ -672,8 +672,8 @@
  },
  "mk-style-quote-bold": {
   "title": "Bold (quote card)",
-  "short": "Heavy words on one bright colour",
-  "long": "Heavy words on one bright colour. One of the well-known everyday looks people recognise at a glance. It makes a quote with who said it from your words and photos as ordinary layers you can still edit. Your colour, when you pick one, replaces the accent or the background.",
+  "short": "Heavy words on one bright colour, a framed photo",
+  "long": "Poster type on one bright colour with halftone dots, the name in a dark pill, and your photo in a thick tilted frame with a burst sticker. Your colour becomes the page. Everything is made of ordinary layers you can still edit.",
   "where": [
    "A post for social media",
    "A slide or print with a saying",
@@ -683,8 +683,8 @@
  },
  "mk-style-quote-handwritten": {
   "title": "Handwritten (quote card)",
-  "short": "Ruled paper, a taped snapshot",
-  "long": "Ruled paper, a taped snapshot. One of the well-known everyday looks people recognise at a glance. It makes a quote with who said it from your words and photos as ordinary layers you can still edit. Your colour, when you pick one, replaces the accent or the background.",
+  "short": "Notebook paper, a taped snapshot, pen and doodles",
+  "long": "A ruled notebook page with a margin line and punched holes, your photo as a taped print, the words in pen with a doodled underline and heart. Your colour becomes the ink. Everything is made of ordinary layers you can still edit.",
   "where": [
    "A post for social media",
    "A slide or print with a saying",
@@ -694,8 +694,8 @@
  },
  "mk-style-quote-minimal": {
   "title": "Minimal (quote card)",
-  "short": "White, a dot, plain type",
-  "long": "White, a dot, plain type. One of the well-known everyday looks people recognise at a glance. It makes a quote with who said it from your words and photos as ordinary layers you can still edit. Your colour, when you pick one, replaces the accent or the background.",
+  "short": "Off-white, a soft glow, tight plain type",
+  "long": "Quiet and modern: a soft glow of your colour in one corner, a dot and a hairline, tight grotesque words set low on the page, and a photo with rounded corners and a fine outline. Everything is made of ordinary layers you can still edit.",
   "where": [
    "A post for social media",
    "A slide or print with a saying",
@@ -705,14 +705,135 @@
  },
  "mk-style-quote-photo": {
   "title": "Over a photo (quote card)",
-  "short": "Full photo, words on a shade",
-  "long": "Full photo, words on a shade. One of the well-known everyday looks people recognise at a glance. It makes a quote with who said it from your words and photos as ordinary layers you can still edit. Your colour, when you pick one, replaces the accent or the background.",
+  "short": "Full photo, a fine frame, words on a shade",
+  "long": "Your whole photo with a shade that is darkest where the words sit, a fine white frame, a ringed quotation mark and a centred display serif. Everything is made of ordinary layers you can still edit.",
   "where": [
    "A post for social media",
    "A slide or print with a saying",
    "A guest book or event quote"
   ],
   "demo": "maker:quote?style=photo"
+ },
+ "mk-style-quote-strips": {
+  "title": "Torn paper (quote card)",
+  "short": "Each line on its own torn strip over a block-printed night",
+  "long": "Every line of the quote sits on its own hand-torn paper strip, a little crooked, over a deep ground stamped with rings and stars. Each line is its own text layer on its own strip, so you can move, retype or recolour any of them. Your colour becomes the ground. Everything is made of ordinary layers you can still edit.",
+  "where": [
+   "A post for social media",
+   "A slide or print with a saying",
+   "A guest book or event quote"
+  ],
+  "demo": "maker:quote?style=strips"
+ },
+ "mk-style-quote-ransom": {
+  "title": "Cut-out letters (quote card)",
+  "short": "Letters cut from coloured paper, each in its own type",
+  "long": "A short quote is set one letter a tile, each tile a different paper and typeface, with crayon stars and hearts around; longer quotes go one word, then one line, a tile. Put any photo or paper texture behind. Every tile and letter is its own layer. Everything is made of ordinary layers you can still edit.",
+  "where": [
+   "A post for social media",
+   "A slide or print with a saying",
+   "A guest book or event quote"
+  ],
+  "demo": "maker:quote?style=ransom"
+ },
+ "mk-style-quote-groovy": {
+  "title": "Groovy (quote card)",
+  "short": "Wavy rainbow bands, a cream badge, daisies",
+  "long": "Seventies poster: wavy bands in warm colours, a scalloped cream badge with a little sun, fat retro lettering, daisies and sparkles. Your colour leads the bands. Everything is made of ordinary layers you can still edit.",
+  "where": [
+   "A post for social media",
+   "A slide or print with a saying",
+   "A guest book or event quote"
+  ],
+  "demo": "maker:quote?style=groovy"
+ },
+ "mk-style-quote-riso": {
+  "title": "Risograph (quote card)",
+  "short": "Two inks printed over each other, a little off register",
+  "long": "A two-colour print: a pink and a blue disc that mix where they overlap, halftone dots, register marks, and heavy blue words with a pink shadow slipped to one side. Your photo is printed in the two inks. Your colour replaces the pink. Everything is made of ordinary layers you can still edit.",
+  "where": [
+   "A post for social media",
+   "A slide or print with a saying",
+   "A guest book or event quote"
+  ],
+  "demo": "maker:quote?style=riso"
+ },
+ "mk-style-quote-linocut": {
+  "title": "Linocut night (quote card)",
+  "short": "A carved moon, stars and hills in three inks",
+  "long": "A block print: a moon with rays, stars and three bands of carved hills with rough cut edges, the words in a warm serif. Add a photo and it takes the moon's place. Everything is made of ordinary layers you can still edit.",
+  "where": [
+   "A post for social media",
+   "A slide or print with a saying",
+   "A guest book or event quote"
+  ],
+  "demo": "maker:quote?style=linocut"
+ },
+ "mk-style-quote-collage": {
+  "title": "Sticker collage (quote card)",
+  "short": "A sticker sheet: photo, stars, hearts and a label",
+  "long": "Your photo as a sticker with a white edge, the words on a rounded white label, and star, heart and flower stickers around, on a dotted page in a tint of your colour. Everything is made of ordinary layers you can still edit.",
+  "where": [
+   "A post for social media",
+   "A slide or print with a saying",
+   "A guest book or event quote"
+  ],
+  "demo": "maker:quote?style=collage"
+ },
+ "mk-style-quote-aurora": {
+  "title": "Aurora (quote card)",
+  "short": "A deep glowing gradient and a large italic serif",
+  "long": "Glows of colour in a deep violet night with fine rings and a little grain, and the words in a large italic serif. Your colour becomes one of the glows. Everything is made of ordinary layers you can still edit.",
+  "where": [
+   "A post for social media",
+   "A slide or print with a saying",
+   "A guest book or event quote"
+  ],
+  "demo": "maker:quote?style=aurora"
+ },
+ "mk-style-quote-glass": {
+  "title": "Frosted glass (quote card)",
+  "short": "A frosted pane over a photo or soft colour",
+  "long": "A translucent rounded pane with a bright edge floats over your photo, or over soft orbs of colour when there is no photo, with the words in white. Everything is made of ordinary layers you can still edit.",
+  "where": [
+   "A post for social media",
+   "A slide or print with a saying",
+   "A guest book or event quote"
+  ],
+  "demo": "maker:quote?style=glass"
+ },
+ "mk-style-quote-neon": {
+  "title": "Neon sign (quote card)",
+  "short": "Glowing tube lettering on a dark wall",
+  "long": "The words glow like a neon tube inside a glowing frame with a star, a bolt and a heart, on a dark brick wall or over your photo turned dark. Short quotes are set in script. Everything is made of ordinary layers you can still edit.",
+  "where": [
+   "A post for social media",
+   "A slide or print with a saying",
+   "A guest book or event quote"
+  ],
+  "demo": "maker:quote?style=neon"
+ },
+ "mk-style-quote-postcard": {
+  "title": "Postcard (quote card)",
+  "short": "Airmail edge, a stamp of your photo, typewriter words",
+  "long": "A postcard with a red and blue airmail edge, your photo as a perforated stamp under a postmark, typewriter words, a signed name and dotted lines. Everything is made of ordinary layers you can still edit.",
+  "where": [
+   "A post for social media",
+   "A slide or print with a saying",
+   "A guest book or event quote"
+  ],
+  "demo": "maker:quote?style=postcard"
+ },
+ "mk-style-quote-herbarium": {
+  "title": "Herbarium (quote card)",
+  "short": "Pressed sprigs round an arch, a specimen label",
+  "long": "A sage arch on cream paper with pressed sprigs and berries, the words in italic Garamond and the name on a specimen label. A photo sits in a small arch at the top. Everything is made of ordinary layers you can still edit.",
+  "where": [
+   "A post for social media",
+   "A slide or print with a saying",
+   "A guest book or event quote"
+  ],
+  "demo": "maker:quote?style=herbarium"
  },
  "mk-style-quote-maison": {
   "title": "Maison ivory (quote card)",
