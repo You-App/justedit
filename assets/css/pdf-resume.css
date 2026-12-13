@@ -65,7 +65,19 @@ body.rsm-open { overflow: hidden; }
 .rsm-page { flex: none; margin: 0; width: 100%; max-width: 720px; border-radius: 4px; background: #FFFFFF; box-shadow: var(--shadow-lg), 0 0 0 1px var(--line); overflow: hidden; }
 .rsm-page svg { display: block; width: 100%; height: auto; }
 .rsm-pv-wait { flex: none; width: 100%; max-width: 720px; aspect-ratio: 210 / 297; display: grid; place-items: center; border-radius: 4px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
-.rsm-pv-wait .skel { width: 62%; height: 62%; }
+/* the wait has the shape of a CV (a name, two lines, a block of text), and says what it is doing after 600 ms */
+.rsm-pv-wait { position: relative; align-content: start; justify-items: start; gap: 3.2%; padding: 11% 10%; }
+.rsm-pv-wait .skel { height: auto; }
+.rsm-pv-wait .rsm-pv-skel-a { width: 46%; aspect-ratio: 9 / 1; }
+.rsm-pv-wait .rsm-pv-skel-b { width: 68%; aspect-ratio: 30 / 1; }
+.rsm-pv-wait .rsm-pv-skel-c { width: 100%; aspect-ratio: 5 / 1; margin-top: 4%; }
+.rsm-pv-wait .rsm-pv-skel-d { width: 100%; aspect-ratio: 2.4 / 1; }
+.rsm-pv-wait-t { position: absolute; left: 0; right: 0; bottom: 9%; margin: 0; text-align: center; font-size: 13.5px; font-weight: 600; color: var(--muted); opacity: 0; animation: rsm-wait-in 0.2s ease-out 0.6s forwards; }
+@keyframes rsm-wait-in { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .rsm-pv-wait-t { animation-duration: 0.01s; } }
+.rsm-pv-fail { flex: none; width: 100%; max-width: 720px; display: grid; justify-items: start; gap: 12px; padding: 20px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); color: var(--ink); font-size: 14px; line-height: 1.5; }
+.rsm-pv-fail p { margin: 0; }
+.rsm-pv-fail .btn { min-height: 44px; }
 
 /* clickable parts of the page */
 .rsm-hit { cursor: pointer; stroke: transparent; stroke-width: 1.2; transition: fill var(--dur-1) var(--ease), stroke var(--dur-1) var(--ease); }

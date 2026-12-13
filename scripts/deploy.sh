@@ -443,6 +443,10 @@ if [ -n "$DIST" ]; then
   # Pages are no-cache and /studio/* is capped at 60 s at the edge, so these paths cover what visitors fetch first.
   # Models and wasm are never invalidated (content-addressed). Photos, images and fonts are: one wildcard path each.
   # Each path counts once for billing (the first 1000 paths a month are free).
+  # Vendor libraries keep their names and are cached for a month, so they are invalidated too: on 9 December 2026 a fix
+  # to the font decoder reached the bucket but the edge kept serving its old Brotli copy, and the CV maker's preview
+  # (and every PDF with typed text) waited for ever. A vendor file that changes must also get a new name, because
+  # browsers keep their own copy for the month (tests/resume-preview.test.js checks the name).
   if [ "$TARGET" = engine ]; then
     INV=("/assets/engine/engine.json")
   elif [ "$TARGET" = templates ]; then
@@ -455,7 +459,7 @@ if [ -n "$DIST" ]; then
   else
   INV=("/" "/index.html" "/404.html" "/offline.html" "/sw.js" "/manifest*" "/robots.txt" "/sitemap.xml" "/llms.txt"
        "/studio/*" "/pdf-studio/*" "/embed/*" "/assets/js/*" "/assets/css/*" "/assets/data/*" "/assets/i18n/*"
-       "/assets/photos/*" "/assets/img/*" "/assets/fonts/*" "/assets/media/*" "/assets/icons/*" "/assets/engine/engine.json")
+       "/assets/photos/*" "/assets/img/*" "/assets/fonts/*" "/assets/media/*" "/assets/icons/*" "/assets/vendor/*" "/assets/engine/engine.json")
   fi
   if [ "$DRY" = 1 ]; then
     printf '  would run:'; printf ' %q' "${AWS[@]}" cloudfront create-invalidation --distribution-id "$DIST" --paths "${INV[@]}"; printf '\n'

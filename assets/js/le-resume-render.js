@@ -17,6 +17,14 @@
   function lazy(path) { return LE.lazy ? Promise.resolve(LE.lazy(asset(path))) : Promise.reject(new Error('loader missing')); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function n2(v) { return Math.round(v * 100) / 100; }
+  /* p, or `late` after ms: nothing the page is drawn from may wait for ever (a font, a picture, the font list). The
+     work itself goes on, so a later layout finds it done. */
+  function within(p, ms, late) {
+    return new Promise(function (resolve, reject) {
+      var t = setTimeout(function () { resolve(typeof late === 'function' ? late() : late); }, ms);
+      Promise.resolve(p).then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
+    });
+  }
 
   /* ---------- colour ---------- */
   function hex(c) { var m = /^#?([0-9a-f]{6})$/i.exec(String(c || '')); return m ? '#' + m[1].toUpperCase() : null; }
@@ -218,9 +226,21 @@
     stdFaces.catch(function () { stdFaces = null; });
     return stdFaces;
   }
-  function prepareFonts(des, text) {
-    var roles = des.fonts, keys = Object.keys(roles), jobs = {};
-    function get(fam, w, it) { var k = fam + '|' + w + '|' + (it ? 1 : 0); if (!jobs[k]) jobs[k] = loadFace(fam, w, it, text).catch(function () { return null; }); return jobs[k]; }
+  /* wait: how long the design's fonts may take (ms). A face that is later than that is left out of this layout (the
+     page is then set in the faces that did come, or a standard font) and `late` resolves when the stragglers are in,
+     so the caller can lay the page out again. */
+  function prepareFonts(des, text, wait) {
+    var roles = des.fonts, keys = Object.keys(roles), jobs = {}, slow = [], isLate = false;
+    var until = Date.now() + (wait || 30000);
+    function get(fam, w, it) {
+      var k = fam + '|' + w + '|' + (it ? 1 : 0);
+      if (!jobs[k]) {
+        var job = loadFace(fam, w, it, text).catch(function () { return null; });
+        jobs[k] = within(job, Math.max(0, until - Date.now()), function () { isLate = true; slow.push(job); return null; });
+      }
+      return jobs[k];
+    }
+    var tag = function (out) { if (isLate) out.late = Promise.all(slow).then(function (f) { return f.some(Boolean); }); return out; };
     var ready = LE.fonts && LE.fonts.bytes ? Promise.resolve() : Promise.reject(new Error('no fonts'));
     return ready.then(function () {
       return Promise.all(keys.map(function (r) {
@@ -230,8 +250,8 @@
     }).then(function (sets) {
       var out = { roles: {} };
       keys.forEach(function (r, i) { out.roles[r] = sets[i].filter(Boolean); });
-      if (!keys.some(function (r) { return !out.roles[r].length; })) return out;
-      return standard().then(function (std) { keys.forEach(function (r) { if (!out.roles[r].length) out.roles[r] = [pickStd(std, roles[r])]; }); out.std = true; return out; });
+      if (!keys.some(function (r) { return !out.roles[r].length; })) return tag(out);
+      return standard().then(function (std) { keys.forEach(function (r) { if (!out.roles[r].length) out.roles[r] = [pickStd(std, roles[r])]; }); out.std = true; return tag(out); });
     }, function () {
       return standard().then(function (std) { var out = { roles: {}, std: true }; keys.forEach(function (r) { out.roles[r] = [pickStd(std, roles[r])]; }); return out; });
     });
@@ -290,6 +310,7 @@
         try { resolve(shape === 'square' ? c.toDataURL('image/jpeg', 0.9) : c.toDataURL('image/png')); } catch (e) { resolve(null); }
       };
       img.onerror = function () { resolve(null); };
+      setTimeout(function () { resolve(null); }, 8000);
       img.src = src;
     });
     return photoCache[key];
@@ -306,6 +327,8 @@
       var img = new Image();
       img.onload = function () { resolve(img); };
       img.onerror = function () { delete imgCache[src]; reject(new Error('picture missing')); };
+      /* a picture that neither loads nor fails (a stalled connection): the zone is drawn in its plain colour */
+      setTimeout(function () { if (!img.complete || !img.naturalWidth) { delete imgCache[src]; reject(new Error('picture late')); } }, 20000);
       img.src = asset(src);
     });
     return imgCache[src];
@@ -362,7 +385,7 @@
       }
       var hx = '#' + worst.slice(1).map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join('').toUpperCase();
       return { src: c.toDataURL('image/jpeg', 0.82), tone: hx, alpha: a };
-    }).catch(function () { return { failed: true }; });
+    }).catch(function () { return { failed: true, at: Date.now() }; });
   }
 
   /* =====================================================================
@@ -417,7 +440,9 @@
     var c = this.col, dark = M.tone === 'dark';
     var key = M.src + '|' + zone + '|' + Math.round(w) + 'x' + Math.round(h) + '|' + (clear ? [clear.axis, Math.round(clear.from), Math.round(clear.to)].join(':') : '') + '|' + (dark ? c.band : c.paper) + '|' + (dark ? [c.bandInk, c.bandMuted, c.bandAccent] : [c.ink, c.muted, c.faint, c.accentText]).join(',');
     var got = this.mediaCache[key];
-    if (got) return got.failed ? null : got;
+    if (got && !got.failed) return got;
+    /* a picture that failed is asked for again after half a minute (the connection may be back), not on every keystroke */
+    if (got && Date.now() - (got.at || 0) < 30000) return null;
     if (!this.wants.some(function (x) { return x.key === key; })) {
       this.wants.push({ key: key, src: M.src, zone: zone, w: w, h: h, tone: M.tone, clear: clear || null, tint: dark ? c.band : '#FFFFFF',
         text: dark ? [c.bandInk, c.bandMuted, c.bandAccent] : [c.ink, c.muted, c.faint, c.accentText] });
@@ -1109,7 +1134,8 @@
     pg.ops.forEach(function (op) { if (op.t === 'text' && !op.wm && op.y < res.H - 30) maxY = Math.max(maxY, op.y); });
     return Math.max(0, maxY - top) / (res.H - 80);
   }
-  /* layout(doc, opts) -> Promise<{ pages, W, H, design, doc, warnings }>. opts: { design, ats, fit ('auto' | 'one' | 'off'), noMark } */
+  /* layout(doc, opts) -> Promise<{ pages, W, H, design, doc, warnings, fontsLate, mediaLate }>. opts: { design, ats, fit ('auto' | 'one' | 'off'), noMark,
+     wait (ms the fonts may take, 30 s if not given; the preview passes less and lays out again when fontsLate resolves) } */
   function layout(doc, opts) {
     opts = opts || {};
     doc = RS.sanitize(doc);
@@ -1117,19 +1143,27 @@
     if (opts.ats) des = atsTwin(des);
     var wantPhoto = !opts.ats && des.photo && doc.photo && doc.photo.show && doc.photo.src;
     var shape = (doc.photo && doc.photo.shape) || (des.photo === 'rounded' ? 'rounded' : 'circle');
+    var wait = opts.wait || 30000;
     return Promise.all([
-      Promise.resolve(LE.fonts && LE.fonts.ready ? LE.fonts.ready() : null).catch(function () {}),
+      within(Promise.resolve(LE.fonts && LE.fonts.ready ? LE.fonts.ready() : null).catch(function () {}), wait, null),
       wantPhoto ? photoFor(doc.photo.src, shape) : Promise.resolve(null)
     ]).then(function (r) {
       var photo = r[1];
-      return prepareFonts(des, docText(doc)).then(async function (fonts) {
+      return prepareFonts(des, docText(doc), wait).then(async function (fonts) {
         /* a layout that asks for pictures (zones and sizes are known only once laid out) is laid out again with them */
+        /* A picture gets a third of the wait (so 10 s for a download; the preview gives less). One that is later is
+           left out, its zone drawn in the plain colour, and mediaLate resolves when it is ready. */
+        var slowMedia = [];
         var withMedia = async function (o) {
           o = Object.assign({}, o, { mediaCache: mediaCache });
           var r = layoutOnce(doc, des, fonts, photo, o);
           if (r.wants && r.wants.length) {
-            await Promise.all(r.wants.map(function (w) { return prepareMedia(w).then(function (m) { mediaCache[w.key] = m; }); }));
-            r = layoutOnce(doc, des, fonts, photo, o);
+            var late = false;
+            await Promise.all(r.wants.map(function (w) {
+              var job = prepareMedia(w).then(function (m) { mediaCache[w.key] = m; return !m.failed; });
+              return within(job, wait / 3, function () { late = true; slowMedia.push(job); });
+            }));
+            if (!late) r = layoutOnce(doc, des, fonts, photo, o);
           }
           return r;
         };
@@ -1143,7 +1177,9 @@
           var n = res.pages.length, ks2 = [0.97, 0.94, 0.91];
           for (var j = 0; j < ks2.length; j++) { var r2 = await withMedia(Object.assign({}, opts, { fitK: ks2[j] })); if (r2.pages.length < n) { res = r2; break; } }
         }
-        res.warnings = fonts.std ? [{ id: 'fonts', text: 'The design’s fonts did not load, so a standard font is used.' }] : [];
+        res.warnings = fonts.std ? [{ id: 'fonts', text: fonts.late ? 'The design’s fonts are still loading, so a standard font is shown for now.' : 'The design’s fonts did not load, so a standard font is used.' }] : [];
+        res.fontsLate = fonts.late || null;
+        res.mediaLate = slowMedia.length ? Promise.all(slowMedia).then(function (m) { return m.some(Boolean); }) : null;
         res.ats = des.ats || (des.layout === 'single' ? 'best' : 'good');
         res.atsCopy = !!opts.ats;
         return res;
@@ -1205,7 +1241,8 @@
     res.pages.forEach(function (p) { p.ops.forEach(function (op) { if (op.t === 'text' && op.face && !op.face.std) { var k = op.face.family + '|' + (op.face.italic ? 1 : 0); (want[k] = want[k] || { fam: op.face.family, it: op.face.italic, w: {}, t: '' }); want[k].w[op.face.weight] = 1; if (want[k].t.length < 6000) want[k].t += op.s; } }); });
     return Promise.all(Object.keys(want).map(function (k) {
       var x = want[k];
-      return Promise.resolve(LE.fonts.load(x.fam, { weights: Object.keys(x.w).map(Number), italic: !!x.it, text: x.t })).catch(function () {});
+      /* the browser's own copy of a face: late ones swap in by themselves once they arrive */
+      return within(Promise.resolve(LE.fonts.load(x.fam, { weights: Object.keys(x.w).map(Number), italic: !!x.it, text: x.t })).catch(function () {}), 4000);
     }));
   }
   function dataBytes(src) {

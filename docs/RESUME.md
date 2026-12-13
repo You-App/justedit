@@ -69,6 +69,32 @@ picture a rectangle of the worst-case colour is drawn, so the contrast test meas
 and are not precached; offline or missing, the zone is the plain colour. The ATS copy and the LaTeX source leave the
 pictures out.
 
+## The preview always ends
+
+Owner, 14 December 2026: "Resume builder is staying stuck with loading the preview" (the live site, a grey shimmer for
+ever). The cause was outside the CV maker: `assets/vendor/woff2-decompress.js`, the font decoder every design's fonts go
+through, had been fixed on 9 December (it built functions from text, which the site's Content-Security-Policy refuses),
+but vendor files keep their names, are cached for a month and were not in the deploy's invalidation list, so CloudFront
+went on serving its old Brotli copy (the gzip copy was new, which is why a plain `curl` looked fine). Under the policy the
+old decoder's start throws, its promise never settles, `LE.fonts.bytes` never settles, the layout never settles. The local
+server sends no policy, so every test passed.
+
+What is in place now:
+
+- The decoder has a new name, `assets/vendor/woff2-decode.js`: no edge, browser or offline cache holds a stale copy of
+  it. **A vendor file that changes gets a new name**; `scripts/deploy.sh` also invalidates `/assets/vendor/*` now.
+- `LEFontSfnt.decode` gives the decoder 10 s to start; after that every call fails at once, so callers fall back.
+- `layout(doc, { wait })`: the design's fonts get `wait` ms (30 s for a download, 5 s for the preview), a picture behind
+  the text a third of that. What is later is left out (a standard font, the zone's plain colour) and `res.fontsLate` /
+  `res.mediaLate` resolve when it is in; the preview then draws once more. The bar under the page says which it is
+  ("still loading" or "did not load").
+- The preview has a watchdog (`PS.resume.wait.dog`, 20 s) and catches every failure: the wait is replaced by "The preview
+  could not be drawn", the reason, and **Try again**. A portrait that neither loads nor fails gives up after 8 s, a picture behind the text after 20 s (and is asked for again half a minute later).
+- `tests/resume-preview.test.js`: a decoder that never answers (Chromium and WebKit), fonts and pictures that never
+  arrive or come late, a layout that rejects, throws or never settles, storage that says no, every design from the
+  gallery, quick changes of design, each step; and the decoder's name and the invalidation list.
+  `tests/csp.test.js` runs the decoder under the production policy.
+
 ## Opening in the PDF Studio
 
 "Edit in the PDF Studio" (résumé: Check and download, and On the page; Documents: the footer and the guided finish
