@@ -19,6 +19,8 @@ clears it with the rest of local storage).
 | `assets/data/resume/previews/<id>.webp` | Gallery pictures, 480 px wide, drawn by `node scripts/build-resume-previews.js` (re-run after a design changes). Not precached. |
 | `scripts/test-resume.html` | Harness: every design side by side (`?mode=show`, then `show(['id','id'], ats)` in the console). |
 | `tests/resume.test.js` | Data, every design read back from its own PDF, contrast, LaTeX, both editing modes, phone. |
+| `tests/resume-designs.test.js` | The sample on one page in every design, a very long name and headline on A4 and Letter, the pictures and their contrast. |
+| `tests/resume-preview.test.js` | The preview always ends: see "The preview always ends". |
 
 Loading: `resume-core` → `resume-render` → `resume` in `assets/js/le-pdf-studio-lazy.js`. Nothing is added to the first
 load. Entry points: the start screen row "CV and résumé", Tools → CV and résumé, and the deep link
@@ -59,15 +61,39 @@ every design with the design's own colour and a pale yellow).
 ### With images
 
 The eight designs in **With images** put a picture from the site's own library (`assets/photos/stock/`, listed in
-`assets/data/stock-local.json`) behind a zone: the whole page (Marble, Linen: textures), the side column (Gallery,
-Monstera, Velvet) or the header band (Dusk, Spectrum, Skyline). `prepareMedia` cover-crops it to the zone at about 2 px a
-point and adds a layer of the zone's colour until the brightest 0.5% (dark zones) or darkest 0.5% (light zones) of the
-pixels where text can be give every text colour on it 4.5:1. A part with no text stays almost clear: the top of the side
-column behind the portrait, and the right third of the header band (text there keeps to the left 62%). The layout runs
-twice when a design has a picture: the first pass finds each zone's size, the second draws with the prepared JPEG. Under the
-picture a rectangle of the worst-case colour is drawn, so the contrast test measures against it. Pictures load on demand
-and are not precached; offline or missing, the zone is the plain colour. The ATS copy and the LaTeX source leave the
-pictures out.
+`assets/data/stock-local.json`; made for JustEdit, no outside licence) behind a zone: the whole page (Marble, Linen:
+textures), the side column (Gallery, Monstera, Velvet) or the header band (Dusk, Spectrum, Skyline). Since 14 December
+2026 eight Creative designs draw one too and stay in their group: Paper (laid paper, page), Slate (slate stone), Mint
+(sage gradient) and Canvas (washi paper) in the side column, Horizon (teal waves), Terra (terracotta grain) and Cards
+(pastel orbs) in the header band. `tests/resume-designs.test.js` checks that every picture is a file of the library.
+
+`prepareMedia` cover-crops the picture to the zone at about 2 px a point and adds a layer of the zone's own colour (the
+paper for a page; the band colour for a band or side column, **light or dark**: Gallery, Monstera, Mint, Canvas, Terra
+and Cards are light zones with dark text) until the worst 0.5% of the pixels where text can be give every text colour on
+it 4.5:1. A part with no text stays almost clear: the top of the side column behind the portrait, and the right third of
+the header band (text there keeps to the left 62%). The layout runs twice when a design has a picture: the first pass
+finds each zone's size, the second draws with the prepared JPEG. Under the picture a rectangle of the worst-case colour is
+drawn, so the contrast test measures against it. Pictures load on demand and are not precached; offline, late or
+missing, the zone is the plain colour (and the page is drawn again when a late one arrives). The ATS copy and the LaTeX
+source leave the pictures out.
+
+### What every design shares (the December 2026 pass)
+
+- **The sample fits one A4 page in every design** (tested). Sizes were tuned for that, so a change to a size, a line
+  height or a gap must be checked with `tests/resume-designs.test.js`.
+- **Names**: larger (26 to 44 pt). `nameFit` makes a long name smaller until it takes two lines or fewer (to half the
+  size at most) and no word is cut (to 0.3 at most); a double-barrelled name may break after its hyphen.
+- **Headlines** wrap to their width (`titleDraw`); a band or name block grows with them and with the contact lines.
+  `titleCaps` sets the headline in small spaced capitals (Marble, Atelier); tracking stays at 0.05 em.
+- **Contact row**: a fine upright hairline between items in place of spaces (decoration; the items are separate words
+  with a clear gap). An item wider than its box is set smaller, never off the page.
+- **Photo**: a fine ring a little outside the picture, in the design's accent.
+- **Ornaments** (`orn`, decoration only, left out of the ATS copy): `topbar` (a 7 pt bar of the accent along the top:
+  Meridian, Engineer, Swiss, Corporate), `frame` (a fine double frame 19 pt in: Heritage, Paper, Marble, Linen),
+  `flourish` (a small diamond between two hairlines under the headline of centred headers: Ivy, Heritage, Paper,
+  Marble, Linen). A `rule` heading starts with a short stroke of the accent.
+- Contact sheets of every design (sample, Letter, a very long name and headline, no photo, ATS copy) were looked at
+  before and after; nothing overlaps and nothing leaves the page (tested for the long name on A4 and Letter).
 
 ## The preview always ends
 
