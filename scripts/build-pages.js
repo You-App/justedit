@@ -710,7 +710,7 @@ const HS = {
     ],
     cats: [['popular', 'Popular'], ['edit', 'Edit & Sign'], ['organise', 'Organise'], ['convert', 'Convert'], ['protect', 'Protect'], ['docs', 'Business documents']],
     tags: {
-      popular: ['pdf-editor', 'word-to-pdf', 'pdf-to-word', 'edit-pdf-text', 'compress-to-size', 'compress-pdf-100kb', 'pdf-redaction', 'pdf-password', 'invoice-maker', 'tool:merge-pdf', 'tool:split-pdf', 'tool:jpg-to-pdf'],
+      popular: ['pdf-editor', 'word-to-pdf', 'pdf-to-word', 'edit-pdf-text', 'compress-to-size', 'compress-pdf-100kb', 'pdf-redaction', 'pdf-password', 'invoice-maker', 'resume-builder', 'tool:merge-pdf', 'tool:split-pdf', 'tool:jpg-to-pdf'],
       edit: ['pdf-editor', 'edit-pdf-text', 'fillable-pdf-forms', 'my-details', 'pdf-stamps', 'bates-numbering', 'legal-pdf-pack', 'tool:add-page-numbers', 'tool:watermark-pdf', 'bulk-watermarks', 'resume-builder'],
       organise: ['tool:merge-pdf', 'tool:split-pdf', 'tool:organize-pdf', 'tool:rotate-pdf', 'tool:add-page-numbers', 'pdf-bundle', 'split-by-text', 'mail-merge', 'compare-pdfs', 'pdf-workflows', 'compress-to-size', 'compress-pdf-50kb', 'compress-pdf-100kb', 'compress-pdf-200kb', 'compress-pdf-300kb', 'compress-pdf-500kb', 'compress-pdf-1mb', 'compress-pdf-2mb', 'hra-proof-pack'],
       convert: ['word-to-pdf', 'convert-pdf', 'pdf-to-word', 'pdf-to-excel', 'pdf-to-ppt', 'camera-scan', 'searchable-scans', 'pdf-tables-to-excel', 'tool:jpg-to-pdf', 'tool:pdf-to-jpg'],
@@ -1509,6 +1509,8 @@ function showcaseLD(e) {
 }
 
 function featurePage(site, e) {
+  /* A feature with a page of its own design: "page": "resume" is scripts/build-resume-page.js, built from these shared parts. */
+  if (e.page === 'resume') return require('./build-resume-page.js')({ esc, svg, headline, plain, crumbsLD, faqLD, faqHTML, privacyHTML, sectionHead, pcard, head, tail, hsScene, imgSize, SITE, stepName }, site, e);
   const parent = site.items(e.parents).find((p) => site.hasPage(p));
   const trail = [['Home', '../', SITE], [parent.title, '../' + parent.url, SITE + parent.url], [e.title, './', SITE + e.url]];
   const app = {

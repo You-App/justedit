@@ -2919,16 +2919,18 @@
       "id": "resume-builder",
       "kind": "feature",
       "status": "live",
-      "updated": "2026-11-22",
+      "updated": "2026-12-14",
       "url": "resume-builder/",
+      "page": "resume",
       "title": "Resume builder",
       "icon": "text",
       "parents": ["pdf"],
       "audiences": ["office", "teachers"],
       "headline": "A résumé tracking systems can read, {in a design people remember.}",
-      "metaTitle": "Resume builder: 39 ATS-friendly designs, PDF and LaTeX",
-      "description": "Build a résumé or CV step by step or by clicking on the page. 39 standard, creative and image designs with real text and standard headings. PDF, LaTeX or text.",
+      "metaTitle": "Resume builder: 39 ATS-friendly designs, free PDF, no watermark",
+      "description": "Build a résumé or CV step by step or on the page. 39 designs with real text, an ATS check and a job advert match. Free PDF, no watermark, nothing uploaded.",
       "tagline": "Résumés and CVs in 39 designs, built for applicant tracking systems",
+      "lead": "Pick a design, fill in eight short steps or type straight onto the page, check it against what tracking systems read, and download a PDF. Free, with no account and no watermark.",
       "summary": "Answer one topic at a time, or click any part of the page and type there. Every design writes real, selectable text in reading order under headings tracking systems know, and two-column designs also save a one-column copy for job portals. Paste a job advert to see which of its words your résumé is missing.",
       "launch": "pdf-studio/?panel=resume",
       "launchLabel": "Build my résumé",
@@ -2951,7 +2953,7 @@
         "39 designs: 12 standard one-column layouts, 19 creative ones with colour, side columns and timelines, and 8 with textures and photos behind the text",
         "Step by step in eight short screens, or edit on the page: click your name, a job or a skill and change it there",
         "An ATS check for missing contact details, dates, bullets and non-standard headings, and a match against a pasted job advert",
-        "Downloads as PDF, a one-column ATS copy, LaTeX for Overleaf, plain text or JSON Resume",
+        "Downloads as PDF, a one-column ATS copy, LaTeX for Overleaf, plain text or JSON Resume, free and with no watermark",
         "Bold, italic and bullet points, your own accent colour, A4 or US Letter, and fit to one page"
       ],
       "steps": [
@@ -2962,11 +2964,14 @@
       "privacy": "What you type, your photo and the job advert you paste stay in this browser on this device. The PDF and the LaTeX file are made by your browser and nothing is uploaded. Saved résumés stay here until you delete them.",
       "faq": [
         ["Will a tracking system read it?", "Each PDF has real text in embedded fonts, written in reading order under standard headings, and we read every design’s PDF back in our tests to check the name, email, headings and jobs come out in order. Tracking systems differ and their parsers are not public, so no tool can promise a score. For online forms, use a one-column design or the ATS copy."],
-        ["Should I add a photo?", "It depends on the country. Photos are common in India, much of Europe and Asia, and usually left out in the US, UK, Canada and Australia. Ten designs have a place for one; the ATS copy always leaves it out."],
-        ["What is the LaTeX download?", "The source of your résumé for pdfLaTeX, for example on Overleaf, using the nearest TeX fonts to the design. With a photo it comes as a zip with the photo beside it."],
-        ["Can I bring my old résumé in?", "Yes, as a JSON Resume file. A PDF or Word résumé cannot be read in yet; copy its text into the steps instead."]
+        ["Is it really free? Is there a watermark?", "Yes, it is free, and there is no watermark. There is no account, no trial and no paid download: every design and every format, PDF, ATS copy, LaTeX, text and JSON Resume, is free."],
+        ["Should I add a photo?", "It depends on the country. Photos are common in India, much of Europe and Asia, and usually left out in the US, UK, Canada and Australia. Ten designs have a place for one, you can hide it at any time, and the ATS copy always leaves it out."],
+        ["Does it work offline, and where is my résumé saved?", "Once the PDF Studio has loaded, it keeps working without a connection. Your résumé is saved in this browser on this device as you type, and stays there until you delete it. Nothing is uploaded."],
+        ["Can I bring my old résumé in?", "Yes, as a JSON Resume file. A PDF or Word résumé cannot be read in yet; copy its text into the steps instead. LaTeX is a download for Overleaf or pdfLaTeX, not an import."]
       ],
       "related": ["resume-maker", "passport-size-photo-maker", "pdf-editor", "letterhead-maker"],
+      "relatedCards": ["pdf-editor", "tool:merge-pdf", "compress-to-size", "passport-size-photo-maker", "resume-maker"],
+      "coverLetter": { "title": "Cover letter", "line": "A matching letter in the Documents maker, as a PDF", "href": "pdf-studio/?panel=documents&kind=letter" },
       "keywords": ["resume builder", "resume maker", "cv maker", "cv builder", "ats resume", "ats friendly resume", "resume template", "cv template", "latex resume", "curriculum vitae", "biodata", "job application", "resume format"]
     },
     {
