@@ -1972,7 +1972,9 @@
         else { var fx = clone(st.fx[l.id]); if (fx.src) fx.src = ctx.ref(fx.src, l.id + '-fx') || fx.src; o.fx = sortKeys(fx); }
       }
     } else if (l.type === 'shape') {
-      o.shape = l.shape || 'rectangle';
+      /* The format's own names: a page a maker generated holds the studio's ids (rect, rounded-rect), which read back
+         as rectangle and rounded-rectangle, so the file would change the second time it was written. */
+      o.shape = SHAPE_ALIAS[l.shape] || l.shape || 'rectangle';
       if (l.params && Object.keys(l.params).length) o.params = sortKeys(clone(l.params));
       if (l.radius) o.radius = r2(l.radius);
       if (l.fill && l.fill.type !== 'none') o.fill = fillOut(l.fill);
