@@ -593,10 +593,13 @@
     before.alt = ''; before.className = 'is-before is-demo-orig'; before.decoding = 'async'; before.loading = 'lazy';
     before.src = ph + 'collage/small/' + e[1] + '.webp';
     art.insertBefore(before, after);
+    var wipe = document.createElement('span');
+    wipe.className = 'sxr-wipe'; wipe.setAttribute('aria-hidden', 'true');
+    art.appendChild(wipe);
     after.decoding = 'async';
     if (idx >= 6) after.loading = 'lazy'; else if ('fetchPriority' in after) after.fetchPriority = 'high';
     after.onload = function () { card.classList.add('has-art'); };
-    after.onerror = function () { after.onload = after.onerror = null; card.classList.remove('is-demo'); before.remove(); after.removeAttribute('srcset'); after.removeAttribute('src'); live(); };
+    after.onerror = function () { after.onload = after.onerror = null; card.classList.remove('is-demo'); before.remove(); wipe.remove(); after.removeAttribute('srcset'); after.removeAttribute('src'); live(); };
     var u = ph + 'looks/' + id + '.webp?v=' + e[0];
     after.srcset = u + ' 1x, ' + ph + 'looks/' + id + '@2x.webp?v=' + e[0] + ' 2x';
     after.src = u;

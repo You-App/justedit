@@ -707,8 +707,8 @@
       fx: isX(wf) ? R2.scale(wf.fx || [], strength) : null
     };
   }
-  /* A ready-made card: the sample's original under the look, both at the card's size; the look fades in and out while
-     the card is on screen (.is-live; recipes.css, compositor only, a still look with reduced motion). */
+  /* A ready-made card: the sample's original under the look, both at the card's size; a divider slides across between them
+     while the card is on screen (.is-live; recipes.css, compositor only, a still look with reduced motion). */
   function demoCard(t, wf, pic, i) {
     var art = t.querySelector('.rx-tile-art'), after = art.querySelector('img.is-after');
     t._demo = true;
@@ -719,11 +719,14 @@
     before.alt = ''; before.className = 'is-before is-demo-orig'; before.decoding = 'async'; before.loading = 'lazy';
     before.src = sampleUrl(SAMPLES[pic[1]].id);
     art.insertBefore(before, after);
+    var wipe = document.createElement('span');
+    wipe.className = 'rx-wipe'; wipe.setAttribute('aria-hidden', 'true');
+    art.appendChild(wipe);
     after.decoding = 'async';
     if (i >= 8) after.loading = 'lazy'; else if ('fetchPriority' in after) after.fetchPriority = 'high';
     after.width = 180; after.height = 135;
     after.onload = function () { t.classList.add('is-ready'); };
-    after.onerror = function () { after.onerror = null; t._demo = false; t.classList.remove('is-demo'); before.remove(); after.removeAttribute('srcset'); thumbFor(t, wf); };
+    after.onerror = function () { after.onerror = null; t._demo = false; t.classList.remove('is-demo'); before.remove(); wipe.remove(); after.removeAttribute('srcset'); thumbFor(t, wf); };
     after.srcset = lookPicUrl(wf.metadata.id) + ' 1x, ' + lookPicUrl(wf.metadata.id, true) + ' 2x';
     after.src = lookPicUrl(wf.metadata.id);
   }

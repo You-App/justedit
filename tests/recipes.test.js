@@ -497,14 +497,17 @@ cases['/recipes/studio/ look cards are large pictures of the finished look, with
   /* No photo: the sample photos, a different one from card to card. */
   const pics = await page.$$eval('#rx-looks .rx-tile.is-ready[data-id]', (t) => t.slice(0, 4).map((e) => e._sample));
   h.assert(new Set(pics).size >= 3, 'cards rotate the sample photos: ' + pics.length);
-  /* Before a photo, a built-in look's card is its ready-made picture over the sample's original (the two crossfade,
-     tests/tile-pics.test.js); no other before picture, no split line. */
+  /* Before a photo, a built-in look's card is its ready-made picture over the sample's original (a slider sweeps
+     between them, tests/tile-pics.test.js); no other before picture, no split line. */
   h.assert.equal(await page.$$eval('#rx-looks .rx-tile:not(.is-demo) img.is-before, #rx-looks .rx-tile-line, #rx-looks button button', (x) => x.length), 0, 'no before picture, no split line, no nested buttons');
   h.assert.equal(await page.$$eval('#rx-looks .rx-tile', (t) => Math.max(...t.map((e) => e.querySelectorAll('img').length - (e.classList.contains('is-demo') ? 1 : 0)))), 1, 'one picture a card (and the original under a ready-made one)');
   const s = await cardInfo(page, 'teal-dream');
   h.assert(s.width >= 150, 'a card is at least 150 px wide on desktop: ' + s.width);
   h.assert(!/Before|After/.test(s.pic), 'no Before and After tags on a card: ' + s.pic);
-  h.assert.equal(s.clip, 'none', 'the look covers the whole picture');
+  /* a ready-made card sweeps a before/after slider across the picture; a card drawn live shows the look whole */
+  const wipe = await page.$$eval('#rx-looks .rx-tile.is-demo.is-ready[data-id]', (t) => t.slice(0, 4).map((e) => ({ line: !!e.querySelector('.rx-wipe'), anim: getComputedStyle(e.querySelector('img.is-after')).animationName })));
+  h.assert(wipe.length && wipe.every((w) => w.line && w.anim === 'rx-wipe-clip'), 'ready-made cards slide between before and after: ' + JSON.stringify(wipe));
+  if (!/inset/.test(s.clip)) h.assert.equal(s.clip, 'none', 'the look covers the whole picture');
   h.assert(s.a !== s.b && s.diff > 4, 'the card shows the look, not the original: ' + s.diff.toFixed(1));
   h.assert(s.name === 'Teal Dream' && s.group.length > 1, 'name and group under the card: ' + s.name + ' / ' + s.group);
   /* With a photo: every card is drawn from it. */

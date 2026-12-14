@@ -100,8 +100,8 @@ cases['Looks page: sample cards at once with the original-to-look fade, paused o
   });
   h.assert(st.n >= 8, 'sample cards: ' + st.n);
   h.assert(st.colour, 'every card has its colour');
-  h.assert(st.on.length && st.on.every((a) => a === 'rx-demo'), 'cards on screen fade: ' + st.on);
-  h.assert(st.off.every((a) => a !== 'rx-demo'), 'cards off screen are still: ' + st.off);
+  h.assert(st.on.length && st.on.every((a) => a === 'rx-wipe-clip'), 'cards on screen slide before and after: ' + st.on);
+  h.assert(st.off.every((a) => a !== 'rx-wipe-clip'), 'cards off screen are still: ' + st.off);
   h.assert.equal(st.blobs, 0, 'no card drawn live before a photo');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   h.assert(await page.evaluate(() => [...document.querySelectorAll('#rx-looks .rx-tile.is-demo.is-live img.is-after')].every((i) => getComputedStyle(i).animationName === 'none' && getComputedStyle(i).opacity === '1')), 'reduced motion: the look, still');
@@ -125,7 +125,7 @@ cases['studio Recipes list without a photo (a page without Edit photo): the same
   });
   h.assert(st.n >= 10 && st.orig, 'ready-made cards with their originals: ' + st.n);
   h.assert.equal(st.live, 0, 'no card drawn live before a photo');
-  h.assert(st.fade.length && st.fade.every((a) => a === 'sxr-demo'), 'cards on screen fade: ' + st.fade);
+  h.assert(st.fade.length && st.fade.every((a) => a === 'sxr-wipe-clip'), 'cards on screen slide before and after: ' + st.fade);
   h.assert.noErrors(page);
 };
 

@@ -158,19 +158,35 @@ body:not(.rx-has-photo) .rx-need-photo { opacity: 0.4; pointer-events: none; }
 .le-kbd .rx-tile:active .rx-tile-art, .le-kbd .rx-tb:active, .le-kbd .rx-chip:active, .le-kbd .rx-tab:active { transform: none; }
 @keyframes rx-shimmer { to { background-position: -150% 0; } }
 @keyframes rx-sweep { to { transform: translateX(100%); } }
-/* Ready-made look cards before a photo is open (le-recipes-ui.js demoCard): the sample's original under the look; the
-   look fades out to the original and back while the card is on screen. Opacity only (compositor), each card at its own
-   point in the cycle; paused off screen; a still look with reduced motion. */
+/* Ready-made look cards before a photo is open: the sample's original under the look, and a before/after slider that
+   sweeps across them while the card is on screen: the look, half and half, the original, and back. The look is clipped
+   from the left (the original shows left of the line); the line moves by transform. Each card at its own point in the
+   cycle; paused off screen; the still look with reduced motion. */
 .rx-tile.is-demo .rx-tile-art img.is-demo-orig { opacity: 1; z-index: 0; transition: none; }
 .rx-tile.is-demo .rx-tile-art img.is-after { z-index: 1; }
-.rx-tile.is-demo.is-ready.is-live .rx-tile-art img.is-after { animation: rx-demo 7s ease-in-out var(--rx-delay, 0s) infinite; }
-.rx-tile.is-demo.is-ready.is-orig .rx-tile-art img.is-after { animation: none; opacity: 0; }
-@keyframes rx-demo { 0%, 34% { opacity: 1; } 46%, 60% { opacity: 0; } 72%, 100% { opacity: 1; } }
+.rx-tile.is-demo.is-ready.is-live .rx-tile-art img.is-after { animation: rx-wipe-clip 8s cubic-bezier(0.45, 0, 0.55, 1) var(--rx-delay, 0s) infinite; }
+.rx-wipe { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; }
+.rx-wipe::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: #fff; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.2), 0 0 6px rgba(0, 0, 0, 0.35); }
+.rx-wipe::after { content: ""; position: absolute; top: 50%; left: 0; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23222' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4 2 8l4 4M10 4l4 4-4 4'/%3E%3C/svg%3E") center / 12px no-repeat; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
+.rx-tile.is-demo.is-ready.is-live .rx-wipe { animation: rx-wipe-line 8s cubic-bezier(0.45, 0, 0.55, 1) var(--rx-delay, 0s) infinite; }
+.rx-tile.is-demo.is-orig .rx-tile-art img.is-after { animation: none; opacity: 0; }
+.rx-tile.is-demo.is-orig .rx-wipe { animation: none; opacity: 0; }
+@keyframes rx-wipe-clip {
+  0%, 14% { clip-path: inset(0 0 0 0); } 17% { clip-path: inset(0 0 0 3%); } 34%, 46% { clip-path: inset(0 0 0 50%); }
+  59% { clip-path: inset(0 0 0 97%); } 62%, 72% { clip-path: inset(0 0 0 100%); } 75% { clip-path: inset(0 0 0 97%); }
+  88% { clip-path: inset(0 0 0 3%); } 91%, 100% { clip-path: inset(0 0 0 0); }
+}
+@keyframes rx-wipe-line {
+  0%, 14% { transform: translateX(0); opacity: 0; } 17% { transform: translateX(3%); opacity: 1; } 34%, 46% { transform: translateX(50%); opacity: 1; }
+  59% { transform: translateX(97%); opacity: 1; } 62%, 72% { transform: translateX(100%); opacity: 0; } 75% { transform: translateX(97%); opacity: 1; }
+  88% { transform: translateX(3%); opacity: 1; } 91%, 100% { transform: translateX(0); opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   .rx-tile-art, .rx-tile-art::before, .rx-sample-pic::before, .rx-tile.is-busy .rx-tile-art::before, .rx-sample.is-busy .rx-sample-pic::before { animation: none; transition: none; }
   .rx-tile-art::before, .rx-sample-pic::before { transform: none; opacity: 0.5; }
   .rx-tile-art img, .rx-orig, .rx-tb, .rx-chip, .rx-tab, .rx-sample-pic { transition: none; }
   .rx-tile.is-demo.is-ready.is-live .rx-tile-art img.is-after { animation: none; }
+  .rx-tile.is-demo.is-ready.is-live .rx-wipe { animation: none; opacity: 0; }
   .rx-tile:active .rx-tile-art, .rx-sample:active .rx-sample-pic, .rx-tb:active, .rx-chip:active, .rx-tab:active { transform: none; }
 }
 

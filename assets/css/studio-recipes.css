@@ -55,12 +55,29 @@
 .sxr-art img[src] { opacity: 1; }
 .sxr-art img.is-before { opacity: 0; transition-duration: 120ms; }
 .sxr-card.is-orig .sxr-art img.is-before { opacity: 1; }
-/* Ready-made look cards before a photo is open (le-studio-recipes.js demoArt): the sample's original under the look; the
-   look fades out to the original and back while the card is on screen. Opacity only; a still look with reduced motion. */
-.sxr-card.is-demo .sxr-art img.is-demo-orig { opacity: 1; transition: none; }
-.sxr-card.is-demo.has-art.is-live .sxr-art img.is-after { animation: sxr-demo 7s ease-in-out var(--sxr-delay, 0s) infinite; }
+/* Ready-made look cards before a photo is open: the sample's original under the look, and a before/after slider that
+   sweeps across them while the card is on screen: the look, half and half, the original, and back. The look is clipped
+   from the left (the original shows left of the line); the line moves by transform. Each card at its own point in the
+   cycle; paused off screen; the still look with reduced motion. */
+.sxr-card.is-demo .sxr-art img.is-demo-orig { opacity: 1; z-index: 0; transition: none; }
+.sxr-card.is-demo .sxr-art img.is-after { z-index: 1; }
+.sxr-card.is-demo.has-art.is-live .sxr-art img.is-after { animation: sxr-wipe-clip 8s cubic-bezier(0.45, 0, 0.55, 1) var(--sxr-delay, 0s) infinite; }
+.sxr-wipe { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; }
+.sxr-wipe::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: #fff; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.2), 0 0 6px rgba(0, 0, 0, 0.35); }
+.sxr-wipe::after { content: ""; position: absolute; top: 50%; left: 0; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23222' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4 2 8l4 4M10 4l4 4-4 4'/%3E%3C/svg%3E") center / 12px no-repeat; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
+.sxr-card.is-demo.has-art.is-live .sxr-wipe { animation: sxr-wipe-line 8s cubic-bezier(0.45, 0, 0.55, 1) var(--sxr-delay, 0s) infinite; }
 .sxr-card.is-demo.is-orig .sxr-art img.is-after { animation: none; opacity: 0; }
-@keyframes sxr-demo { 0%, 34% { opacity: 1; } 46%, 60% { opacity: 0; } 72%, 100% { opacity: 1; } }
+.sxr-card.is-demo.is-orig .sxr-wipe { animation: none; opacity: 0; }
+@keyframes sxr-wipe-clip {
+  0%, 14% { clip-path: inset(0 0 0 0); } 17% { clip-path: inset(0 0 0 3%); } 34%, 46% { clip-path: inset(0 0 0 50%); }
+  59% { clip-path: inset(0 0 0 97%); } 62%, 72% { clip-path: inset(0 0 0 100%); } 75% { clip-path: inset(0 0 0 97%); }
+  88% { clip-path: inset(0 0 0 3%); } 91%, 100% { clip-path: inset(0 0 0 0); }
+}
+@keyframes sxr-wipe-line {
+  0%, 14% { transform: translateX(0); opacity: 0; } 17% { transform: translateX(3%); opacity: 1; } 34%, 46% { transform: translateX(50%); opacity: 1; }
+  59% { transform: translateX(97%); opacity: 1; } 62%, 72% { transform: translateX(100%); opacity: 0; } 75% { transform: translateX(97%); opacity: 1; }
+  88% { transform: translateX(3%); opacity: 1; } 91%, 100% { transform: translateX(0); opacity: 0; }
+}
 /* the selected photo: its own shape (--sxr-card-ar, le-studio-recipes.js), shown whole */
 .sxr-grid.is-photo .sxr-art img { object-fit: contain; }
 /* Show original: an eye (the cards are too narrow for words: its tooltip and name say it) over the picture's corner, shown on hover and focus; a touch screen has none */
@@ -239,6 +256,7 @@
 @media (prefers-reduced-motion: reduce) {
   .sxr-art, .sxr-art img, .sxr-orig { animation: none; transition: none; }
   .sxr-card.is-demo.has-art.is-live .sxr-art img.is-after { animation: none; }
+  .sxr-card.is-demo.has-art.is-live .sxr-wipe { animation: none; opacity: 0; }
 }
 
 /* Expert looks (recipes 2.0) */
