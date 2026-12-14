@@ -578,6 +578,32 @@
     var afterSteps = R.lookSteps(res.adjust, res.filter);
     renderThumb(src.canvas, src.key, afterSteps, function (url) { after.src = url; card.classList.add('has-art'); });
   }
+  /* Before a photo is open: a built-in look's ready-made card (LE.recipes2.lookPics, scripts/look-samples.js; docs/LOADING.md
+     "Ready-made tiles"), the look on a sample photo over that photo's original, crossfading while the card is on screen
+     (studio-recipes.css). Nothing is drawn live; a picture that does not load falls back to the live card (live()). */
+  var demoIO = null;
+  function demoArt(card, wf, idx, live) {
+    var P = R2 && R2.lookPics, id = wf.metadata.id, e = P && Object.prototype.hasOwnProperty.call(P, id) ? P[id] : null;
+    if (!e || !/^[\w-]{1,40}$/.test(e[1])) return false;
+    var art = card.querySelector('.sxr-art'), after = art.querySelector('img.is-after'), ph = root().replace(/([^/])$/, '$1/') + 'assets/photos/';
+    card.classList.add('is-demo');
+    if (/^[0-9a-f]{6}$/.test(e[2])) art.style.backgroundColor = '#' + e[2];
+    art.style.setProperty('--sxr-delay', (-((idx * 1.7) % 7)).toFixed(1) + 's');
+    var before = new Image();
+    before.alt = ''; before.className = 'is-before is-demo-orig'; before.decoding = 'async'; before.loading = 'lazy';
+    before.src = ph + 'collage/small/' + e[1] + '.webp';
+    art.insertBefore(before, after);
+    after.decoding = 'async';
+    if (idx >= 6) after.loading = 'lazy'; else if ('fetchPriority' in after) after.fetchPriority = 'high';
+    after.onload = function () { card.classList.add('has-art'); };
+    after.onerror = function () { after.onload = after.onerror = null; card.classList.remove('is-demo'); before.remove(); after.removeAttribute('srcset'); after.removeAttribute('src'); live(); };
+    var u = ph + 'looks/' + id + '.webp?v=' + e[0];
+    after.srcset = u + ' 1x, ' + ph + 'looks/' + id + '@2x.webp?v=' + e[0] + ' 2x';
+    after.src = u;
+    if (!demoIO && 'IntersectionObserver' in window) demoIO = new IntersectionObserver(function (es) { es.forEach(function (x) { x.target.classList.toggle('is-live', x.isIntersecting && x.target.isConnected); if (!x.target.isConnected) demoIO.unobserve(x.target); }); });
+    if (demoIO) demoIO.observe(card);
+    return true;
+  }
   /* An Expert look's card: drawn through the renderer when it is already here (it is never downloaded for a thumbnail). */
   function cardArtV2(c, card, layer, wf, base) {
     var src = sourceFor(c, layer, wf), after = card.querySelector('.is-after');
@@ -605,6 +631,7 @@
   }
   function renderList(c, body, o) {
     cancelThumbs();
+    if (demoIO) { demoIO.disconnect(); demoIO = null; }
     var layer = c.targetImage();
     var wrap = c.h('<div class="sxr"></div>');
     body.appendChild(wrap);
@@ -688,7 +715,8 @@
       card.querySelector('.sxr-more').onclick = function (e) { moreMenu(c, e.currentTarget, wf, yours); };
       cards.push(card);
       grid.appendChild(card);
-      if (x2) cardArtV2(c, card, layer, wf, base); else cardArt(c, card, layer, wf, base);
+      var live = function () { if (x2) cardArtV2(c, card, layer, wf, base); else cardArt(c, card, layer, wf, base); };
+      if (layer || yours || !demoArt(card, wf, cards.length - 1, live)) live();
     });
     function filter() {
       var shown = 0;

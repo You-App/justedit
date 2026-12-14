@@ -30,7 +30,7 @@
     if (!n._p || n._done) return;
     n._done = true;
     var k = Math.min(2, window.devicePixelRatio || 1);
-    GS().paint(n.querySelector('.gs-art'), n._p.spec, Math.round(120 * k), Math.round(120 * k));
+    GS().paint(n.querySelector('.gs-art'), n._p.spec, Math.round(120 * k), Math.round(120 * k), n._p.id);
   }
   function tile(c, G, p) {
     var kn = kindName(G, p);
@@ -38,6 +38,8 @@
     b.setAttribute('aria-label', 'Add ' + p.name + ' (' + kn + ' gradient) as a shape');
     b.title = p.name + ' · ' + kn;
     b._p = p;
+    var col = GS().tileColour ? GS().tileColour(p.id) : '';
+    if (col) b.querySelector('.gs-art').style.backgroundColor = col;   /* its colour from the first paint */
     b.onclick = function () { GS().addShape(p.spec, { name: p.name }, c); };
     if (P._u && P._u.draggable) P._u.draggable(b, { kind: 'gradshape', id: p.id });
     b.addEventListener('contextmenu', function (e) {

@@ -505,3 +505,30 @@ Tiles are drawn in one worker, near the screen only, and shown as images made th
 (`LE.grad.pictureUrl`). The worker has two lines: the picture being applied goes before every tile
 (`LE.grad.pixelsAsync(spec, w, h, { wanted })` skips a tile that scrolled away). The draft drawn at a tap is sized from
 how long drafts take on this device. A touch device keeps 14 cached pictures, a computer 48.
+
+## Ready-made tiles (14 Dec 2026)
+
+Galleries whose tiles do not depend on the person's work show pictures made at build time instead of drawing each tile
+live. A tile shows its average colour at first paint (inline), then its picture; nothing waits for an engine.
+
+| Gallery | Pictures | Script | Live drawing kept for |
+|---|---|---|---|
+| Background > Gradient, Elements > Gradients | `assets/img/tiles/gradients-<n>.webp`, one per preset (181, 240 px square, stretched to the tile like the live picture; median 2 KB, 827 KB in all) | `node scripts/tile-pics.js gradients` | a gradient you made, the editor's previews |
+| Background > Patterns, ready-made grid | `assets/img/tiles/patterns-<n>.webp`, 24 tiles to a sheet (2 sheets, 58 KB) | `node scripts/tile-pics.js patterns` | My patterns, the hero and current-pattern cards, Elements pattern tiles (square) |
+| Looks page (`/recipes/studio/`) before a photo is open | `assets/photos/looks/<id>.webp` 180 x 135 and `@2x` 360 x 270, each built-in look on its own sample (92 looks; 1x about 6 KB, 2x about 19 KB, 2.2 MB in all) | `node scripts/look-samples.js` | your own looks, and every card once a photo is open (as before) |
+
+- The maps live in the modules between `tilepics:start/end` (le-studio-gradients.js, le-studio-patterns.js) and
+  `lookpics:start/end` (le-recipes-ui.js), with a source hash; `tests/tile-pics.test.js` fails when a preset or look
+  changed since its picture was made, when a picture is missing or over its byte budget, when a tile is empty at first
+  paint, drawn live, or moves.
+- Gradients are one file per preset, not sheets: the panel shows them scattered (the grainy row, featured, folds), and
+  12-tile sheets fetched 665 KB to show 9 tiles. Pattern tiles are always 96 x 72 and listed in order, so sheets fit.
+- Looks cards: the look fades out to the sample's original and back (opacity only, 7 s, each card at its own point of the
+  cycle), only while the card is on screen (an IntersectionObserver sets `.is-live`); reduced motion shows the look still.
+  The Show original button works as before.
+- Offline: `assets/img/tiles/` is on demand (scripts/build.js `ON_DEMAND`) and kept with the photos once shown;
+  `assets/photos/looks/` is under `assets/photos/` (the same). A sheet or picture not kept yet falls back to the live
+  drawing, so nothing is missing offline. Nothing was added to the precache.
+- Not changed: Waves & shapes and Blurry blobs are SVG pictures drawn by the browser (no engine, no canvas); the mockup
+  library already shows ready-made pictures; icons are SVG; the studio's Filters looks need a selected photo (always
+  drawn from it).

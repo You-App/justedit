@@ -497,8 +497,10 @@ cases['/recipes/studio/ look cards are large pictures of the finished look, with
   /* No photo: the sample photos, a different one from card to card. */
   const pics = await page.$$eval('#rx-looks .rx-tile.is-ready[data-id]', (t) => t.slice(0, 4).map((e) => e._sample));
   h.assert(new Set(pics).size >= 3, 'cards rotate the sample photos: ' + pics.length);
-  h.assert.equal(await page.$$eval('#rx-looks .rx-tile img.is-before, #rx-looks .rx-tile-line, #rx-looks button button', (x) => x.length), 0, 'no before picture, no split line, no nested buttons');
-  h.assert.equal(await page.$$eval('#rx-looks .rx-tile', (t) => Math.max(...t.map((e) => e.querySelectorAll('img').length))), 1, 'one picture a card');
+  /* Before a photo, a built-in look's card is its ready-made picture over the sample's original (the two crossfade,
+     tests/tile-pics.test.js); no other before picture, no split line. */
+  h.assert.equal(await page.$$eval('#rx-looks .rx-tile:not(.is-demo) img.is-before, #rx-looks .rx-tile-line, #rx-looks button button', (x) => x.length), 0, 'no before picture, no split line, no nested buttons');
+  h.assert.equal(await page.$$eval('#rx-looks .rx-tile', (t) => Math.max(...t.map((e) => e.querySelectorAll('img').length - (e.classList.contains('is-demo') ? 1 : 0)))), 1, 'one picture a card (and the original under a ready-made one)');
   const s = await cardInfo(page, 'teal-dream');
   h.assert(s.width >= 150, 'a card is at least 150 px wide on desktop: ' + s.width);
   h.assert(!/Before|After/.test(s.pic), 'no Before and After tags on a card: ' + s.pic);
@@ -712,6 +714,7 @@ cases['/recipes/studio/ look cards and sample buttons show a skeleton until draw
   /* Hold the small sample pictures back for a moment, as a slow connection would. */
   let held = 0;
   await p2.route('**/assets/photos/collage/small/*.webp', async (route) => { held++; await wait(1500); await route.continue(); });
+  await p2.route('**/assets/photos/looks/*.webp*', async (route) => { await wait(1500); await route.continue(); });
   const big = [];
   p2.on('request', (r) => { if (/photos\/collage\/[a-z]+-\d+\.jpg/.test(r.url())) big.push(r.url()); });
   await p2.goto(base + '/recipes/studio/', { waitUntil: 'domcontentloaded' });
@@ -731,7 +734,9 @@ cases['/recipes/studio/ look cards and sample buttons show a skeleton until draw
   await wait(400);
   const after = await p2.evaluate((ids) => [...document.querySelectorAll('#rx-looks .rx-tile.is-ready')].filter((t) => ids.includes(t.dataset.id || 'none')).map((t) => {
     const imgs = [...t.querySelectorAll('.rx-tile-art img')];
-    return { id: t.dataset.id || 'none', drawn: imgs.every((i) => i.complete && i.naturalWidth > 0 && getComputedStyle(i).opacity === '1'), sweep: getComputedStyle(t.querySelector('.rx-tile-art'), '::before').opacity };
+    /* A ready-made card's look fades in and out over its original: one of the two is always showing. */
+    const shown = (i) => getComputedStyle(i).opacity === '1' || (t.classList.contains('is-demo') && i.classList.contains('is-after'));
+    return { id: t.dataset.id || 'none', drawn: imgs.every((i) => i.complete && i.naturalWidth > 0 && shown(i)), sweep: getComputedStyle(t.querySelector('.rx-tile-art'), '::before').opacity };
   }), drawnIds);
   h.assert(after.length >= 5, 'cards drawn: ' + after.length);
   h.assert(after.every((a) => a.drawn && a.sweep === '0'), 'no drawn card is blank or still shimmering: ' + JSON.stringify(after.filter((a) => !a.drawn || a.sweep !== '0')));

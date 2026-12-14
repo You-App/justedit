@@ -54,6 +54,35 @@
   }
   function engine(c) { return LE.motifBoot.load(c && c.scene); }
   function thumbSpec(s) { var t = clone(s); t.size = Math.min(0.42, Math.max(0.2, t.size * 3.6)); return t; }
+
+  /* Ready-made tile pictures (docs/LOADING.md "Ready-made tiles"), written by scripts/tile-pics.js: the presets drawn by the
+     real engine at build time, packed 24 to a sheet (assets/img/tiles/patterns-<n>.webp, 2x), so a tile shows its colour at
+     once and its picture with its sheet, without the engine drawing it. A preset missing here, or a sheet that does not
+     load (offline before it was seen), is drawn live as before. Map: { v: sheets hash, n: per sheet, c: columns, ids, k:
+     average colours (6 hex digits each, in ids order) }. */
+  /* tilepics:start */
+  var TILE_PICS = {"v":"cc629b8c","s":"9b137f6e","n":24,"c":4,"ids":["riviera-lemons","cherry-season","heart-confetti","night-sky","botanical-atelier","tropical-escape","patisserie","celebration","winter-lodge","maison-gem","coastal-club","coffee-house","paw-party","sunburst","bloom-spiral","wave-rider","honey-hive","fruit-stand","love-letters","travel-journal","kids-doodle","pumpkin-patch","festive-pine","spa-lotus","gem-lattice","rainbow-room","monogram-stars","citrus-wave","xmas-snowfall","xmas-folk-forest","xmas-gold-stars","xmas-candy-lane","xmas-holly-jolly","xmas-nordic-snow"],"k":"f3ebcaf6dbd3fcefec1b2243eae7dcf4e3d3f1ded9f9f1e826425d1c1c1fe5e5dfede1d2f7e3d6fcecd5f8e8e3dae8e5f5e5b4f8ebd6fbe6eee9e1d7f7f6f53e2c401e4734e0dcdd1b1f3cedece9102c30f8eed315233be6c7ba18362af3ede3f4ede2b7433c"};
+  /* tilepics:end */
+  var sheets = {};
+  function tileColour(id) { var T = TILE_PICS, i = T && id ? T.ids.indexOf(id) : -1, hx = i >= 0 && T.k ? T.k.substr(i * 6, 6) : ''; return /^[0-9a-f]{6}$/.test(hx) ? '#' + hx : ''; }
+  function tilePic(node, id, live) {
+    var T = TILE_PICS, i = T && id ? T.ids.indexOf(id) : -1;
+    if (i < 0) return false;
+    var k = Math.floor(i / T.n), j = i % T.n, cnt = Math.min(T.n, T.ids.length - k * T.n), rows = Math.ceil(cnt / T.c), col = j % T.c, row = Math.floor(j / T.c);
+    var hx = T.k && T.k.substr(i * 6, 6);
+    if (hx && /^[0-9a-f]{6}$/.test(hx)) node.style.backgroundColor = '#' + hx;
+    var url = (document.documentElement.getAttribute('data-root') || '').replace(/([^/])$/, '$1/') + 'assets/img/tiles/patterns-' + k + '.webp?v=' + T.v;
+    if (!sheets[url]) sheets[url] = new Promise(function (ok, no) { var im = new Image(); im.decoding = 'async'; im.onload = function () { ok(); }; im.onerror = no; im.src = url; });
+    sheets[url].then(function () {
+      node.style.backgroundImage = 'url("' + url + '")';
+      node.style.backgroundSize = (T.c * 100) + '% ' + (rows * 100) + '%';
+      node.style.backgroundPosition = (T.c > 1 ? col / (T.c - 1) * 100 : 0) + '% ' + (rows > 1 ? row / (rows - 1) * 100 : 0) + '%';
+      node.style.backgroundRepeat = 'no-repeat';
+      node.classList.remove('is-wait');
+      node.classList.add('is-pic');
+    }, function () { delete sheets[url]; if (live) live(); });
+    return true;
+  }
   /* Draws a pattern into a tile's <i> as a picture; tiles further down wait until they scroll into view. */
   var thumbs = {};
   function paintThumb(c, node, spec, w, h) {
@@ -222,6 +251,8 @@
     b.setAttribute('aria-label', item.name + ' pattern');
     b.setAttribute('data-id', item.id);
     b.setAttribute('data-lazy', item.id);
+    var col = tileColour(item.id);
+    if (col) b.querySelector('i').style.backgroundColor = col;   /* its colour from the first paint */
     b.onclick = function () { onPick(item); };
     if (onDelete) {
       var x = c.h('<button type="button" class="sxp-del" aria-label="Delete ' + c.esc(item.name) + ' from My patterns" title="Delete">' + c.ic('x') + '</button>');
@@ -233,7 +264,12 @@
   }
   function lazyThumbs(c, grid) {
     var tiles = [].slice.call(grid.querySelectorAll('.sxp-tile'));
-    var paint = function (n) { var w = n.closest('.sxp-tile-wrap'); if (w && w._item) paintThumb(c, n, w._item.spec, 96, 72); };
+    var paint = function (n) {
+      var w = n.closest('.sxp-tile-wrap');
+      if (!w || !w._item) return;
+      var art = n.querySelector('i') || n, live = function () { paintThumb(c, n, w._item.spec, 96, 72); };
+      if (!tilePic(art, w._item.id, live)) live();
+    };
     if (c.ui.lazy) c.ui.lazy(grid, paint); else tiles.forEach(paint);
   }
   function presetSection(c, host, cur) {
@@ -369,6 +405,8 @@
     remember: remember,
     apply: function (c, s) { return setBg(c || window.LEStudio, s); },
     addElement: function (c, s, name) { return addElement(c || window.LEStudio, s, name); },
+    tilePics: function () { return TILE_PICS ? JSON.parse(JSON.stringify(TILE_PICS)) : null; },
+    presets: function () { return presets(); },
     thumbUrl: function (s, w, h, c) { return thumbUrl(c || window.LEStudio, s, w || 160, h || 160); },   /* a data URL (Elements tiles) */
     tap: function (v) { if (v === 'bg' || v === 'el') TAP = v; return TAP; },
     fillLayer: function (c, id, s) { return setLayer(c || window.LEStudio, id, s); },

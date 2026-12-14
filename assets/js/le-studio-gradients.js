@@ -105,8 +105,39 @@
     n._again = fn;
     back.observe(n);
   }
-  function paintArt(node, spec, w, h) {
+
+  /* Ready-made tile pictures (docs/LOADING.md "Ready-made tiles"), written by scripts/tile-pics.js: the presets drawn by the
+     real engine at build time, one small file per preset (assets/img/tiles/gradients-<n>.webp, 2x; the tiles of
+     this panel are scattered over the list, so sheets fetched far more than was shown), so a tile shows its colour at
+     once and its picture with its sheet, without the engine drawing it. A preset missing here, or a sheet that does not
+     load (offline before it was seen), is drawn live as before. Map: { v: sheets hash, n: per sheet, c: columns, ids, k:
+     average colours (6 hex digits each, in ids order) }. */
+  /* tilepics:start */
+  var TILE_PICS = {"v":"c0f95c4d","s":"56076e9e","n":1,"c":1,"ids":["st-mesh-iris","st-mesh-peach","st-mesh-lagoon","st-mesh-sorbet","st-mesh-dusk","st-mesh-moss","st-mesh-glacier","st-mesh-fire","st-blob-chroma","st-blob-blush","st-blob-molten","st-blob-candy","st-blob-current","st-blob-citrus","st-blob-noir","st-blob-sage","st-aur-borealis","st-aur-forest","st-aur-violet","st-aur-dawn","st-aur-ion","st-aur-ember","st-swl-midnight","st-swl-candy","st-swl-smoke","st-swl-blue","st-swl-oil","st-swl-peach","st-swl-retro","st-str-chroma","st-str-sunset","st-str-mosaic","st-str-neon","st-str-desert","st-str-prism","st-spot-ember","st-spot-spectrum","st-spot-signal","st-spot-night","st-spot-rose","st-spot-silver","st-lin-iris","st-lin-fire","st-rad-plum","st-rad-mint","st-con-holo","st-con-night","mesh-champagne","mesh-lavender","mesh-peach","mesh-sapphire","mesh-spectrum","mesh-sherbet","mesh-eucalyptus","mesh-golden","mesh-seafoam","aurora-north","aurora-borealis","aurora-ion","aurora-quantum","aurora-mint","aurora-dusk","aurora-uv","conic-holo","conic-sapphire","conic-golden","conic-electric","conic-rose","conic-noir-gold","conic-sherbet","liquid-synth","liquid-peach","liquid-amethyst","liquid-coral","liquid-lime","liquid-emerald","liquid-horizon","grain-tangerine","grain-dawn","grain-riviera","grain-terracotta","grain-acid","grain-lavender","grain-noir","silk-champagne","silk-oxblood","silk-emerald","silk-blush","silk-sapphire","silk-pearl","silk-plum","holo-pastel","holo-vapor","holo-sherbet","holo-lilac","holo-mint","holo-quartz","orbs-sapphire","orbs-amethyst","orbs-emerald","orbs-gold","orbs-coral","orbs-ion","orbs-pastel","dunes-desert","dunes-canyon","dunes-sand","dunes-tidal","dunes-lavender","dunes-fjord","dunes-golden","arch-terracotta","arch-sunset","arch-sage","arch-blush","arch-adobe","arch-midnight","arch-olive","sun-amber","sun-festival","sun-canyon","sun-horizon","sun-ochre","sun-harvest","rings-sapphire","rings-sherbet","rings-noir-gold","rings-mint","rings-cobalt","rings-rose","ribbons-spectrum","ribbons-champagne","ribbons-coral","ribbons-violet","ribbons-festival","ribbons-oxblood","ribbons-seafoam","glow-neon","glow-uv","glow-aurora","glow-sapphire","glow-gold","glow-miami","vig-oat","vig-graphite","vig-cognac","vig-ink","vig-emerald","vig-bone","leak-amber","leak-golden","leak-valentine","leak-cognac","leak-synth","leak-dawn","leak-oxblood","clouds-dawn","clouds-lavender","clouds-sherbet","clouds-fjord","clouds-butter","clouds-quartz","metal-gold","metal-rose-gold","metal-silver","metal-bronze","metal-platinum","metal-champagne","metal-graphite","lin-golden","lin-riviera","lin-sage","lin-plum","lin-ion","lin-birch","rad-sapphire","rad-peach","rad-lagoon","rad-noir","rad-lavender","rad-terracotta"],"k":"8cbdf1e9bcd07ea8b8e6d1d7b368808f9b6fc1d2efd8864fbe45d3e5bacb7b5e45d5c2dc4997dfd9a15c627fbccbcfbf3e8a823350245829848d5b70457a93662a12b6bba8ecd5e48383836a7eaa39353bf7bcafaab0599f7795deb5956d8e80868198c17e54e9e5e2794f3071514f6e904229659ca64e668f8f8f7293eff27142c5648a93dbc9b9d6db907b69cab99be3cdecf9c8ba566da6a29388e8bee597afa1bc6e5778b4bf175c64324d621d3b64254d74335f507b5c84492a67baded3354f91b7634c8322aeb15875a08959e3b4d49c4682f5beb69066ac7f8e9170b4648b8f5dbb8ca8e279599273942875a1b973529cb2a4dabbe5746db7756041662c2b0942324c12230c19434d4b4e47173ed9ebd4c9cef8ebcbe9d1ccf3d0ebead1d0e724396d3f1f56235a4d5f5131d994861c3278deb9b2ba704db36a3bc8b6a25185a6aa7ba5b6c0c4c5704db78062d5835ec3c0aec6a09fc19a824b64a49b996fd6732bd04d43b66639d4819ec39843cf8037284183fabfca6e5a37b7e6e33157afa74664c7ba9adaceb8c3c0ba4b116ee6b27b4a1c1babcbd1292b4c28153a1628361823432f291d352357d4cabd6e7279b0794a8e94a058b18dd4cec29c491e7f41528f314762351a8b436599a1b3591f1ffad1bcf7e1eafad4d4dde2e4fce7cfedd6e4b69b5ec4968ba8acb29f734ab3b5b8af9a755a5e64c35d4b65a5b9bfbea687386c2d6ed2cec7ba3d5eaefbdbc8269196999696eed5ebca8360"};
+  /* tilepics:end */
+  var sheets = {};
+  function tileColour(id) { var T = TILE_PICS, i = T && id ? T.ids.indexOf(id) : -1, hx = i >= 0 && T.k ? T.k.substr(i * 6, 6) : ''; return /^[0-9a-f]{6}$/.test(hx) ? '#' + hx : ''; }
+  function tilePic(node, id, live) {
+    var T = TILE_PICS, i = T && id ? T.ids.indexOf(id) : -1;
+    if (i < 0) return false;
+    var k = Math.floor(i / T.n), j = i % T.n, cnt = Math.min(T.n, T.ids.length - k * T.n), rows = Math.ceil(cnt / T.c), col = j % T.c, row = Math.floor(j / T.c);
+    var hx = T.k && T.k.substr(i * 6, 6);
+    if (hx && /^[0-9a-f]{6}$/.test(hx)) node.style.backgroundColor = '#' + hx;
+    var url = (document.documentElement.getAttribute('data-root') || '').replace(/([^/])$/, '$1/') + 'assets/img/tiles/gradients-' + k + '.webp?v=' + T.v;
+    if (!sheets[url]) sheets[url] = new Promise(function (ok, no) { var im = new Image(); im.decoding = 'async'; im.onload = function () { ok(); }; im.onerror = no; im.src = url; });
+    sheets[url].then(function () {
+      node.style.backgroundImage = 'url("' + url + '")';
+      node.style.backgroundSize = (T.c * 100) + '% ' + (rows * 100) + '%';
+      node.style.backgroundPosition = (T.c > 1 ? col / (T.c - 1) * 100 : 0) + '% ' + (rows > 1 ? row / (rows - 1) * 100 : 0) + '%';
+      node.style.backgroundRepeat = 'no-repeat';
+      node.classList.remove('is-wait');
+      node.classList.add('is-pic');
+    }, function () { delete sheets[url]; if (live) live(); });
+    return true;
+  }
+  function paintArt(node, spec, w, h, id) {
     if (!node || !spec) return;
+    if (id && !node._live && tilePic(node, id, function () { node._live = true; paintArt(node, spec, w, h); })) return;
     node.classList.add('is-wait');
     pic(spec, w, h, function () { return node._keep || node._now || (node.isConnected && near(node)); }).then(function (u) {
       if (!node.isConnected && !node._keep) return;
@@ -235,6 +266,8 @@
   function tile(c, G, p, big, studio) {
     var tname = typeName(G, p.type);
     var t = c.h('<button type="button" class="sxg-tile' + (big ? ' is-big' : '') + (studio ? ' is-studio' : '') + '" role="listitem" data-id="' + c.esc(p.id) + '" data-lazy="1" data-le-help="gradients.type.' + p.type + '" data-le-help-at="none"><i class="sxg-art" aria-hidden="true"></i><span class="sxg-meta"><span class="sxg-name"></span><small></small></span><span class="sxg-edit" aria-hidden="true">' + c.ic('edit') + '<span>Edit</span></span></button>');
+    var col = tileColour(p.id);
+    if (col) t.querySelector('.sxg-art').style.backgroundColor = col;   /* its colour from the first paint */
     t.querySelector('.sxg-name').textContent = p.name;
     t.querySelector('small').textContent = tname;
     t.setAttribute('aria-label', p.name + ', ' + tname + ' gradient');
@@ -265,7 +298,7 @@
       var cw = r.clientWidth;
       if (cw && cw < w) { hh = hh * cw / w; w = cw; }
       if (now) r._now = true;
-      paintArt(r, n._p.spec, Math.round(w * k), Math.round(hh * k));
+      paintArt(r, n._p.spec, Math.round(w * k), Math.round(hh * k), n._p.id);
     };
     if (c.ui.lazy && !now) c.ui.lazy(grid, paint); else [].forEach.call(grid.querySelectorAll('[data-lazy]'), paint);
   }
@@ -1151,7 +1184,15 @@
     points: function (on, c) { points(c || window.LEStudio, on); },
     css: function () { return P._lastCss || null; },
     /* A small cached picture of a gradient into node's background (the shape Fill control's presets use it). */
-    paint: function (node, spec, w, h) { return engine().then(function () { paintArt(node, spec, Math.round(w), Math.round(h)); }); },
+    paint: function (node, spec, w, h, id) {
+      /* A preset (id) with a ready-made picture needs no engine. */
+      if (id && TILE_PICS && TILE_PICS.ids.indexOf(id) >= 0) { paintArt(node, spec, Math.round(w), Math.round(h), id); return Promise.resolve(); }
+      return engine().then(function () { paintArt(node, spec, Math.round(w), Math.round(h)); });
+    },
+    /* scripts/tile-pics.js: the presets in tile order, and the map this copy ships. */
+    tileList: function () { return engine().then(function (G) { var seen = {}, out = []; (G.studioPresets || []).concat(G.presets || []).forEach(function (p) { if (p && !seen[p.id]) { seen[p.id] = 1; out.push({ id: p.id, spec: p.spec }); } }); return out; }); },
+    tilePics: function () { return TILE_PICS ? JSON.parse(JSON.stringify(TILE_PICS)) : null; },
+    tileColour: function (id) { return tileColour(id); },
     reduced: reduced
   };
 })();

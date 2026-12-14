@@ -141,10 +141,19 @@ body:not(.rx-has-photo) .rx-need-photo { opacity: 0.4; pointer-events: none; }
 .le-kbd .rx-tile:active .rx-tile-art, .le-kbd .rx-tb:active, .le-kbd .rx-chip:active, .le-kbd .rx-tab:active { transform: none; }
 @keyframes rx-shimmer { to { background-position: -150% 0; } }
 @keyframes rx-sweep { to { transform: translateX(100%); } }
+/* Ready-made look cards before a photo is open (le-recipes-ui.js demoCard): the sample's original under the look; the
+   look fades out to the original and back while the card is on screen. Opacity only (compositor), each card at its own
+   point in the cycle; paused off screen; a still look with reduced motion. */
+.rx-tile.is-demo .rx-tile-art img.is-demo-orig { opacity: 1; z-index: 0; transition: none; }
+.rx-tile.is-demo .rx-tile-art img.is-after { z-index: 1; }
+.rx-tile.is-demo.is-ready.is-live .rx-tile-art img.is-after { animation: rx-demo 7s ease-in-out var(--rx-delay, 0s) infinite; }
+.rx-tile.is-demo.is-ready.is-orig .rx-tile-art img.is-after { animation: none; opacity: 0; }
+@keyframes rx-demo { 0%, 34% { opacity: 1; } 46%, 60% { opacity: 0; } 72%, 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .rx-tile-art, .rx-tile-art::before, .rx-sample-pic::before, .rx-tile.is-busy .rx-tile-art::before, .rx-sample.is-busy .rx-sample-pic::before { animation: none; transition: none; }
   .rx-tile-art::before, .rx-sample-pic::before { transform: none; opacity: 0.5; }
   .rx-tile-art img, .rx-orig, .rx-tb, .rx-chip, .rx-tab, .rx-sample-pic { transition: none; }
+  .rx-tile.is-demo.is-ready.is-live .rx-tile-art img.is-after { animation: none; }
   .rx-tile:active .rx-tile-art, .rx-sample:active .rx-sample-pic, .rx-tb:active, .rx-chip:active, .rx-tab:active { transform: none; }
 }
 

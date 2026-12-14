@@ -55,6 +55,12 @@
 .sxr-art img[src] { opacity: 1; }
 .sxr-art img.is-before { opacity: 0; transition-duration: 120ms; }
 .sxr-card.is-orig .sxr-art img.is-before { opacity: 1; }
+/* Ready-made look cards before a photo is open (le-studio-recipes.js demoArt): the sample's original under the look; the
+   look fades out to the original and back while the card is on screen. Opacity only; a still look with reduced motion. */
+.sxr-card.is-demo .sxr-art img.is-demo-orig { opacity: 1; transition: none; }
+.sxr-card.is-demo.has-art.is-live .sxr-art img.is-after { animation: sxr-demo 7s ease-in-out var(--sxr-delay, 0s) infinite; }
+.sxr-card.is-demo.is-orig .sxr-art img.is-after { animation: none; opacity: 0; }
+@keyframes sxr-demo { 0%, 34% { opacity: 1; } 46%, 60% { opacity: 0; } 72%, 100% { opacity: 1; } }
 /* the selected photo: its own shape (--sxr-card-ar, le-studio-recipes.js), shown whole */
 .sxr-grid.is-photo .sxr-art img { object-fit: contain; }
 /* Show original: an eye (the cards are too narrow for words: its tooltip and name say it) over the picture's corner, shown on hover and focus; a touch screen has none */
@@ -232,6 +238,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .sxr-art, .sxr-art img, .sxr-orig { animation: none; transition: none; }
+  .sxr-card.is-demo.has-art.is-live .sxr-art img.is-after { animation: none; }
 }
 
 /* Expert looks (recipes 2.0) */

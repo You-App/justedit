@@ -76,6 +76,18 @@
   /* The small 360 x 270 WebP of a sample (scripts/make-recipe-samples.js): the look cards and the sample buttons draw from
      it, about 15 KB instead of the 110 KB photo. The full photo opens only when a sample is chosen. */
   function sampleUrl(id) { return ROOT + 'assets/photos/collage/small/' + id + '.webp'; }
+  /* Ready-made look cards (docs/LOADING.md "Ready-made tiles"): each built-in look on its own sample photo, drawn at build
+     time (scripts/look-samples.js; the map is LE.recipes2.lookPics, shared with the studio's Recipes panel). Before a
+     photo is open a card shows it at once over the sample's own original, crossfading between the two while it is on
+     screen; nothing is drawn live. Once a photo is open the cards are drawn live from it as before. Looks without an entry
+     (yours) are drawn live. */
+  var LOOK_PICS = (R2 && R2.lookPics) || {};
+  function lookPic(id) {
+    var e = Object.prototype.hasOwnProperty.call(LOOK_PICS, id) ? LOOK_PICS[id] : null, si = -1;
+    if (e) SAMPLES.forEach(function (x, k) { if (x.id === e[1]) si = k; });
+    return si >= 0 ? [e[0], si, e[2]] : null;
+  }
+  function lookPicUrl(id, x2) { return ROOT + 'assets/photos/looks/' + id + (x2 ? '@2x' : '') + '.webp?v=' + LOOK_PICS[id][0]; }
   function loadImg(url) {
     return new Promise(function (ok, no) {
       var img = new Image();
@@ -694,6 +706,29 @@
       fx: isX(wf) ? R2.scale(wf.fx || [], strength) : null
     };
   }
+  /* A ready-made card: the sample's original under the look, both at the card's size; the look fades in and out while
+     the card is on screen (.is-live; recipes.css, compositor only, a still look with reduced motion). */
+  function demoCard(t, wf, pic, i) {
+    var art = t.querySelector('.rx-tile-art'), after = art.querySelector('img.is-after');
+    t._demo = true;
+    t.classList.add('is-demo');
+    art.style.backgroundColor = '#' + pic[2];
+    art.style.setProperty('--rx-delay', (-((i * 1.7) % 7)).toFixed(1) + 's');
+    var before = document.createElement('img');
+    before.alt = ''; before.className = 'is-before is-demo-orig'; before.decoding = 'async'; before.loading = 'lazy';
+    before.src = sampleUrl(SAMPLES[pic[1]].id);
+    art.insertBefore(before, after);
+    after.decoding = 'async';
+    if (i >= 8) after.loading = 'lazy'; else if ('fetchPriority' in after) after.fetchPriority = 'high';
+    after.width = 180; after.height = 135;
+    after.onload = function () { t.classList.add('is-ready'); };
+    after.onerror = function () { after.onerror = null; t._demo = false; t.classList.remove('is-demo'); before.remove(); after.removeAttribute('srcset'); thumbFor(t, wf); };
+    after.srcset = lookPicUrl(wf.metadata.id) + ' 1x, ' + lookPicUrl(wf.metadata.id, true) + ' 2x';
+    after.src = lookPicUrl(wf.metadata.id);
+  }
+  var dio = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { e.target.classList.toggle('is-live', e.isIntersecting); });
+  }, { root: $('rx-panel'), rootMargin: '0px' }) : null;
   var tio = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
     entries.forEach(function (e) { if (e.isIntersecting) { tio.unobserve(e.target); thumbFor(e.target, e.target._wf); } });
   /* Root: the panel that scrolls the cards. With the page as root the panel's edge clips them first, so the margin never
@@ -755,6 +790,7 @@
     if (ST.photo) grid.style.setProperty('--rx-card-ar', String(Math.round(cardAr() * 10000) / 10000)); else grid.style.removeProperty('--rx-card-ar');
     grid.classList.toggle('is-tall', !!ST.photo && cardAr() < 0.95);
     if (tio) tio.disconnect();
+    if (dio) dio.disconnect();
     tq.length = 0;
     var none = document.createElement('button');
     none.type = 'button';
@@ -775,7 +811,9 @@
       t.innerHTML = '<span class="rx-tile-art"><img alt="" class="is-after">' + (isX(wf) ? '<span class="rx-xtag">Expert</span>' : '') + '</span>' +
         '<span class="rx-tile-t"><span class="rx-tile-name">' + esc(wf.metadata.name) + '</span><span class="rx-tile-g">' + esc(groupLabel(wf)) + '</span></span>';
       t._wf = wf;
-      t._sample = SAMPLES[(i + 1) % SAMPLES.length].id;
+      var pic = !ST.photo && lookPic(wf.metadata.id);
+      t._sample = pic ? SAMPLES[pic[1]].id : SAMPLES[(i + 1) % SAMPLES.length].id;
+      if (pic) demoCard(t, wf, pic, i);
       /* The card answers at once (pressed, then busy with its sweep) and stays busy until the look is on the photo. */
       t.addEventListener('click', function () {
         if (pendingLook === wf.metadata.id) return;
@@ -792,7 +830,8 @@
       box.insertAdjacentHTML('beforeend', '<span class="rx-over"><button type="button" class="rx-orig" aria-pressed="false" aria-label="Show original: ' + esc(wf.metadata.name) + '" title="Show original">' + EYE + '</button></span>');
       var peek = wirePeek(box.querySelector('.rx-orig'), function (on) { showOriginal(t, on); });
       grid.appendChild(box);
-      if (tio) tio.observe(t); else thumbFor(t, wf);
+      if (t._demo) { if (dio) dio.observe(t); }
+      else if (tio) tio.observe(t); else thumbFor(t, wf);
     });
     $('rx-looks-empty').hidden = list.length > 0;
     $('rx-looks-count').textContent = list.length + (list.length === 1 ? ' look' : ' looks');
@@ -1548,6 +1587,18 @@
     state: ST, usePhoto: usePhoto, openSample: openSample, chooseLook: chooseLook, current: current, compose: compose,
     importText: importText, setTab: setTab, setView: setView, setSplit: setSplit, undo: undo, redo: redo, render: render,
     openDetail: function (wf, mode) { return ensurePhoto(wf).then(function () { return chooseLook(wf, mode); }); },
-    idle: function () { return !stage.classList.contains('is-busy') && !tbusy && !tq.length; }
+    idle: function () { return !stage.classList.contains('is-busy') && !tbusy && !tq.length; },
+    /* scripts/look-samples.js: the built-in looks, a look's card drawn on a sample (no photo open), and the map. */
+    builtins: function () { return library().map(function (wf) { return wf.metadata.id; }); },
+    sampleIds: function () { return SAMPLES.map(function (x) { return x.id; }); },
+    lookCard: function (id, sampleIndex) {
+      var f = findLook(id);
+      if (!f) return Promise.reject(new Error('No look ' + id));
+      return baseFor(SAMPLES[sampleIndex].id).then(function (b) {
+        return fullLook(f.wf).then(function (full) { return render(b.canvas, lookAt(full, defaultStrength(full))); }).then(function (res) { return res.canvas; });
+      });
+    },
+    lookSource: function (id) { var f = findLook(id); return f ? JSON.stringify([f.wf.steps || null, f.wf.fx || null, f.wf.parameters || null]) : ''; },
+    moreLooks: function () { loadMoreLooks(); return !!LE.looks; }
   };
 })();
