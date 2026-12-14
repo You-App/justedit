@@ -555,7 +555,7 @@ function walk(dir, out = []) {
    assets/media/: the home page's screen-recording clips (fetched only when they scroll near, never on Save-Data).
    help/: the help centre's guides (a few hundred pages; read online, kept by the worker once opened). Its front page,
    help/index.html with help.css and le-help.js, is precached so a Help link works offline (about 60 KB to transfer). */
-const ON_DEMAND = /^assets\/i18n\/(?!en\.json$)|^embed\/|^help\/(?!index\.html$)|^assets\/js\/le-embed\.js$|^assets\/css\/embed\.css$|^assets\/js\/expert\/mock-fx\.js$|^tools\/(?!index\.html$)|^agent-kit\/|^examples\/|^assets\/vendor\/raw-decoder\/|^assets\/vendor\/heic-decoder\/|^assets\/js\/raw\/(?!le-raw-studio\.js$)|^assets\/fonts\/originals\/|^assets\/vendor\/tesseract\/|^assets\/vendor\/pdf-lib-crypt|^assets\/vendor\/ort|^assets\/engine\/|^labs\/|^assets\/fonts\/library\/|^assets\/fonts\/(cjk|previews)\/|^assets\/data\/fonts-(cjk|details)\.json$|^assets\/data\/(lucide|phosphor|emoji)\.json$|^assets\/data\/withicons\/|^assets\/data\/templates\/gallery\/|^assets\/data\/resume\/|^assets\/data\/xmas\/|^assets\/data\/text-layouts\.json$|^assets\/photos\/|^assets\/data\/collages\/|^assets\/data\/illustrations\/|^assets\/data\/3d\/|^assets\/vendor\/three\/|^assets\/vendor\/maplibre\/|^assets\/models\/|^assets\/screenshots\/|^assets\/downloads\/|^assets\/media\/|^assets\/js\/le-pet-brain(?:-worker)?\.js$|^assets\/data\/pet-brain\.json$|^assets\/data\/models\.json$|^assets\/js\/pets\/|^assets\/css\/agents-landing\.css$|^assets\/img\/agents\/[\w-]+\.webp$/;
+const ON_DEMAND = /^assets\/i18n\/(?!en\.json$)|^embed\/|^help\/(?!index\.html$)|^assets\/js\/le-embed\.js$|^assets\/css\/embed\.css$|^assets\/js\/expert\/mock-fx\.js$|^tools\/(?!index\.html$)|^agent-kit\/|^examples\/|^assets\/vendor\/raw-decoder\/|^assets\/vendor\/heic-decoder\/|^assets\/js\/raw\/(?!le-raw-studio\.js$)|^assets\/fonts\/originals\/|^assets\/vendor\/tesseract\/|^assets\/vendor\/pdf-lib-crypt|^assets\/vendor\/ort|^assets\/engine\/|^labs\/|^assets\/fonts\/library\/|^assets\/fonts\/(cjk|previews)\/|^assets\/data\/fonts-(cjk|details)\.json$|^assets\/data\/(lucide|phosphor|emoji)\.json$|^assets\/data\/withicons\/|^assets\/data\/templates\/gallery\/|^assets\/data\/resume\/|^assets\/data\/xmas\/|^assets\/data\/text-layouts\.json$|^assets\/photos\/|^assets\/data\/collages\/|^assets\/data\/illustrations\/|^assets\/data\/3d\/|^assets\/vendor\/three\/|^assets\/vendor\/maplibre\/|^assets\/models\/|^assets\/screenshots\/|^assets\/downloads\/|^assets\/media\/|^assets\/js\/le-pet-brain(?:-worker)?\.js$|^assets\/data\/pet-brain\.json$|^assets\/data\/models\.json$|^assets\/js\/pets\/|^assets\/css\/agents-landing\.css$|^assets\/img\/agents\/[\w-]+\.webp$|^assets\/img\/tiles\/|^assets\/img\/font-names\//;
 /* The agents.justedit.io landing's own files (assets/css/agents-landing.css, assets/img/agents/*.webp) are on demand: the
    landing is not part of the offline editor. They ship with assets/* to both buckets (scripts/deploy.sh). */
 /* If one of these fails to download, the new version is not installed (the old one keeps working). */
@@ -1121,9 +1121,9 @@ function swMain(VERSION, ASSETS, CRITICAL, EXPERT_FILES, PARTS) {
   }
   function saveData() { var c = self.navigator && self.navigator.connection; return !!(c && c.saveData); }
   function keepDesign(url) {
-    var m = /\/previews\/([\w-]{1,80})\.webp$/.exec(url.pathname);
+    var m = /\/previews\/(s\/)?([\w-]{1,80})\.webp$/.exec(url.pathname);
     if (!m || saveData()) return Promise.resolve(0);
-    var d = new URL('../t/' + m[1] + '.json', url).href;
+    var d = new URL((m[1] ? '../../t/' : '../t/') + m[2] + '.json', url).href;
     return caches.open(RT.assets).then(function (c) { return c.match(d, { ignoreSearch: true }); }).then(function (hit) {
       if (hit) return 0;
       return gently(function () {
@@ -1163,7 +1163,7 @@ function swMain(VERSION, ASSETS, CRITICAL, EXPERT_FILES, PARTS) {
   function keepHome(url) {
     var p = url.pathname;
     if (/\/sw\.js$/.test(p) || p.indexOf('/__') >= 0 || p.indexOf('/assets/engine/') >= 0 || p.indexOf('/assets/models/') >= 0 || p.indexOf('/assets/vendor/') >= 0 || p.indexOf('/assets/media/') >= 0) return null;
-    if (/\/assets\/data\/templates\/gallery\/previews\/[\w-]+\.webp$/.test(p)) return 'preview';
+    if (/\/assets\/data\/templates\/gallery\/previews\/(?:s\/)?[\w-]+\.webp$/.test(p)) return 'preview';
     if (/\/assets\/data\/templates\/gallery\/catalog(\.json|\/)/.test(p)) return RT.assets;
     if (p.indexOf('/assets/fonts/library/') >= 0 || p.indexOf('/assets/fonts/originals/') >= 0) return RT.fonts;
     if (/\/assets\/(data|i18n)\/[\w\/-]+\.json$/.test(p)) return RT.assets;
@@ -1280,12 +1280,17 @@ function swMain(VERSION, ASSETS, CRITICAL, EXPERT_FILES, PARTS) {
     if (p.indexOf('/assets/models/') >= 0) { e.respondWith(caches.open(RT.models).then(function (c) { return c.match(req, { ignoreSearch: true }); }).then(function (hit) { return hit || fetch(req); })); return; }
     if (p.indexOf('/assets/vendor/ort') >= 0 || p.indexOf('/assets/vendor/raw-decoder/') >= 0 || p.indexOf('/assets/vendor/heic-decoder/') >= 0 || p.indexOf('/assets/vendor/tesseract/') >= 0) { e.respondWith(runtime(e, RT.models, false, false)); return; }
     if (p.indexOf('/assets/fonts/library/') >= 0 || p.indexOf('/assets/fonts/originals/') >= 0) { e.respondWith(runtime(e, RT.fonts, false, true)); return; }
+    /* Font name pictures (hash in the name): kept with the fonts once the list has shown them, never precached. */
+    if (/\/assets\/img\/font-names\/names-\d+\.[a-f0-9]{8}(@2x)?\.png$/.test(p)) { e.respondWith(runtime(e, RT.fonts, false, true)); return; }
     /* Template catalog: the pointer network-first; its shards are content-addressed (hash in the name), so cache-first for good. */
     if (/\/assets\/data\/templates\/gallery\/catalog\.json$/.test(p)) { e.respondWith(latest(e, RT.assets)); return; }
     if (/\/assets\/data\/templates\/gallery\/catalog\/[a-z0-9-]{1,40}\.[a-f0-9]{12}\.json$/.test(p)) { e.respondWith(runtime(e, RT.assets, false, false)); return; }
-    if (/\/assets\/data\/templates\/gallery\/previews\/[\w-]+\.webp$/.test(p)) { e.respondWith(preview(e, url)); return; }
+    if (/\/assets\/data\/templates\/gallery\/previews\/(?:s\/)?[\w-]+\.webp$/.test(p)) { e.respondWith(preview(e, url)); return; }
     if (/\/assets\/(data|i18n)\/[\w\/-]+\.json$/.test(p)) { e.respondWith(own(e, function () { return runtime(e, RT.assets, true, true); })); return; }
     if (p.indexOf('/assets/photos/') >= 0) { e.respondWith(runtime(e, RT.photos, false, true)); return; }
+    /* Ready-made tile sheets (scripts/tile-pics.js): kept with the photos once a gallery has shown them, never precached;
+       a sheet not kept yet is drawn live offline. */
+    if (/\/assets\/img\/tiles\/[a-z]+-\d+\.webp$/.test(p)) { e.respondWith(runtime(e, RT.photos, false, true)); return; }
     e.respondWith(app(e, url));
   });
 
