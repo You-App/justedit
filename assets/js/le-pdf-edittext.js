@@ -2380,7 +2380,9 @@
     go.addEventListener('click', function () { closeOffer(); makeEditable(ref); });
     x.addEventListener('click', function () { closeOffer(true); });
     card.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeOffer(true); } });
-    p.appendChild(card);
+    /* on a phone the card is fixed above the bottom bar; inside the page (which contains its layout) "fixed" would
+       follow the page instead of the screen, so it lives on the body there */
+    (PS.isPhone() ? d.body : p).appendChild(card);
     ET.offer = card;
     setTimeout(function () { try { go.focus({ preventScroll: true }); } catch (e) {} }, 30);
   }
@@ -2555,7 +2557,9 @@
     var o = ET.open;
     if (!o) return;
     ET.open = null;
+    if (o.undock) o.undock();
     if (o.el && o.el.parentNode) o.el.parentNode.removeChild(o.el);
+    if (o.bar && o.bar.parentNode) o.bar.parentNode.removeChild(o.bar);
     PS.refreshOverlays();
     renderPanel();
   }
@@ -2719,19 +2723,25 @@
     ta.style.fontFamily = familyCss(para.family);
     var msg = el('p', 'pet-msg', '');
     msg.setAttribute('aria-live', 'polite');
-    wrap.appendChild(bar);
+    /* on a phone the bar docks to the screen (above the keyboard when it is up), never over the words being changed;
+       it lives on the body there, since the page contains its layout and "fixed" would follow the page */
+    var docked = PS.isPhone();
+    if (docked) { bar.classList.add('is-docked'); d.body.appendChild(bar); } else wrap.appendChild(bar);
     wrap.appendChild(ta);
     wrap.appendChild(msg);
     p.appendChild(wrap);
-    ['pointerdown', 'mousedown', 'click', 'dblclick', 'wheel'].forEach(function (ev) { wrap.addEventListener(ev, function (e) { e.stopPropagation(); }, ev === 'wheel' ? { passive: true } : false); });
+    (docked ? [wrap, bar] : [wrap]).forEach(function (host) {
+      ['pointerdown', 'mousedown', 'click', 'dblclick', 'wheel'].forEach(function (ev) { host.addEventListener(ev, function (e) { e.stopPropagation(); }, ev === 'wheel' ? { passive: true } : false); });
+    });
     /* toolbar buttons keep the focus (and the selection) in the text */
     bar.addEventListener('mousedown', function (e) { if (e.target.closest('button')) e.preventDefault(); });
 
     var o = { uid: ref.uid, ref: ref, para: para, el: wrap, ta: ta, info: null, orig: opts.add ? '' : para.text, size: para.size, color: null, origColor: null, add: !!opts.add, at: opts.at || null, virtual: virtual,
       base: { family: '', weight: 400, italic: false, underline: false, strike: false, highlight: '' },
       pst: { family: '', weight: 400, italic: false, underline: false, strike: false, highlight: '', align: '', lineHeight: null, letterSpacing: null, case: 'none', list: undefined },
-      marker: null, lastSel: null, sig0: '' };
+      marker: null, lastSel: null, sig0: '', bar: bar };
     ET.open = o;
+    if (docked) dock(o);
     /* the old textarea's value, for callers that set the text directly */
     Object.defineProperty(ta, 'value', { configurable: true, get: function () { return readRuns(ta).text; }, set: function (v) { writeRuns(ta, [{ text: String(v == null ? '' : v), st: {} }], !!o.pst.highlight); } });
     writeRuns(ta, [{ text: o.orig, st: {} }]);
@@ -2956,7 +2966,8 @@
     });
     o.onSel = function () { var s = selOffsets(ta); if (s) { o.lastSel = s; sync(); } };
     /* shortcuts: in the text and in the toolbar */
-    wrap.addEventListener('keydown', function (e) {
+    (docked ? [wrap, bar] : [wrap]).forEach(function (host) { host.addEventListener('keydown', onKey); });
+    function onKey(e) {
       var mod = e.ctrlKey || e.metaKey;
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeEditor(); return; }
       if (e.key === 'Enter' && mod) { e.preventDefault(); e.stopPropagation(); applyOpen(); return; }
@@ -2969,7 +2980,7 @@
       }
       if (e.key === 'Enter' && e.target === ta && !e.shiftKey && !mod) { e.preventDefault(); insertText('\n'); return; }
       if (e.key === 'Enter' && e.target === ta && e.shiftKey) { e.preventDefault(); insertText('\n'); }
-    });
+    }
     font.addEventListener('change', function () { setStyle('family', font.value || (liveSel() ? null : '')); paraPreview(); sync(); changed(); });
     function setSize(v) {
       if (!isFinite(v)) return;
@@ -3073,6 +3084,58 @@
     }, function (e) { if (ET.open !== o) return; o.info = { ok: false, reason: e && e.message ? e.message : 'The text could not be read.' }; refreshChip(); msg.textContent = o.info.reason; });
     return o;
   }
+  /* Phones: the bar is docked to the screen. With the keyboard down it sits above the bottom bar (CSS); with the
+     keyboard up it sits on the keyboard, following the visible part of the screen. The text being changed is then
+     kept in the clear space above it, so the bar never covers the words. */
+  function dock(o) {
+    var vv = global.visualViewport, raf = 0, wantScroll = false, bar = o.bar, pad = null;
+    function viewer() { return (o.el.closest && o.el.closest('.ps-viewer')) || q('.ps-viewer'); }
+    function place() {
+      raf = 0;
+      if (ET.open !== o) return;
+      bar.style.visibility = o.el.isConnected ? '' : 'hidden';
+      var vh = global.innerHeight || d.documentElement.clientHeight;
+      var keyboard = !!vv && vh - vv.height > 120;
+      bar.classList.toggle('on-keys', keyboard);
+      if (keyboard) bar.style.top = Math.max(vv.offsetTop + 8, vv.offsetTop + vv.height - bar.offsetHeight - 8) + 'px';
+      else bar.style.top = '';
+      if (!wantScroll || !o.el.isConnected) return;
+      wantScroll = false;
+      var sc = viewer();
+      if (!sc) return;
+      var top = vv ? vv.offsetTop : 0;
+      var br = bar.getBoundingClientRect(), tr = o.ta.getBoundingClientRect(), vr = sc.getBoundingClientRect();
+      var freeTop = Math.max(vr.top, top) + 8, freeBot = br.top - 12, dy = 0;
+      if (tr.bottom > freeBot) dy = tr.bottom - freeBot;
+      if (tr.top - dy < freeTop) dy = tr.top - freeTop;
+      if (Math.abs(dy) <= 2) return;
+      /* text near the end of the document: add room below the last page while editing, so it can still rise */
+      var max = sc.scrollHeight - sc.clientHeight;
+      if (dy > 0 && sc.scrollTop + dy > max) {
+        if (!pad) pad = { el: sc, inline: sc.style.paddingBottom, base: parseFloat(global.getComputedStyle(sc).paddingBottom) || 0, extra: 0 };
+        pad.extra += Math.ceil(sc.scrollTop + dy - max) + 8;
+        sc.style.paddingBottom = (pad.base + pad.extra) + 'px';
+      }
+      sc.scrollTop += dy;
+    }
+    function soon(scroll) { if (scroll) wantScroll = true; if (!raf) raf = global.requestAnimationFrame(place); }
+    function onView() { soon(true); }
+    function onMove() { soon(false); }
+    function onInput() { soon(true); }
+    if (vv) { vv.addEventListener('resize', onView); vv.addEventListener('scroll', onMove); }
+    global.addEventListener('resize', onView);
+    o.ta.addEventListener('input', onInput);
+    o.ta.addEventListener('focus', onView);
+    o.undock = function () {
+      if (raf) global.cancelAnimationFrame(raf);
+      if (vv) { vv.removeEventListener('resize', onView); vv.removeEventListener('scroll', onMove); }
+      global.removeEventListener('resize', onView);
+      if (pad) pad.el.style.paddingBottom = pad.inline;
+    };
+    soon(true);
+    /* the keyboard takes a moment to come up; place again once it has */
+    setTimeout(function () { soon(true); }, 350);
+  }
   /* keep the toolbar on screen beside a box near the edge of the page */
   function placeBar(o) {
     try {
@@ -3092,7 +3155,7 @@
      and the offer card are theirs: picking a font, placing the caret, selecting words with the mouse. */
   global.addEventListener('pointerdown', function (e) {
     var t = e.target;
-    if (t && t.closest && t.closest('.pet-ed, .pet-offer')) e.stopPropagation();
+    if (t && t.closest && t.closest('.pet-ed, .pet-bar, .pet-offer')) e.stopPropagation();
   }, true);
 
   function openAdd(ref, bp, pr) {
@@ -3112,12 +3175,12 @@
         var st = info.font.style || {};
         o.base = Object.assign({}, o.base, { weight: st.bold ? 700 : 400, italic: !!st.italic });
         o.pst = Object.assign({}, o.pst, { weight: o.base.weight, italic: o.base.italic });
-        var c = q('input[type="color"]', o.el); if (c) c.value = o.origColor;
+        var c = q('input[type="color"]', o.bar || o.el); if (c) c.value = o.origColor;
         o.ta.style.color = o.origColor; o.ta.style.fontWeight = st.bold ? '700' : '400'; o.ta.style.fontStyle = st.italic ? 'italic' : 'normal';
         o.ta.style.fontFamily = familyCss(near.family, st);
-        var so = q('.pet-size-in', o.el); if (so) so.value = String(Math.round(o.size * 10) / 10);
+        var so = q('.pet-size-in', o.bar || o.el); if (so) so.value = String(Math.round(o.size * 10) / 10);
         o.ta.style.setProperty('--pet-fs', o.size);
-        var chipT = q('.pet-chip-t', o.el); if (chipT) chipT.textContent = 'Styled like ' + clip(info.font.name.replace(/[-_]/g, ' '), 22);
+        var chipT = q('.pet-chip-t', o.bar || o.el); if (chipT) chipT.textContent = 'Styled like ' + clip(info.font.name.replace(/[-_]/g, ' '), 22);
       }).catch(function () {});
     }
   }
@@ -3128,7 +3191,7 @@
     var o = ET.open;
     if (o && o.el) {
       o.el.classList.toggle('is-busy', !!on);
-      var a = q('.pet-apply', o.el); if (a) { a.disabled = !!on; a.setAttribute('aria-busy', String(!!on)); }
+      var a = q('.pet-apply', o.bar || o.el); if (a) { a.disabled = !!on; a.setAttribute('aria-busy', String(!!on)); }
       if (text != null) { var m = q('.pet-msg', o.el); if (m) m.textContent = text; }
     }
     renderPanel();

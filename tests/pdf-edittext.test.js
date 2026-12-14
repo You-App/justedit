@@ -618,14 +618,17 @@ module.exports = {
     await page.evaluate(() => { if (PS.setSheet) PS.setSheet('closed'); });
     await page.waitForFunction(() => PS.editText.state.paras[PS.S.pages[0].docId + ':0'] && PS.editText.state.paras[PS.S.pages[0].docId + ':0'].done);
     await page.evaluate(() => { const ref = PS.S.pages[0]; const p = PS.editText.state.paras[ref.docId + ':0'].value.paragraphs.find((x) => /Jon Smith/.test(x.text)); return PS.editText.open(ref.uid, p.id); });
-    await page.waitForSelector('.pet-ed .pet-bar');
+    await page.waitForSelector('.pet-bar.is-docked');
     await page.waitForTimeout(250);
     const fit = await page.evaluate(() => {
       const bar = document.querySelector('.pet-bar').getBoundingClientRect();
       const small = [...document.querySelectorAll('.pet-bar button, .pet-bar select, .pet-bar .pet-color, .pet-bar .pet-num')].filter((n) => { const r = n.getBoundingClientRect(); return r.width > 0 && (r.height < 43.5 || r.width < 43.5); }).map((n) => n.getAttribute('data-pet') || n.className);
       const rows = [...document.querySelectorAll('.pet-bar .pet-row')].map((r) => Math.round(r.getBoundingClientRect().height));
-      return { left: bar.left, right: bar.right, vw: innerWidth, small, rows };
+      const ta = document.querySelector('.pet-ta').getBoundingClientRect();
+      return { left: bar.left, right: bar.right, vw: innerWidth, small, rows, docked: document.querySelector('.pet-bar').parentNode === document.body, clear: ta.bottom <= bar.top || ta.top >= bar.bottom };
     });
+    h.assert(fit.docked, 'the bar is docked to the screen, not inside the page');
+    h.assert(fit.clear, 'the bar does not cover the text being changed');
     h.assert(fit.left >= 0 && fit.right <= fit.vw, 'bar inside the screen: ' + JSON.stringify(fit));
     h.assert.equal(fit.rows.length, 2, 'two rows');
     fit.rows.forEach((r) => h.assert(r <= 50, 'each row is one line on a phone: ' + fit.rows));

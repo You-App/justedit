@@ -134,9 +134,16 @@ body.pet-on .pv-page { cursor: text; }
   .pet-bar, .pet-ed.is-below .pet-bar { position: fixed; z-index: 60; left: 12px; right: 12px; top: auto; bottom: calc(120px + env(safe-area-inset-bottom, 0px)); width: auto; max-width: none; white-space: normal; transform: none !important; }
   .pet-chip { flex: 1 1 auto; min-width: 0; max-width: none; }
   .pet-grp { border-left: 0; padding-left: 0; }
-  .pet-row { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  .pet-row::-webkit-scrollbar { display: none; }
+  /* the character and paragraph styles share one strip that scrolls sideways, so the bar is two rows tall and
+     leaves room for the text above it; the fade at the right edge says there is more */
+  .pet-tools { flex-direction: row; align-items: center; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 24px; }
+  .pet-tools::-webkit-scrollbar { display: none; }
+  .pet-row { flex: none; flex-wrap: nowrap; overflow: visible; }
+  .pet-row + .pet-row { padding-left: 6px; border-left: 1px solid var(--line); }
   .pet-row > * { flex: none; }
+  /* docked to the screen: above the bottom bar, or on the keyboard when it is up (top is set as the keyboard moves) */
+  .pet-bar.is-docked.on-keys { bottom: auto; animation: none; }
   .pet-ib, .pet-color { width: 44px; height: 44px; }
   .pet-apply { min-height: 44px; }
   .pet-sel, .pet-num { height: 44px; font-size: 16px; }
