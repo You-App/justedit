@@ -532,3 +532,38 @@ live. A tile shows its average colour at first paint (inline), then its picture;
 - Not changed: Waves & shapes and Blurry blobs are SVG pictures drawn by the browser (no engine, no canvas); the mockup
   library already shows ready-made pictures; icons are SVG; the studio's Filters looks need a selected photo (always
   drawn from it).
+
+## Design previews (14 Dec 2026)
+
+Everything that shows pictures of designs before one is chosen draws from ready-made pictures with a colour under them,
+so a tile is never empty and nothing is drawn on the device to show a list.
+
+- **Templates** (panel, full-screen gallery, start-screen row, start pages, search): `previews/s/<id>.webp` (220 px on the
+  long edge, median 5 KB, 2.3 MB for 472) is the 1x picture and the 400 px `previews/<id>.webp` the 2x one (`srcset`). Each
+  card paints its template's top and bottom colours (`bg` in index.json and the catalog) at first paint. The first six
+  cards of a view load eager with high priority, the rest lazily. `scripts/template-thumbs.js` makes both from the engine's
+  previews; `scripts/render-template-previews.js` runs it. Offline: kept as seen (worker `preview` route), never precached.
+- **Quick makers' style cards and big preview**: the ready-made style pictures of the quote-card work (`STYLE_THUMBS`,
+  `scripts/maker-style-thumbs.js`, docs/MAKERS.md "Style pictures") cover every maker except the CV.
+- **Font names, Looks cards, gradient and pattern tiles**: docs/FONTS.md "Name pictures" and "Ready-made tiles" above.
+- **Not changed**: the home page's template marquee (its cards are 300 px tall on desktop, more than the small picture
+  holds) and the landing pages' photos (already static pictures with sizes).
+- **Caching**: the pictures keep their `?v=` revision URLs, so they keep the data and image cache classes (a day plus
+  stale-while-revalidate, a month); none is content-addressed by name, so none is marked immutable. The worker serves
+  what it kept without asking.
+
+Measured 14 Dec 2026 (scratch bench, Playwright Chromium, production cache headers, gzip; phone 390 x 844 DPR 3, CPU 4x,
+Slow 4G; desktop 1440 x 900 DPR 1, no throttling; one run each on a busy machine, before = main before this work).
+First tile picture / all visible tiles / big preview, ms; image KB on desktop cold:
+
+| Place | Phone cold | Phone warm | Desktop cold | Desktop warm | Image KB |
+|---|---|---|---|---|---|
+| Templates panel | 1015 → 981 | 374 → 295 | 106 → 111 | 41 → 41 | 303 → 117 |
+| Templates, full screen (all visible) | 1562 → 1391 | 128 → 142 | 149 → 124 | 24 → 100 | 410 → 166 |
+| Flyer maker: big preview / all style cards | 23162 / 39239 → 15855 / 18114 | 9038 / 17922 → 2170 / 2170 | 1595 / 4083 → 516 / 893 | 1307 / 3733 → 342 / 342 | 203 → 347 |
+| Greeting card maker: big preview / all style cards | 23495 / 37224 → 15735 / 18331 | 5907 / 14177 → 2434 / 2434 | 1181 / 3552 → 506 / 750 | 741 / 2916 → 250 / 250 | 252 → 278 |
+
+Blocking time on the phone, flyer: 11.7 s → 2.1 s cold, 10.0 s → 0.2 s warm (the style cards are no longer drawn).
+On a phone cold, a maker is still slow to appear: its code, fonts and sample photo come first over Slow 4G (about 15 s).
+Templates on a phone load the 400 px picture as before (the screen is sharp), so the gain there is the colour at first
+paint and the first cards' priority; a 1x screen fetches 60% fewer bytes.
