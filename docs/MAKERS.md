@@ -60,7 +60,7 @@ Then add `'badge'` to `FILES` in `le-makers.js`, run `node tests/run.js makers`,
 | `sizes` | `[{ id, name, w, h, print }]` or ids from `LE.makers.SIZES` (`square` 1080×1080, `portrait` 1080×1350, `story` 1080×1920) or paper ids from `LE.makers.PAPER` (see Print below). First is the default. At most five, with short names: the size buttons share one row at 360 px. |
 | `maxPages` | Most pages one build may return (default 8, at most 50, the project's page limit). Multi-page makes land as consecutive pages; Edit details on any of them remakes the whole run (see Multi-page makers). |
 | `inputs` | `{ key, label, type, required, max, placeholder, options, default, hint }`. See types below. |
-| `styles` | `[{ id, name, hint, group }]`. First is the default. Social makers: 4–6 genuinely different looks. Print and identity makers: 30 or more (see "Luxury looks"). `hint` is one line shown as the card's tooltip. `group` (optional, a short word): `'luxury'` puts the style in the picker's **Luxury** section, shown first and never folded; any other word (`'essentials'`, `'seasonal'`, …) makes a fold of that name; no group lands in "More styles". Never rename a shipped style id: saved documents carry it. |
+| `styles` | `[{ id, name, hint, group }]`. First is the default. Social makers: 4–6 genuinely different looks. Print and identity makers: 30 or more (see "Luxury looks"). `hint` is one line shown as the card's tooltip. `group` (optional, a short word): `'featured'` puts the style in **Featured**, which leads the picker; `'luxury'` puts the style in the picker's **Luxury** section, shown first (after Featured when a maker has it) and never folded; any other word (`'essentials'`, `'seasonal'`, …) makes a fold of that name; no group lands in "More styles". Never rename a shipped style id: saved documents carry it. |
 | `sample.values` | What the gallery card and a fresh form show. Use `sample:<name>` photo ids from `assets/photos/collage/`, or `stock:<category>` (and `stock:<category>#<n>`, or `.<n>`, for the n-th) for the generated stock library through `LE.stockLocal` (categories as in the stock manifest); both are ingested into the design when the person makes it. Without the stock library a `stock:` id falls back to a bundled photo of a similar subject. |
 | `build(values, env)` | Returns `{ name, pages: [sceneDoc] }`. Synchronous and deterministic. `values` are validated and cleaned; empty required text arrives as its placeholder; `default`s are filled in. |
 
@@ -154,6 +154,35 @@ deep links, agents). Opening a card, `build(id)`, a design file's maker page and
 helpers, and loads each maker alone in a fresh page and compares every style with the build made after all have loaded.
 Write the entries for your styles in your agent's file under `assets/data/help/` (the print and identity set is in
 `makers1.json`).
+
+### Style pictures (ready-made style cards)
+
+A maker listed in `STYLE_THUMBS` in `assets/js/le-studio-makers.js` (maker -> [version, [size ids], source hash, first style]) has a
+ready-made picture of every style at every size: `assets/img/makers/styles/<maker>/<style>-<size>.webp`, 216 px wide,
+drawn from that style's own sample (`sample.values` with `sample.styles[<style>]` on top), about 5 KB each. For such a
+maker:
+
+- **The style cards always show the ready-made picture.** They load lazily (`loading="lazy"`, a shimmer until there)
+  and are never redrawn, not even after the person types: a card stands for the style, not for the person's words. So
+  opening the picker builds nothing. Only a card that wears the person's brand ("Your brand", or every card with "Apply
+  my brand to every style") and a picture that fails to load are drawn live as before.
+- **The big preview shows the person's words.** When the form opens, or another style or size is picked, the chosen
+  style's ready-made picture fills the preview at once (`img.mk-render-first`, scaled up) and the real drawing replaces
+  it. Typing never brings the ready-made picture back. The picture the form will open with starts loading together with
+  the maker's code (`warmStyle`), so it is there when the form appears.
+
+`node scripts/maker-style-thumbs.js --only=<id>` redraws them (`--add=<id>` puts another maker in the map; a style or
+size that went away loses its files). **Run it after changing a listed maker's file, styles or samples**:
+`tests/makers-quote.test.js` checks that every picture exists, the size budget (average at most 7 KB, none over 20 KB)
+and the source hash. A maker not in the map draws its cards live (the queue described above). The quote card is listed.
+
+### The form never scrolls by itself
+
+`.mk-body`, `.mk-form` and `.mk-stylebox` carry `overflow-anchor: none`. Chromium's scroll anchoring moved the form
+back, about one row of cards at a time, whenever a page was drawn off screen while the person scrolled the guided
+form's looks (Safari has no anchoring and never did it). Nothing in the form calls `scrollIntoView` on a style card;
+only a field taking focus, the keyboard (`watchView`) and a new guided screen scroll it. `tests/makers-quote.test.js`
+scrolls with a real wheel and real touches and fails on any move backwards.
 
 ## Luxury looks (print and identity set)
 
@@ -318,7 +347,19 @@ a new look is usually one table row. The original looks keep their own code path
 unchanged. The catalogue's styled looks add fields to its `LOOKS` table: card `mode` (`tile`, `lux`, `boxed`), photo
 tile colour and ratio, columns and rows per page, cover (`lux`, `split`, `type`) and section heads (`lux`, `index`,
 `band`, `highlight`). Help text for every style is in `assets/data/help/makers3.json` under `mk-style-<maker>-<style>`.
-Sample photos use the generated stock library (`stock:<category>` or `stock:<category>.<n>`), except the quote's.
+Sample photos use the generated stock library (`stock:<category>` or `stock:<category>.<n>`).
+
+**Quote card (V9).** Its styles lead with a `featured` group of 16: the five first looks (`editorial`, `bold`,
+`handwritten`, `minimal`, `photo`; ids unchanged, redrawn with layered pieces) and eleven crafted looks drawn in code
+(`crafted()` in `makers/quote.js`): `strips` (each line of the quote its own text layer on its own torn paper strip),
+`ransom` (one tile and one text layer a letter for short Latin quotes, a word or a line a tile for longer or non-Latin
+ones), `groovy`, `riso`, `linocut`, `collage`, `aurora`, `glass`, `neon`, `postcard`, `herbarium`. The decoration is
+inline SVG written by small helpers at the top of that section (torn edges, wavy bands, scallops, daisies, sparkles,
+halftone, doodles, `roughFilter` for cut-lino edges, `grainLayer` for paper tooth); words are always text layers. An
+SVG layer that text sits on is one fill, named "Paper ..." and given `color`, so `check()` can measure the contrast
+(other colours inside a tinted SVG go in `style="fill:..."`, which the tint leaves alone). Every style has its own
+sample photo from our stock in `SAMPLES` (`sample.styles`), or none where the look is drawn without one; the first look
+keeps a bundled `sample:` photo so a new form's first real drawing waits for no stock list.
 
 ## Print
 
