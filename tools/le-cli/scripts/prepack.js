@@ -3,7 +3,8 @@
 /* Fills tools/le-cli/site/ with the app files the engine and `justedit serve` need, so a published package works
    without the repository. Runs from `npm pack` / `npm publish` (prepack); `--clean` removes the copy (postpack).
    The copy is never committed (tools/le-cli/.gitignore). Large optional data is left out: background-remover and
-   OCR models, the onnx and tesseract runtimes, screenshots. Heavy files (lib/assets.js HEAVY: stock photos, the font
+   OCR models, the WebGPU AI engine, the non-SIMD text reader, screenshots (the WebAssembly AI engine ships as its 1.8 MB
+   Brotli copy, see SKIP). Heavy files (lib/assets.js HEAVY: stock photos, the font
    library, big icon / illustration / 3D / collage / template data) are not copied either: they are listed in
    site/assets/data/asset-store.json (path → sha256, bytes) and fetched on demand from https://agents.justedit.io/. */
 const fs = require('fs');
@@ -26,7 +27,13 @@ if (!fs.existsSync(path.join(REPO, 'studio', 'index.html'))) {
 
 const SKIP_TOP = new Set(['.git', '.github', '.claude', '.benchtmp', 'secrets', 'dist', 'node_modules', 'tests', 'scripts', 'infra', 'tools', 'labs', 'agent-kit', 'sw.js']);
 const SKIP = [
-  /^assets\/models\//, /^assets\/vendor\/ort/, /^assets\/engine\//, /^assets\/vendor\/tesseract\//, /^assets\/screenshots\//,
+  /* The AI engine ships as its Brotli copy only (assets/engine/ort-<sha16>.wasm, 1.8 MB, with the small ort JS files):
+     lib/engine-files.js sends it to the headless browser as Content-Encoding: br and decodes the full 11.2 MB file from
+     it when something asks for that. The WebGPU build (4.2 MB copy) is left out: headless browsers have no GPU, and
+     every worker falls back to the WebAssembly build. */
+  /^assets\/models\//, /^assets\/vendor\/ort-webgpu\//, /^assets\/vendor\/ort\/[^/]+\.wasm$/, /^assets\/engine\/ort-webgpu-/,
+  /* The classic text reader (pdf ocr) ships its SIMD build only (1.5 MB packed): every browser the engine runs has SIMD. */
+  /^assets\/vendor\/tesseract\/tesseract-core-lstm\.wasm\.js$/, /^assets\/screenshots\//,
   /* Website-only media: page and tool usage clips, launch GIFs and design-review files. */
   /^assets\/media\//, /^docs\/(launch|redesign)\//,
   /(^|\/)\.[^/]+$/, /\.md$/
@@ -69,6 +76,19 @@ KEEP_DOCS.forEach((d) => { if (fs.existsSync(path.join(REPO, d))) copy(d); });
   const dst = path.join(OUT, MANIFEST);
   fs.mkdirSync(path.dirname(dst), { recursive: true });
   fs.writeFileSync(dst, JSON.stringify({ version: 1, origin: 'https://agents.justedit.io/', files: sorted }) + '\n');
+}
+/* The AI engine must be there: the small ort loader files and the Brotli copy named in le-ai-engine.js, which must decode
+   to the engine (length and SHA-256), or `justedit cutout` and the other AI tools could not start from the package. */
+{
+  const ENGINE = 'assets/vendor/ort/ort-wasm-simd-threaded.wasm';
+  const need = ['assets/vendor/ort/ort.wasm.min.js', 'assets/vendor/ort/ort-wasm-simd-threaded.module.js', 'assets/engine/engine.json', 'assets/js/le-ai-engine.js'];
+  const missing = need.filter((f) => !fs.existsSync(path.join(OUT, f)));
+  const { full, table } = require('../lib/engine-files');
+  const spec = table(OUT)[ENGINE];
+  if (!spec) missing.push('the ' + ENGINE + ' entry in assets/js/le-ai-engine.js');
+  else if (!full(OUT, ENGINE, require('../lib/static-server').openInside)) missing.push(spec.copy + ' (missing, or it does not decode to the engine)');
+  if (fs.existsSync(path.join(OUT, ENGINE))) missing.push('(the full ' + ENGINE + ' must not be packed: the copy stands in for it)');
+  if (missing.length) { fs.rmSync(OUT, { recursive: true, force: true }); console.error('prepack: the AI engine is not right: ' + missing.join('; ')); process.exit(1); }
 }
 /* Hard stop: nothing that looks like a secret or local scratch may ever be packed. */
 const FORBIDDEN = /(^|\/)(secrets|dist|\.[^/]+)(\/|$)|\.key(\.json)?$|\.pem$/i;

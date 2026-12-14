@@ -42,7 +42,7 @@ PDF and Create many
   bulk <design> --csv <rows> One design per row (certificates, badges, cards)  --output pdf|png|jpg|designs -o <out>
   batch <photo…> -o <folder> The same look on many photos (the Batch wizard)  --recipe <id> [--fx <json>] [--max-edge 2048] [--format jpg]
   cutout <photo…> -o <folder> Remove the background on this computer: PNGs with a see-through background  [--model u2netp]
-                             [--background #fff] [--box x,y,w,h]   (model once: justedit models pull --for bgremove)
+                             [--background #fff] [--box x,y,w,h]   (one photo: -o cut.png; model once: justedit models pull --for bgremove --smallest)
 
 Work with a person
   link <file>                Open the design in your browser, live: file changes appear in the tab, tab edits go to the file
@@ -51,7 +51,7 @@ Work with a person
   stop [dir|file]            Stop the serve / link servers for this folder  [--all] [--api <address>]
 
 Models, servers and health
-  models list|pull|prune|path  The pinned AI model files in ~/.justedit/models  [--for <tool>] [--yes] [--verify]
+  models list|pull|prune|path  The pinned AI model files in ~/.justedit/models  [--for <tool>] [--smallest] [--dry-run] [--yes] [--verify]
   assets list|pull|prune|path  Heavy app files fetched on demand (stock photos, font library, big icon data)
                              into ~/.justedit/assets  [--all] [--photos] [--fonts] [<path or stock id>…]
   sessions                   Running serve / link servers, their pages, queue and sessions  (also: ps)  [--prune]
@@ -84,7 +84,7 @@ The PDF Studio's own tools, on this computer (nothing is uploaded). Pages count 
   watermark <a.pdf> --text DRAFT [--opacity 0.18] [--size 64] [--color #888888] [--tiled] -o x.pdf
   sign <a.pdf> [signature.png] [--text "Ana Silva"] [--page last] [--x --y --w (points from the top left)] -o signed.pdf
   protect | unlock <a.pdf> --password-file pw.txt -o x.pdf     (or set LE_PDF_PASSWORD; never on the command line)
-  ocr <scan.pdf> [--lang eng] [--pages 1-3] [--download] [--full-report] -o searchable.pdf   (models: justedit models pull --for pdf-ocr)
+  ocr <scan.pdf> [--lang eng] [--pages 1-3] [--download] [--full-report] -o searchable.pdf   (language file once: justedit models pull ocr-eng, or --download)
 An output that would overwrite an input is refused unless --overwrite.`,
   batch: `justedit batch <photo…> -o <folder> [--recipe <id>] [--strength 0-100] [--fx '<json list>'] [--ops '<json list>'] [--format jpg|png|webp] [--max-edge 2048] [--quality 0.9]
 The Batch wizard without a window: every photo gets the same look and is written to the folder under its own name.
@@ -96,7 +96,8 @@ cutout): the output is a PNG with a see-through background, or --background #fff
   cutout: `justedit cutout <photo…> -o <folder> [--model u2netp|u2net|u2net-human|…] [--matte=false] [--box x,y,w,h] [--background #ffffff]
                   [--format png|webp|jpg] [--max-edge 2048] [--ops '<json list>'] [--overwrite]
 Removes the background of each photo on this computer with the studio's own remover (nothing is uploaded) and writes
-<name>.png with a see-through background (--background puts the subject on a colour instead).
+<name>.png with a see-through background (--background puts the subject on a colour instead). With one photo,
+-o may name the file itself (-o shoe-cut.png; its extension sets the format).
 The model file comes from the local store: run once  justedit models pull --for bgremove --smallest  (u2netp, about 4.6 MB;
 without --smallest every cut-out model). The engine never downloads: a missing model answers code "model-missing".
 --model: u2netp (default, fast), u2net (finer edges), u2net-human (people); justedit models list shows them all.
@@ -222,21 +223,22 @@ the model store (path, size, LE_MODELS_MAX, owner, mode or ACL, marker, inside h
 folder's security, stale locks and old engine profiles (--prune removes them), RAM and the page pool size.
 Nothing is downloaded and no token is printed.`,
   models: `justedit models list [--verify] [--json]
-justedit models pull <id…> | --for <tool> [--yes]
+justedit models pull <id…> | --for <tool> [--smallest] [--yes] [--dry-run] [--offline]
 justedit models prune [--max-size <bytes>] [--older-days n] [--parts] [--dry-run]
 justedit models path
 The AI model files the editor uses (cut-out, objects, depth and faces, OCR, upscale, pets), pinned by SHA-256 in
 assets/data/models.json, kept in ~/.justedit/models (or LE_MODELS_DIR, an absolute path). pull shows each file's
 size and licence first and downloads from Hugging Face, then GitHub, then the justedit.io backup copy; every
 file is checked against its SHA-256. Going over LE_MODELS_MAX (default 2 GB) needs --yes. --for <tool> --smallest fetches only that tool's smallest model
-(for the cut-out: u2netp, about 4.6 MB). Tools: bgremove (alias cutout),
+(for the cut-out: u2netp, about 4.6 MB). --dry-run lists what would be fetched (sizes, sources, where it goes) and
+downloads nothing. --offline never downloads (a copy in a checkout is still used). Tools: bgremove (alias cutout),
 bgremove-pro, detect, maps, pet-brain, upscale, pdf-ocr.`,
   assets: `justedit assets list [--verify] [--missing] [--json]
 justedit assets pull --all | --photos | --fonts | <path, folder or stock id>… [--offline]
 justedit assets prune [--max-size <bytes>] [--older-days n] [--parts] [--dry-run]
 justedit assets path
 The npm package leaves out the heavy app files (stock photos, the font library and originals, the big icon,
-illustration, 3D, collage and template data). Each is listed with its SHA-256 in assets/data/asset-store.json and
+illustration, 3D, collage and template data, the quick makers' style pictures). Each is listed with its SHA-256 in assets/data/asset-store.json and
 fetched the first time the engine or a "stock:" photo needs it: from a repository checkout when there is one
 (LE_CHECKOUT), else from https://agents.justedit.io/<same path>. Files are kept in ~/.justedit/assets (or
 LE_ASSETS_DIR) and checked against their SHA-256 on download and on every serve; LE_ASSETS_MAX caps the store (2 GB).
@@ -290,7 +292,7 @@ const FLAGS = {
   build: ['out', 'format', 'scale', 'brand', 'quality'],
   diff: ['pixels', 'page'],
   show: ['full'], find: [], validate: [], doctor: ['prune', 'verify', 'quick'],
-  models: ['verify', 'yes', 'for', 'dry-run', 'max-size', 'older-days', 'parts'],
+  models: ['verify', 'yes', 'for', 'smallest', 'dry-run', 'max-size', 'older-days', 'parts'],
   assets: ['verify', 'yes', 'all', 'photos', 'fonts', 'missing', 'dry-run', 'max-size', 'older-days', 'parts'],
   sessions: ['prune'], ps: ['prune'],
   check: ['brand', 'max-warnings'], lint: ['brand', 'max-warnings'],
@@ -680,11 +682,22 @@ const COMMANDS = {
       return r.models.some((m) => m.verified === false) ? 1 : 0;
     }
     if (sub === 'pull') {
+      if (args.smallest && !args.for) throw usage('--smallest picks the smallest model for a tool: justedit models pull --for <tool> --smallest (for example --for bgremove).');
       const entries = P.resolveModels(args._, args.for, { smallest: args.smallest });
+      const offline = /^(1|true|yes)$/i.test(String(process.env.LE_OFFLINE || ''));
+      if (args['dry-run']) {
+        /* Nothing is fetched or written: what would come, how big, from where, and where it would go. */
+        const plan = P.pullPlan(entries, { detail: true, offline });
+        const r = Object.assign({ ok: true, dryRun: true, offline: offline || undefined }, plan);
+        out(args, r, (x) => 'Dry run: nothing downloaded.\n' + x.items.map((i) => (i.present ? 'have ' : 'get  ') + i.id.padEnd(28) + ' ' + fmtBytes(i.bytes).padStart(9) + '  ' + i.licence +
+          (i.note ? '\n     note: ' + i.note : '') + '\n     to:   ' + i.file + (i.present ? '' : '\n' + (i.sources.length ? i.sources.map((s, n) => '     ' + (n ? 'or:   ' : 'from: ') + s.url).join('\n') : '     from: nowhere (offline); only a copy in a checkout would be used'))).join('\n') +
+          '\nwould download: ' + fmtBytes(x.bytes) + ' (SHA-256 checked)  store: ' + x.store);
+        return 0;
+      }
       const plan = P.pullPlan(entries);
       /* Sizes and licences first, before a byte is fetched. */
       if (!args.json) process.stderr.write(plan.items.map((i) => (i.present ? 'have ' : 'get  ') + i.id.padEnd(28) + ' ' + fmtBytes(i.bytes).padStart(9) + '  ' + i.licence + (i.note ? '\n     note: ' + i.note : '')).join('\n') + '\nto download: ' + fmtBytes(plan.bytes) + '\n');
-      const r = await P.modelsPull(entries, { yes: args.yes, verbose: args.verbose });
+      const r = await P.modelsPull(entries, { yes: args.yes, verbose: args.verbose, offline });
       out(args, r, (x) => x.results.map((y) => (y.ok ? y.status + ' ' + y.id + (y.source ? ' (from ' + y.source + ')' : '') : 'FAIL ' + y.id + ' (' + y.code + '): ' + y.message)).join('\n'));
       return r.ok ? 0 : (r.code === 'budget' ? 2 : 1);
     }
@@ -864,7 +877,7 @@ function inspectText(x) {
 }
 /* The text of a batch or cutout result: one line, then each cut-out's verdict and the photos that failed. */
 function batchText(x) {
-  const lines = ['Edited ' + x.count + ' photo' + (x.count === 1 ? '' : 's') + (x.files.length ? ' into ' + (path.relative(process.cwd(), path.dirname(x.files[0].file)) || '.') : '') + ' (' + (x.ms / 1000).toFixed(1) + ' s)'];
+  const lines = ['Edited ' + x.count + ' photo' + (x.count === 1 ? '' : 's') + (x.files.length ? ' into ' + (path.relative(process.cwd(), x.into || path.dirname(x.files[0].file)) || '.') : '') + ' (' + (x.ms / 1000).toFixed(1) + ' s)'];
   for (const f of x.files) {
     const c = f.cutout;
     if (c) lines.push('  ' + path.basename(f.file) + ': ' + (c.verdict || 'cut out') + ', kept ' + Math.round((c.coverage || 0) * 100) + '% (' + c.model + ')' +

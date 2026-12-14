@@ -13,6 +13,14 @@ const K = require('./kinds');
 const PROBLEM_KINDS = ['overflow', 'clipped', 'off-page', 'missing-image', 'unknown-font', 'low-contrast', 'unknown-icon', 'unknown-shape', 'shrink-needs-height', 'remote-image', 'refused-path', 'text-overlap', 'covered-text', 'text-outside-shape', 'partly-off-page'];
 
 /* Session ids are for attribution only ("by"), never authorisation: [\w-]{1,40} or nothing. */
+/* An output path that names a photo file (out.png, cut.webp) rather than a folder: → the path, or null. */
+function outFileOf(abs) {
+  if (!/\.(png|jpe?g|webp)$/i.test(abs)) return null;
+  try { if (fs.statSync(abs).isDirectory()) return null; } catch (e) { /* not there yet: a file name */ }
+  return abs;
+}
+function formatOf(file) { const x = path.extname(file).slice(1).toLowerCase(); return x === 'jpeg' ? 'jpg' : x; }
+
 function sessionId(v) {
   const m = /^[\w-]{1,40}$/.exec(String(v == null ? '' : v).trim());
   return m ? m[0] : '';
@@ -333,7 +341,8 @@ class Service {
     });
     const out = o.out; delete o.out;
     const t0 = Date.now();
-    const r = await this.engine.call('pdf-tools', 'pdf', { action, files, opts: o }, 600000);
+    if (action === 'ocr') await this.ocrModels(o);
+    const r = await this.engine.call('pdf-tools', 'pdf',{ action, files, opts: o }, 600000);
     if (!r.ok) fail(r);
     const written = [];
     if (r.outputs.length) {
@@ -350,6 +359,22 @@ class Service {
     }
     return { ok: true, action, files: written, report: r.report, ms: Date.now() - t0 };
   }
+  /* The text reader's language files (ocr-<lang>, a few MB each) come from the model store, as every model does: the
+     engine cannot download them (its network is sealed). With download: true (CLI --download) the missing ones are
+     pulled here first; without it a missing one answers model-missing naming the exact pull command. */
+  async ocrModels(o) {
+    const P = require('./platform');
+    const langs = String(o.lang || 'eng').split('+').map((l) => l.trim()).filter(Boolean);
+    const cat = new Map(P.modelsList({}).models.map((m) => [m.id, m]));
+    const missing = langs.map((l) => cat.get('ocr-' + l)).filter((m) => m && !m.present);
+    if (!missing.length) return;
+    const ids = missing.map((m) => m.id), mb = (missing.reduce((t, m) => t + m.bytes, 0) / 1e6).toFixed(1);
+    if (!o.download) throw new F.LEError('model-missing', 'The text reader needs ' + ids.join(', ') + ' (' + mb + ' MB), which is not on this computer. Run once: justedit models pull ' + ids.join(' ') + ' (or add --download; MCP: "download": true, or models_pull with "ids": ' + JSON.stringify(ids) + ').');
+    const offline = /^(1|true|yes)$/i.test(String(process.env.LE_OFFLINE || ''));
+    const r = await P.modelsPull(P.resolveModels(ids), { offline });
+    if (!r.ok) { const bad = r.results.find((x) => !x.ok) || {}; throw new F.LEError(r.code || 'download-failed', bad.message || 'Could not download ' + ids.join(', ') + '.'); }
+  }
+
   /* bulk(file, { rows | csv, output: png|jpg|pdf|designs, name, out }): Create many. One design per row, written as a zip
      (png, jpg, designs) or one PDF. The design's fields are its {{key}} texts and bound layers (docs/VARIABLES.md). */
   async bulk(file, o) {
@@ -394,7 +419,12 @@ class Service {
     if (o.format && !['jpg', 'jpeg', 'png', 'webp'].includes(o.format)) throw new F.LEError('invalid', '"format" is jpg, png or webp (or leave it out to keep each photo\'s own).');
     if (o.background != null && !/^#[0-9a-f]{3,8}$/i.test(String(o.background))) throw new F.LEError('invalid', '"background" is a colour like #FFFFFF (leave it out for a see-through background behind a cut-out).');
     if (!o.out) throw new F.LEError('invalid', 'Give "out": the folder to write the edited photos to.');
-    const outDir = this.sandbox.file(o.out, 'the output folder');
+    /* "out" may name the file itself (cut.png) when there is one photo: written there, in the format its extension says. */
+    const outFile = outFileOf(this.sandbox.file(o.out, 'the output'));
+    if (outFile && inputs.length !== 1) throw new F.LEError('invalid', '"out" ' + o.out + ' is a file name, but there are ' + inputs.length + ' photos: give a folder instead.');
+    if (outFile && o.format && formatOf(outFile) !== (o.format === 'jpeg' ? 'jpg' : o.format)) throw new F.LEError('invalid', '"out" ' + o.out + ' ends in .' + path.extname(outFile).slice(1) + ' but "format" is ' + o.format + '.');
+    if (outFile) o.format = formatOf(outFile);
+    const outDir = outFile ? path.dirname(outFile) : this.sandbox.file(o.out, 'the output folder');
     const abs = inputs.map((p, i) => {
       const a = this.sandbox.input(p, 'photo ' + (i + 1));
       let st; try { st = fs.statSync(a); } catch (e) { throw new F.LEError('not-found', 'There is no file ' + p + '.'); }
@@ -412,15 +442,15 @@ class Service {
         if (o.stopOnError || r.code === 'model-missing') break;
         continue;
       }
-      let name = path.basename(a).replace(/\.[a-z0-9]+$/i, '') + '.' + r.format;
-      for (let n = 2; used.has(name.toLowerCase()); n++) name = path.basename(a).replace(/\.[a-z0-9]+$/i, '') + '-' + n + '.' + r.format;
+      let name = outFile ? path.basename(outFile) : path.basename(a).replace(/\.[a-z0-9]+$/i, '') + '.' + r.format;
+      for (let n = 2; !outFile && used.has(name.toLowerCase()); n++) name = path.basename(a).replace(/\.[a-z0-9]+$/i, '') + '-' + n + '.' + r.format;
       used.add(name.toLowerCase());
       const target = this.sandbox.file(path.join(outDir, name), 'the output');
       if (abs.includes(target) && !o.overwrite) { failed.push({ file: path.basename(a), code: 'exists', message: 'The output would overwrite the photo itself; write to another folder.' }); continue; }
       fs.writeFileSync(target, Buffer.from(r.data, 'base64'));
       files.push({ file: target, width: r.width, height: r.height, bytes: r.bytes, cutout: r.cutout, warning: r.warning });
     }
-    return { ok: !failed.length, partial: failed.length > 0 && files.length > 0, count: files.length, files, failed, ms: Date.now() - t0 };
+    return { ok: !failed.length, partial: failed.length > 0 && files.length > 0, count: files.length, into: outFile || outDir, files, failed, ms: Date.now() - t0 };
   }
 
   /* Photos given as files, a folder (its photos, not sub-folders) or a pattern with * and ? in the file name
@@ -459,7 +489,8 @@ class Service {
     if (o.matte != null) op.matte = !!o.matte;
     if (o.box != null) { op.box = o.box; op.units = o.units || 'page'; /* the page is the photo, so page units are its pixels */ }
     const more = Array.isArray(o.ops) ? o.ops : [];
-    return this.batch(inputs, { out: o.out, ops: [op].concat(more), format: o.format || 'png', background: o.background, maxEdge: o.maxEdge, quality: o.quality, overwrite: o.overwrite, stopOnError: o.stopOnError });
+    const named = o.out && !o.format && outFileOf(this.sandbox.file(o.out, 'the output'));
+    return this.batch(inputs, { out: o.out, ops: [op].concat(more), format: o.format || (named ? formatOf(named) : 'png'), background: o.background, maxEdge: o.maxEdge, quality: o.quality, overwrite: o.overwrite, stopOnError: o.stopOnError });
   }
 
   async find(file, query) {

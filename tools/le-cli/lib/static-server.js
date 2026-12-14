@@ -126,12 +126,23 @@ function serveFile(root, urlPath, req, res, opts) {
   try { h = openInside(root, rel); } catch (e) { h = null; }
   if (h && h.dir) { res.writeHead(301, securityHeaders({ Location: (opts && opts.prefix || '') + '/' + rel + '/' })); res.end(); return true; }
   if (!h) {
+    /* The AI engine's full file, which the npm package leaves out: decoded from its shipped Brotli copy and checked. */
+    const eng = /\.wasm$/.test(rel) ? require('./engine-files').full(root, rel, openInside) : null;
+    if (eng) {
+      res.writeHead(200, securityHeaders({ 'Content-Type': 'application/wasm', 'Content-Length': eng.length }));
+      res.end(req.method === 'HEAD' ? undefined : eng);
+      return true;
+    }
     /* A heavy file the npm package leaves out: checkout copy → store → download (lib/assets.js). */
     const A = opts && opts.assets && opts.assets();
     if (A && A.isKnown(rel) && A.serve(rel, req, res, securityHeaders, TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream')) return true;
     return bad(404);
   }
-  res.writeHead(200, securityHeaders({ 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Content-Length': h.size }));
+  /* The engine's compressed copy goes out as what it is (Content-Encoding: br) to a client that accepts it, so the
+     browser decodes it and le-ai-engine.js checks the real file. */
+  const enc = /^assets\/engine\//.test(rel) ? require('./engine-files').copyEncoding(root, rel, req) : null;
+  res.writeHead(200, securityHeaders(Object.assign({ 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Content-Length': h.size },
+    enc ? { 'Content-Encoding': enc, Vary: 'Accept-Encoding' } : {})));
   if (req.method === 'HEAD' || h.size === 0) { fs.closeSync(h.fd); res.end(); return true; }
   const rs = fs.createReadStream(null, { fd: h.fd, start: 0, end: h.size - 1, autoClose: true });
   rs.on('error', () => res.destroy());

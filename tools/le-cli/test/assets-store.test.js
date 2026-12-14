@@ -61,7 +61,7 @@ async function withServer(env, fn) {
 }
 
 const cases = {
-  async 'package: no photos or font library, under 25 MB packed'() {
+  async 'package: no photos or font library, the AI engine and text reader ship, under 28 MB packed'() {
     const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
     const out = execFileSync(npm, ['pack', '--dry-run', '--json'], { cwd: PKG, encoding: 'utf8', shell: process.platform === 'win32', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 });
     const info = JSON.parse(out.slice(out.indexOf('[')))[0];
@@ -73,7 +73,11 @@ const cases = {
     assert.ok(names.some((n) => /^site\/assets\/fonts\/[^/]+\.woff2$/.test(n)), 'the default fonts ship');
     assert.ok(!names.some((n) => /(^|\/)(secrets|dist)\//.test(n)));
     console.log('       packed ' + (info.size / 1048576).toFixed(1) + ' MB, unpacked ' + (info.unpackedSize / 1048576).toFixed(1) + ' MB, ' + info.entryCount + ' files');
-    assert.ok(info.size < 25 * 1048576, 'packed size ' + info.size);
+    /* The AI engine (its 1.8 MB Brotli copy, not the 11.2 MB file) and the SIMD text reader ship, so cutout and pdf ocr work. */
+    for (const n of ['site/assets/engine/engine.json', 'site/assets/vendor/ort/ort.wasm.min.js', 'site/assets/vendor/tesseract/worker.min.js', 'site/assets/vendor/tesseract/tesseract-core-simd-lstm.wasm.js']) assert.ok(names.includes(n), n + ' ships');
+    assert.ok(names.some((n) => /^site\/assets\/engine\/ort-[0-9a-f]{16}\.wasm$/.test(n)), 'the engine copy ships');
+    assert.ok(!names.some((n) => /^site\/assets\/vendor\/ort(-webgpu)?\/.*\.wasm$|^site\/assets\/img\/makers\//.test(n)), 'no full engine file, no maker pictures');
+    assert.ok(info.size < 28 * 1048576, 'packed size ' + info.size);
     assert.ok(names.length < 2000);
   },
   async 'on-demand fetch with sha check, then served from the store'() {

@@ -5,7 +5,7 @@
   "agentsSite": "https://agents.justedit.io/",
   "package": "@withevergrow/justedit",
   "run": "npx -y @withevergrow/justedit",
-  "download": "The first run downloads JustEdit (about 22 MB, no AI models) and can take a few minutes; later runs do not.",
+  "download": "The first run downloads JustEdit (about 27 MB, no AI models) and can take a few minutes; later runs do not.",
   "askFirst": "Before doing anything, ask the user what they want to make or edit first, and offer 3 or 4 example choices.",
   "examples": "For example: a social media post, a poster or flyer, a photo with the background removed, or a PDF job such as merging or signing.",
   "about": "JustEdit (https://justedit.io) is a free design, photo and PDF studio that runs on this computer. It makes and edits social posts, posters, flyers, slides, thumbnails, invitations, certificates, photo looks and PDFs. Nothing is uploaded.",

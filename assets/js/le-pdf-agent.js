@@ -135,7 +135,7 @@
             }
             return single(b, 'searchable.pdf');
           }, function (e) {
-            if (e && e.code === 'needs-download') throw E('model-missing', 'The text recognition files are not on this device yet. Command line: justedit models pull --for pdf-ocr. Otherwise pass "download": true.', '/download');
+            if (e && e.code === 'needs-download') throw E('model-missing', 'The text recognition files are not on this device yet. Command line: justedit models pull ocr-' + String(o.lang || 'eng').split('+')[0] + ' (or --download). Otherwise pass "download": true.', '/download');
             throw e;
           });
       }

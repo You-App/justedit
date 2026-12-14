@@ -62,10 +62,18 @@ function resolveModels(ids, forTool, o) {
 }
 /* What a pull would fetch: sizes and licences, shown before anything is downloaded. */
 function pullPlan(entries, o) {
-  const rows = store(o).list();
+  const s = store(o);
+  const rows = s.list();
   const present = new Set(rows.filter((r) => r.present).map((r) => r.id));
   const items = entries.map((e) => ({ id: e.id, tool: toolOf(e), bytes: e.bytes, licence: e.licence, note: noteOf(e), present: present.has(e.id) }));
-  return { items, bytes: items.filter((i) => !i.present).reduce((t, i) => t + i.bytes, 0) };
+  /* detail (dry run): where each file would come from and go, without touching the store or the network. */
+  if (o && o.detail) items.forEach((i, n) => {
+    const e = entries[n];
+    i.sha256 = e.sha256;
+    i.file = path.join(s.dir, e.sha256);
+    i.sources = o.offline ? [] : s.sourcesOf(e).map((x) => ({ host: x.host, url: x.url }));
+  });
+  return { items, bytes: items.filter((i) => !i.present).reduce((t, i) => t + i.bytes, 0), store: s.path() };
 }
 async function modelsPull(entries, o) {
   o = o || {};
@@ -74,8 +82,10 @@ async function modelsPull(entries, o) {
   const results = [];
   for (const e of entries) {
     /* One at a time: the store already shares a download between processes; this keeps memory and disk use flat. */
-    try { results.push(Object.assign({ ok: true }, (await s.pull([e.id], { yes: !!o.yes }))[0])); } catch (x) {
-      results.push({ ok: false, id: e.id, code: x.code || 'error', message: x.message, bytes: e.bytes });
+    try { results.push(Object.assign({ ok: true }, (await s.pull([e.id], Object.assign({ yes: !!o.yes }, o.offline ? { sources: [] } : {})))[0])); } catch (x) {
+      const off = o.offline && x.code === 'download-failed';
+      results.push({ ok: false, id: e.id, code: off ? 'model-missing' : (x.code || 'error'), bytes: e.bytes,
+        message: off ? e.id + ' is not in the model store and the network is off (--offline / LE_OFFLINE=1). Run justedit models pull ' + e.id + ' without --offline.' : x.message });
       if (x.code === 'budget' || x.code === 'untrusted-store' || x.code === 'disk-full') break;
     }
   }
