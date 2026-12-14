@@ -366,7 +366,11 @@ class Service {
     const P = require('./platform');
     const langs = String(o.lang || 'eng').split('+').map((l) => l.trim()).filter(Boolean);
     const cat = new Map(P.modelsList({}).models.map((m) => [m.id, m]));
-    const missing = langs.map((l) => cat.get('ocr-' + l)).filter((m) => m && !m.present);
+    /* A checkout (or a site folder) that already holds the file serves it itself, as it does every model. */
+    let root = null;
+    try { root = require('./static-server').siteRoot(); } catch (e) { root = null; }
+    const inSite = (m) => { if (!root) return false; try { const st = fs.lstatSync(path.join(root, m.key)); return st.isFile() && st.size === m.bytes; } catch (e) { return false; } };
+    const missing = langs.map((l) => cat.get('ocr-' + l)).filter((m) => m && !m.present && !inSite(m));
     if (!missing.length) return;
     const ids = missing.map((m) => m.id), mb = (missing.reduce((t, m) => t + m.bytes, 0) / 1e6).toFixed(1);
     if (!o.download) throw new F.LEError('model-missing', 'The text reader needs ' + ids.join(', ') + ' (' + mb + ' MB), which is not on this computer. Run once: justedit models pull ' + ids.join(' ') + ' (or add --download; MCP: "download": true, or models_pull with "ids": ' + JSON.stringify(ids) + ').');
