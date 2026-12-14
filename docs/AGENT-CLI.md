@@ -16,7 +16,7 @@ The two meet in the **live link**: `justedit link poster.jedesign.json` opens th
 
 Connecting a particular agent (the MCP config file or command, where it goes, how to check it, a ready prompt): `docs/AGENT-SETUP.md`.
 
-Install with `npm install -g @withevergrow/justedit`, or try `npx -y @withevergrow/justedit doctor`. The first run downloads the package (about 22 MB, no AI models) and can take a few minutes on a busy computer or a slow line; later runs do not. Requires Node 20 or later and Chrome, Edge, Chromium or Brave. From a checkout: `node tools/le-cli/bin/justedit.js …` (or `npm link` in `tools/le-cli` to get `justedit`, `je` and `le` on the PATH; all three are the same command). Check with `justedit doctor`.
+Install with `npm install -g @withevergrow/justedit`, or try `npx -y @withevergrow/justedit doctor`. The first run downloads the package (about 27 MB, no AI models) and can take a few minutes on a busy computer or a slow line; later runs do not. Requires Node 20 or later and Chrome, Edge, Chromium or Brave. From a checkout: `node tools/le-cli/bin/justedit.js …` (or `npm link` in `tools/le-cli` to get `justedit`, `je` and `le` on the PATH; all three are the same command). Check with `justedit doctor`.
 
 ## The loop: write → check → render → fix
 
@@ -229,7 +229,7 @@ The background remover without a window, on this computer: nothing is uploaded a
 
 ```bash
 justedit models pull --for bgremove --smallest          # once: u2netp, about 4.6 MB (leave out --smallest for every cut-out model)
-justedit cutout shoe.jpg -o cut/                        # cut/shoe.png, see-through background
+justedit cutout shoe.jpg -o cut/                        # cut/shoe.png, see-through background (one photo: -o shoe-cut.png works too)
 justedit cutout "shots/*.jpg" -o cut/ --model people    # people and portraits (u2net_human_seg, about 44 MB)
 justedit cutout shoe.jpg -o cut/ --background "#ffffff" --format jpg
 justedit cutout shoe.jpg -o cut/ --box 120,40,600,820   # only look inside this part of the photo (pixels)
@@ -281,7 +281,7 @@ The PDF Studio's own functions, run in the same headless engine; nothing is uplo
 | `watermark` | `justedit pdf watermark a.pdf --text DRAFT --opacity 0.15 --tiled -o x.pdf` | |
 | `sign` | `justedit pdf sign a.pdf --text "Ana Silva" -o signed.pdf` or `justedit pdf sign a.pdf sig.png --page 2 --x 360 --y 700 --w 160 -o signed.pdf` | Typed text is drawn in a handwriting font. Position in PDF points from the top left; default bottom right of the last page. This is a visible signature, not a certificate-based digital signature. |
 | `protect` / `unlock` | `justedit pdf protect a.pdf --password-file pw.txt -o locked.pdf` | AES-256. The command line never takes the password itself (process lists, shell history): `--password-file` or `LE_PDF_PASSWORD`. MCP takes `password`; it is never echoed. |
-| `ocr` | `justedit pdf ocr scan.pdf --lang eng -o searchable.pdf` | Adds a text layer to a scan. `report` gives per-page totals (words, confidence); `--full-report` (MCP `full_report`) adds every recognised line with its box. Needs the OCR model: `justedit models pull --for pdf-ocr` first (or `--download`). |
+| `ocr` | `justedit pdf ocr scan.pdf --lang eng -o searchable.pdf` | Adds a text layer to a scan. `report` gives per-page totals (words, confidence); `--full-report` (MCP `full_report`) adds every recognised line with its box. Needs the language file once: `justedit models pull ocr-eng` (about 4 MB; `ocr-<code>` for another language, `+` joins several), or add `--download` to fetch it first. `models pull --for pdf-ocr` would fetch every language (about 690 MB). |
 
 MCP: `{ "action": "merge", "inputs": ["a.pdf", "b.pdf"], "out": "all.pdf" }`, then `{ "action": "compress", "inputs": ["all.pdf"], "preset": "email", "out": "small.pdf" }`. In the browser the PDF Studio has an agent mode with the same actions, a consent sheet, an activity bar and the studio's Undo: `window.LEPdfAgent` (`docs/AGENT-GUIDE.md`, "PDF Studio").
 
@@ -343,7 +343,7 @@ POST /api/<token>/attach     { "file": …, "tool": "<your name>", "timeout": 12
 
 ## Heavy assets on demand (npm package)
 
-The npm package is small (about 21 MB packed, 69 MB unpacked; it was about 250 MB) because it leaves out the heavy app files: stock photos, the font library and originals, the CJK fonts, and the big icon, illustration, 3D, collage and template data (about 425 MB). Each is listed with its SHA-256 and size in `assets/data/asset-store.json`, written when the package is built. The engine, `serve` and `link` answer a request for one of them in this order: the app folder itself (a git checkout has every file, so nothing changes there), a checkout copy (`LE_CHECKOUT`, or the repository around `tools/le-cli`) after a SHA-256 check, the asset store `~/.justedit/assets` (`LE_ASSETS_DIR`), then a download from `https://agents.justedit.io/<same path>`. Downloads are https only, from that one host (no redirect off it), without cookies or referrer, capped at the listed size, checked against the SHA-256, resumable, and shared: 30 to 50 agents asking for one file at once start one download (an in-process map and a cross-process lock). Every serve re-checks the stored file; a changed file is deleted and fetched again. `LE_ASSETS_MAX` caps the store (2 GB).
+The npm package is small (about 27 MB packed, 81 MB unpacked; it was about 250 MB) because it leaves out the heavy app files: stock photos, the font library and originals, the CJK fonts, the big icon, illustration, 3D, collage and template data, and the quick makers' style pictures (about 535 MB). Each is listed with its SHA-256 and size in `assets/data/asset-store.json`, written when the package is built. The engine, `serve` and `link` answer a request for one of them in this order: the app folder itself (a git checkout has every file, so nothing changes there), a checkout copy (`LE_CHECKOUT`, or the repository around `tools/le-cli`) after a SHA-256 check, the asset store `~/.justedit/assets` (`LE_ASSETS_DIR`), then a download from `https://agents.justedit.io/<same path>`. Downloads are https only, from that one host (no redirect off it), without cookies or referrer, capped at the listed size, checked against the SHA-256, resumable, and shared: 30 to 50 agents asking for one file at once start one download (an in-process map and a cross-process lock). Every serve re-checks the stored file; a changed file is deleted and fetched again. `LE_ASSETS_MAX` caps the store (2 GB).
 
 ```
 justedit assets list [--missing] [--verify]
@@ -367,14 +367,14 @@ Start with `justedit doctor` (MCP `doctor`). It reads local state only, download
 ```
 justedit doctor [--json] [--prune] [--verify] [--quick]
 justedit models list [--verify] [--json]          # the pinned catalogue (assets/data/models.json) and what is stored
-justedit models pull <id…> | --for <tool> [--smallest] [--yes] # tools: bgremove (alias cutout), bgremove-pro, detect, maps, pet-brain, upscale, pdf-ocr
+justedit models pull <id…> | --for <tool> [--smallest] [--yes] [--dry-run] [--offline] # tools: bgremove (alias cutout), bgremove-pro, detect, maps, pet-brain, upscale, pdf-ocr
 justedit models prune [--max-size <bytes>] [--older-days n] [--parts] [--dry-run]
 justedit models path
 justedit sessions [--json] [--prune]              # also: justedit ps
 ```
 
 - **Store.** `~/.justedit/models` (or `LE_MODELS_DIR`, an absolute path), files under `sha256/<hex>`, guarded by a `.justedit-store` marker. The budget is `LE_MODELS_MAX` (default 2 GB); going over it needs `--yes`.
-- **Pull.** Before downloading, `pull` shows each file's size and licence, including the research-only note for `bgremove-pro` (DIS5K). It tries Hugging Face, then GitHub, then the agents.justedit.io backup copy, and checks every file against its SHA-256 whatever the source. A source that is missing or wrong is skipped. Run it once per tool (`--for bgremove`), not once per agent. `--for bgremove --smallest` fetches only the smallest cut-out model (`u2netp`, about 4.6 MB) instead of all three (93 MB). From a repo checkout that already holds the file, `pull` copies it in after checking its SHA-256 instead of downloading. On failure the message names every URL tried.
+- **Pull.** Before downloading, `pull` shows each file's size and licence, including the research-only note for `bgremove-pro` (DIS5K). It tries Hugging Face, then GitHub, then the agents.justedit.io backup copy, and checks every file against its SHA-256 whatever the source. A source that is missing or wrong is skipped. Run it once per tool (`--for bgremove`), not once per agent. `--for bgremove --smallest` fetches only the smallest cut-out model (`u2netp`, about 4.6 MB) instead of all three (93 MB). From a repo checkout that already holds the file, `pull` copies it in after checking its SHA-256 instead of downloading. On failure the message names every URL tried. `--dry-run` prints what would be fetched (each file, its size, every source in order and the file it would be written to) and downloads nothing; `--offline` (or `LE_OFFLINE=1`) never downloads, so only a checkout copy can fill the store. MCP `models_pull` takes the same as `smallest: true` and `dry_run: true`.
 - **Nothing downloads unless you ask.** Only `models pull` (or `--warm` on `serve` / `link`) fetches. A model request from the engine answers `model-missing` and never starts a download.
 - **MCP:** `models_list`, `models_pull`, `doctor` and `sessions` return the same JSON.
 

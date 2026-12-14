@@ -1,7 +1,7 @@
 {
  "note": "Written by scripts/gen-media/agent-cli-media.js. Do not edit by hand.",
  "made": "2026-12-14",
- "version": "0.1.2",
+ "version": "0.1.3",
  "source": "npm",
  "files": {
   "ops": "[\n  { \"op\": \"page.background\", \"color\": \"#F4EBDD\" },\n  { \"op\": \"add\", \"layer\": { \"id\": \"photo\", \"type\": \"image\", \"src\": \"stock:drinks-coffee-001\", \"x\": 0, \"y\": 0, \"w\": 1080, \"h\": 790, \"fit\": \"cover\" }},\n  { \"op\": \"add\", \"layer\": { \"id\": \"kicker\", \"type\": \"text\", \"text\": \"GRAND OPENING  ·  SATURDAY 14 MARCH\", \"x\": \"center\", \"y\": 850, \"w\": \"84%\", \"font\": \"Inter\", \"size\": 30, \"weight\": 700, \"letterSpacing\": 4, \"color\": \"#B4532A\", \"align\": \"center\" }},\n  { \"op\": \"add\", \"layer\": { \"id\": \"title\", \"type\": \"text\", \"text\": \"Slow Mornings\", \"x\": \"center\", \"y\": 905, \"w\": \"88%\", \"font\": \"Fraunces\", \"size\": 138, \"weight\": 700, \"color\": \"#2B1A12\", \"align\": \"center\" }},\n  { \"op\": \"add\", \"layer\": { \"id\": \"line\", \"type\": \"text\", \"text\": \"Coffee, fresh bakes and a seat by the window.\", \"x\": \"center\", \"y\": 1085, \"w\": \"80%\", \"font\": \"Inter\", \"size\": 36, \"color\": \"#5A463B\", \"align\": \"center\" }},\n  { \"op\": \"add\", \"layer\": { \"id\": \"pill\", \"type\": \"shape\", \"shape\": \"rounded-rectangle\", \"x\": \"center\", \"y\": 1190, \"w\": 640, \"h\": 84, \"params\": { \"radius\": 42 }, \"fill\": \"#2B1A12\" }},\n  { \"op\": \"add\", \"layer\": { \"id\": \"where\", \"type\": \"text\", \"text\": \"12 Mill Lane  ·  7 am to 4 pm\", \"x\": \"center\", \"y\": 1211, \"w\": 600, \"font\": \"Inter\", \"size\": 32, \"weight\": 600, \"color\": \"#F4EBDD\", \"align\": \"center\" }}\n]\n",
@@ -15,15 +15,15 @@
     "Created poster.jedesign.json (rev 18e39eb59b902c7a)"
    ],
    "code": 0,
-   "ms": 1831
+   "ms": 2261
   },
   {
    "cmd": "justedit apply poster.jedesign.json ops.json",
    "out": [
-    "7 operations applied, written (rev 0133add4cf14bad9, 629 ms)"
+    "7 operations applied, written (rev 0133add4cf14bad9, 281 ms)"
    ],
    "code": 0,
-   "ms": 866
+   "ms": 407
   },
   {
    "cmd": "justedit check poster.jedesign.json",
@@ -31,7 +31,7 @@
     "No problems in poster.jedesign.json"
    ],
    "code": 0,
-   "ms": 184
+   "ms": 114
   },
   {
    "cmd": "justedit render poster.jedesign.json -o poster.png",
@@ -39,7 +39,7 @@
     "Wrote poster.png (1080×1350)"
    ],
    "code": 0,
-   "ms": 652
+   "ms": 713
   }
  ],
  "design": "{\n  \"$schema\": \"https://justedit.io/schema/design-1.json\",\n  \"format\": \"justedit-design\",\n  \"version\": 1,\n  \"name\": \"poster\",\n  \"pages\": [\n    {\n      \"id\": \"page-1\",\n      \"width\": 1080,\n      \"height\": 1350,\n      \"background\": { \"type\": \"color\", \"color\": \"#F4EBDD\" },\n      \"layers\": [\n        {\n          \"id\": \"photo\",\n          \"type\": \"image\",\n          \"x\": 0,\n          \"y\": 0,\n          \"w\": 1080,\n          \"h\": 790,\n          \"src\": \"assets/stock/drinks-coffee-001.webp\",\n          \"crop\": { \"x\": 0, \"y\": 0.2105, \"w\": 1, \"h\": 0.5789 }\n        },\n        {\n          \"id\": \"kicker\",\n          \"type\": \"text\",\n          \"x\": 86.4,\n          \"y\": 850,\n          \"w\": 907.2,\n          \"h\": 36,\n          \"text\": \"GRAND OPENING  ·  SATURDAY 14 MARCH\",\n          \"font\": \"Inter\",\n          \"size\": 30,\n          \"color\": \"#B4532A\",\n          \"align\": \"center\",\n          \"letterSpacing\": 4\n        },\n        {\n          \"id\": \"title\",\n          \"type\": \"text\",\n          \"x\": 64.8,\n          \"y\": 905,\n          \"w\": 950.4,\n          \"h\": 166,\n          \"text\": \"Slow Mornings\",\n          \"font\": \"Fraunces\",\n          \"size\": 138,\n          \"color\": \"#2B1A12\",\n          \"align\": \"center\"\n        },\n        {\n          \"id\": \"line\",\n          \"type\": \"text\",\n          \"x\": 108,\n          \"y\": 1085,\n          \"w\": 864,\n          \"h\": 44,\n          \"text\": \"Coffee, fresh bakes and a seat by the window.\",\n          \"font\": \"Inter\",\n          \"size\": 36,\n          \"color\": \"#5A463B\",\n          \"align\": \"center\"\n        },\n        {\n          \"id\": \"pill\",\n          \"type\": \"shape\",\n          \"x\": 220,\n          \"y\": 1190,\n          \"w\": 640,\n          \"h\": 84,\n          \"shape\": \"rounded-rectangle\",\n          \"params\": { \"radius\": 42 },\n          \"fill\": { \"type\": \"solid\", \"color\": \"#2B1A12\" }\n        },\n        {\n          \"id\": \"where\",\n          \"type\": \"text\",\n          \"x\": 240,\n          \"y\": 1211,\n          \"w\": 600,\n          \"h\": 39,\n          \"text\": \"12 Mill Lane  ·  7 am to 4 pm\",\n          \"font\": \"Inter\",\n          \"weight\": 600,\n          \"size\": 32,\n          \"color\": \"#F4EBDD\",\n          \"align\": \"center\"\n        }\n      ]\n    }\n  ]\n}\n",
@@ -56,7 +56,7 @@
    "  where              text   240,1211 600×39  \"12 Mill Lane  ·  7 am to 4 pm\" Inter 32px"
   ],
   "code": 0,
-  "ms": 106
+  "ms": 94
  },
  "exports": [
   {
@@ -65,7 +65,7 @@
     "Wrote poster.pdf (1 page)"
    ],
    "code": 0,
-   "ms": 2417
+   "ms": 587
   },
   {
    "cmd": "justedit render poster.jedesign.json -o poster.webp --scale 0.5",
@@ -73,7 +73,7 @@
     "Wrote poster.webp (540×675)"
    ],
    "code": 0,
-   "ms": 321
+   "ms": 193
   }
  ],
  "exportFiles": [
@@ -83,7 +83,7 @@
   ],
   [
    "poster.pdf",
-   1677907
+   1677905
   ],
   [
    "poster.webp",
@@ -94,12 +94,12 @@
   {
    "cmd": "justedit apply draft.jedesign.json oops.json",
    "out": [
-    "2 operations applied, written (rev f60cb038e302848e, 41 ms)",
+    "2 operations applied, written (rev f60cb038e302848e, 66 ms)",
     "new problems:",
     "  low-contrast   [line] Text “line” has low contrast against what is behind it (1.1:1; aim for 3:1).  (/pages/0/layers/3)"
    ],
    "code": 0,
-   "ms": 214
+   "ms": 189
   },
   {
    "cmd": "justedit check draft.jedesign.json",
@@ -109,7 +109,7 @@
     "  low-contrast   [line] Text “line” has low contrast against what is behind it (1.1:1; aim for 3:1).  (/pages/0/layers/3)"
    ],
    "code": 1,
-   "ms": 140
+   "ms": 111
   }
  ],
  "bulk": [
@@ -119,36 +119,36 @@
     "Made 3 design(s) from 3 row(s); wrote badges.zip (209 kB)"
    ],
    "code": 0,
-   "ms": 3748
+   "ms": 3789
   }
  ],
  "edit": [
   {
    "cmd": "justedit apply poster.jedesign.json evening.json --render evening.png",
    "out": [
-    "6 operations applied, written (rev 0e3e4f672b06b389, 83 ms)",
+    "6 operations applied, written (rev 0e3e4f672b06b389, 74 ms)",
     "Wrote evening.png"
    ],
    "code": 0,
-   "ms": 469
+   "ms": 406
   }
  ],
  "timing": {
   "cold": [
-   5994,
-   3029
+   1709,
+   1590
   ],
   "warm": {
-   "median": 177,
-   "min": 112,
-   "max": 1433
+   "median": 110,
+   "min": 80,
+   "max": 1793
   }
  },
  "mcp": {
   "server": {
    "name": "justedit",
    "title": "JustEdit",
-   "version": "0.1.2"
+   "version": "0.1.3"
   },
   "tools": [
    "file_inspect",
@@ -177,63 +177,63 @@
    "doctor",
    "sessions"
   ],
-  "first": 622,
+  "first": 435,
   "steps": [
    {
     "tool": "design_apply",
-    "ms": 221
+    "ms": 122
    },
    {
     "tool": "design_check",
-    "ms": 6
+    "ms": 4
    },
    {
     "tool": "design_render",
-    "ms": 698
+    "ms": 3295
    },
    {
     "tool": "design_apply",
-    "ms": 86
+    "ms": 45
    },
    {
     "tool": "design_check",
-    "ms": 9
+    "ms": 4
    },
    {
     "tool": "design_render",
-    "ms": 401
+    "ms": 235
    },
    {
     "tool": "design_apply",
-    "ms": 39
+    "ms": 27
    },
    {
     "tool": "design_check",
-    "ms": 6
+    "ms": 3
    },
    {
     "tool": "design_render",
-    "ms": 374
+    "ms": 297
    }
   ],
-  "median": 86,
-  "min": 6,
-  "max": 698
+  "median": 45,
+  "min": 3,
+  "max": 3295
  },
  "cutout": {
   "session": [
    {
     "cmd": "justedit cutout photos/anna.webp -o cutouts",
     "out": [
-     "Edited 1 photo into cutouts (11.8 s)",
+     "Edited 1 photo into cutouts (5.8 s)",
      "  anna.png: check, kept 45% (u2netp); see-through. Run again with ops [issues[0].op] after the cut-out (CLI: --ops), or another model (u2net-human for people, u2net for fine edges), or a box around the subject."
     ],
     "code": 0,
-    "ms": 12602
+    "ms": 6245
    }
   ],
   "source": "checkout",
-  "npm": false,
+  "npm": true,
   "model": "u2netp"
  },
  "pics": {

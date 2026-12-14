@@ -22,7 +22,9 @@ const ORIGIN = 'https://agents.justedit.io/';
 const HEAVY = [
   /^assets\/photos\//, /^assets\/fonts\/(library|originals|cjk)\//,
   /^assets\/data\/(emoji|phosphor|lucide|fonts-cjk)\.json$/,
-  /^assets\/data\/(withicons|illustrations|3d|collages|templates)\//
+  /^assets\/data\/(withicons|illustrations|3d|collages|templates)\//,
+  /* The quick makers' ready-made style pictures (3,500 files, 18 MB): only the studio's makers panel shows them. */
+  /^assets\/img\/makers\//
 ];
 /* The library fonts the studio and engine load for a first render (UI, default text, template defaults): shipped in
    the package so an offline first render draws the right faces. */

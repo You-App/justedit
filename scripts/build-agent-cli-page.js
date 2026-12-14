@@ -138,7 +138,7 @@ module.exports = function agentCliPage(P, site, e) {
             <div class="ac-install">
               <p class="ac-install-k" id="ac-install-k">Install it with one command</p>
               ${cmdLine(INSTALL, 'Copy the install command')}
-              <p class="ac-install-n">Needs Node 20 or later and Chrome, Edge, Chromium or Brave. The download is about 22 MB.</p>
+              <p class="ac-install-n">Needs Node 20 or later and Chrome, Edge, Chromium or Brave. The download is about 27 MB.</p>
             </div>
             <div class="hp-cta lh-cta">
               <a class="btn btn-gold btn-lg" href="#connect">Connect your agent${I.down}</a>
@@ -180,7 +180,7 @@ module.exports = function agentCliPage(P, site, e) {
             <li id="pg-step-2"><span class="ac-n" aria-hidden="true">2</span><h3>Check your setup</h3><p>It looks for a browser it can use, the folders it keeps and anything left running.</p>${cmdLine('justedit doctor')}</li>
             <li id="pg-step-3"><span class="ac-n" aria-hidden="true">3</span><h3>Keep an engine warm</h3><p>Run this once in your project folder. Every command there then answers in well under a second.</p>${cmdLine('justedit serve .')}</li>
           </ol>
-          <p class="ac-fine">The first <code>npx</code> run downloads the package, about 22 MB with no AI models, and can take a few minutes on a slow line. Later runs do not.</p>
+          <p class="ac-fine">The first <code>npx</code> run downloads the package, about 27 MB with no AI models, and can take a few minutes on a slow line. Later runs do not.</p>
         </section>`;
 
   /* ----- What you can do: six real jobs, each with its session and what it made ----- */
@@ -294,7 +294,7 @@ module.exports = function agentCliPage(P, site, e) {
           <ul class="ac-stats">
             <li><b>0.25 to 0.6 s</b><span>a command, with <code>justedit serve</code> or the MCP server running</span></li>
             <li><b>${Math.floor(Math.min.apply(null, cold))} to ${Math.ceil(Math.max.apply(null, cold))} s</b><span>a cold command, because it starts a browser first</span></li>
-            <li><b>22 MB</b><span>the first <code>npx</code> download, with no AI models</span></li>
+            <li><b>27 MB</b><span>the first <code>npx</code> download, with no AI models</span></li>
             <li><b>${tools}</b><span>MCP tools for designs, photos and PDFs</span></li>
           </ul>
           <p class="ac-fine">Measured for this page with justedit ${esc(M.version)} on a busy Windows laptop: a command through a running <code>justedit serve</code> took ${secs(T.warm.median)} at the median, and a step through the MCP server ${secs(M.mcp.median)} once it was up. Putting <code>npx -y</code> in front of every command adds npm’s own start, a few seconds each time, so install it or use the MCP server.</p>

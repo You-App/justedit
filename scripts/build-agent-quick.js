@@ -17,6 +17,11 @@ const KIT = ['agent-kit/AGENTS.md', 'agent-kit/claude/SKILL.md', 'agent-kit/gemi
 const KIT_BEGIN = '<!-- BEGIN quick start (scripts/build-agent-quick.js, from assets/data/agent-quickstart.json) -->';
 const KIT_END = '<!-- END quick start -->';
 
+/* "<n> MCP tools" in the /ai-agents/ page's structured data. */
+const AI_AGENTS = 'ai-agents/index.html';
+const TOOL_COUNT = /("featureList":\["|>)\d+( MCP tools)/g;
+function mcpToolCount() { return require('../tools/le-cli/lib/mcp.js').TOOLS.length; }
+
 function data() { return JSON.parse(fs.readFileSync(path.join(ROOT, DATA), 'utf8')); }
 
 /* The section as it sits in a page; rel is the path back to the site root ('' or '../'). */
@@ -215,6 +220,15 @@ function build(opts) {
     if (crlf) out = out.replace(/\n/g, '\r\n');
     if (out !== t) { fs.writeFileSync(f, out); changed.push(file); }
   }
+  /* The handmade /ai-agents/ page states how many MCP tools there are: the count comes from the server's own list. */
+  {
+    const f = path.join(ROOT, AI_AGENTS);
+    if (fs.existsSync(f)) {
+      const t = fs.readFileSync(f, 'utf8');
+      const out = t.replace(TOOL_COUNT, '$1' + mcpToolCount() + '$2');
+      if (out !== t) { fs.writeFileSync(f, out); changed.push(AI_AGENTS); }
+    }
+  }
   const home = path.join(ROOT, AGENTS_HOME);
   fs.mkdirSync(path.dirname(home), { recursive: true });
   const h = agentsHome(d);
@@ -223,5 +237,5 @@ function build(opts) {
   return changed;
 }
 
-module.exports = { build, block, agentsHome, data, PAGES, AGENTS_HOME, BEGIN, END, KIT, KIT_BEGIN, KIT_END };
+module.exports = { build, mcpToolCount, AI_AGENTS, block, agentsHome, data, PAGES, AGENTS_HOME, BEGIN, END, KIT, KIT_BEGIN, KIT_END };
 if (require.main === module) build();

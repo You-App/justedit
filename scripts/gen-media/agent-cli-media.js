@@ -17,9 +17,9 @@
      media.json                           every session (command, answer, exit code, time), the files shown, the MCP timings
    and assets/photos/pages/og/agent-cli.jpg, the social card.
 
-   The cut-out: the npm package 0.1.2 leaves out the AI runtime (assets/vendor/ort), so `justedit cutout` only works from a
-   checkout. That session always runs with this checkout's command, and media.json records whether JE_BIN could do it too
-   (cutout.npm); the page says which is true.
+   The cut-out: the npm package 0.1.2 left out the AI runtime (assets/vendor/ort), so `justedit cutout` only worked from a
+   checkout; 0.1.3 ships the engine's compressed copy. The session runs with this checkout's command, and media.json records
+   whether JE_BIN could do it too (cutout.npm); the page says which is true.
 
    It starts one `justedit serve` in a temporary folder and stops it; the cut-out model must be in the local store
    (justedit models pull u2netp). Nothing here is uploaded; stock photos are fetched once by the command itself when JE_BIN

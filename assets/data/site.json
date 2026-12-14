@@ -1964,7 +1964,7 @@
       "faq": [
         ["Is there an npm package?", "Yes, @withevergrow/justedit. Install it with npm install -g @withevergrow/justedit, or try it without installing by putting npx -y @withevergrow/justedit in front of a command. It gives you the justedit command, with je as a short name."],
         ["What do I need installed?", "Node 20 or later and Chrome, Edge, Chromium or Brave. The justedit doctor command checks the setup."],
-        ["How fast is it?", "A cold command takes a few seconds because it starts a browser. With justedit serve running in the folder, or through the MCP server, a command takes about 0.25 to 0.6 seconds. The first npx run also downloads the package, about 22 MB."],
+        ["How fast is it?", "A cold command takes a few seconds because it starts a browser. With justedit serve running in the folder, or through the MCP server, a command takes about 0.25 to 0.6 seconds. The first npx run also downloads the package, about 27 MB."],
         ["Does anything leave my computer?", "Your designs, photos and PDFs do not. The engine cannot reach the network. The npm package fetches some of its own files the first time they are needed, such as a stock photo or a font, and the --offline option stops that too. Your agent is a separate program: what it sends to its own provider is between you and that provider."],
         ["How is this different from agent mode?", "Agent mode is for working with a person who watches in an open tab. The command line is for fast work that nobody needs to watch. Both use the same operations."]
       ],

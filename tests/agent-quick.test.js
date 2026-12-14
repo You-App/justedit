@@ -29,7 +29,7 @@ cases['every agent has one self-contained block that ends by asking the user fir
     h.assert(/Nothing is uploaded/.test(t) && /pause, stop, take over or undo/.test(t), a.id + ': safety');
     h.assert(t.trim().endsWith(DATA.askFirst + ' ' + DATA.examples), a.id + ': the last instruction is ask-first');
     h.assert(!/—/.test(t), a.id + ': no em dash');
-    h.assert(t.includes(DATA.download) && /22 MB, no AI models/.test(t) && !/downloads nothing/.test(t), a.id + ': says what the first run downloads');
+    h.assert(t.includes(DATA.download) && /\d+ MB, no AI models/.test(t) && !/downloads nothing/.test(t), a.id + ': says what the first run downloads');
     h.assert(/Export: render name\.jedesign\.json -o out\.png, or -o out\.pdf for every page/.test(t) && /Look at the picture yourself before you say you are done/.test(t), a.id + ': how to export, and to look');
     h.assert(/live: link name\.jedesign\.json/.test(t) && !/shows each change in my browser/.test(t), a.id + ': link shows a design live');
     h.assert(/npm install -g @withevergrow\/justedit/.test(t) && /justedit serve/.test(t) && /design_make \{maker, path, values\}/.test(t), a.id + ': the quick way, and the path of design_make');
@@ -51,7 +51,15 @@ cases['the tools named in the blocks are real MCP tools and CLI commands'] = asy
   });
 };
 
-cases['the setup lines match the per-agent setup table (le-agent-setup.js)'] = async ({ h }) => {
+cases['the /ai-agents/ page counts the MCP server\'s real tools'] = async ({ h }) => {
+  const page = fs.readFileSync(path.join(ROOT, 'ai-agents/index.html'), 'utf8');
+  const n = require(path.join(ROOT, 'tools/le-cli/lib/mcp.js')).TOOLS.length;
+  const said = (page.match(/(\d+) MCP tools/g) || []).map((s) => parseInt(s, 10));
+  h.assert(said.length > 0, 'the page states a tool count');
+  said.forEach((x) => h.assert.equal(x, n, 'the page says ' + x + ' MCP tools; the server lists ' + n + ' (run node scripts/build-agent-quick.js)'));
+};
+
+cases['the setup lines match the per-agent setup table (le-agent-setup.js)']= async ({ h }) => {
   const map = { 'claude-code': 'claude-code', codex: 'codex', cursor: 'cursor', gemini: 'gemini-cli', copilot: 'copilot', windsurf: 'windsurf', cline: 'cline', opencode: 'opencode', 'claude-desktop': 'claude-desktop' };
   for (const a of DATA.agents.filter((x) => map[x.id])) {
     const codes = SETUP.blocks(map[a.id]).map((b) => b.code.replace(/\/absolute\/path\/to\/your\/designs/g, '/absolute/path/to/your/designs'));

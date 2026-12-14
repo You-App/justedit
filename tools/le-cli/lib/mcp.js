@@ -158,7 +158,7 @@ const TOOLS = [
       'Example: {"inputs":["shots/a.jpg","shots/b.jpg"],"recipe":"golden-hour","max_edge":2048,"format":"jpg","out":"edited"}.',
     inputSchema: { type: 'object', properties: {
       inputs: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 500, description: 'Photos (JPEG, PNG, WebP, GIF, AVIF) under the root folder.' },
-      out: { type: 'string', description: 'The folder to write the edited photos to, under the root folder.' },
+      out: { type: 'string', description: 'The folder to write the edited photos to, under the root folder; with one photo it may name the file itself (edited/a.jpg).' },
       recipe: { type: 'string' }, strength: { type: 'number', minimum: 0, maximum: 100 },
       fx: { type: 'array', items: { type: 'object' }, maxItems: 32, description: 'Expert effect entries: [{"type":"exposure","p":{"ev":0.3}}].' },
       ops: { type: 'array', items: { type: 'object' }, maxItems: 200, description: 'Design operations on the layer "photo".' },
@@ -172,13 +172,13 @@ const TOOLS = [
   {
     name: 'photos_cutout', title: 'Remove the background of photos',
     description: 'Removes the background of each photo on this computer with the studio\'s own remover (nothing is uploaded) and writes <name>.png with a see-through background (or on "background"). ' +
-      'The model file comes from the local store: if the answer is code "model-missing", call models_pull with "for": "bgremove" once (smallest: ids ["u2netp"], about 4.6 MB) and try again. ' +
+      'The model file comes from the local store: if the answer is code "model-missing", call models_pull with "for": "bgremove" and "smallest": true once (u2netp, about 4.6 MB) and try again. ' +
       'Each file reports the model, coverage (the share of the photo kept), verdict (good, check or fix), issues (with a ready "op" to send in ops on a retry) and next. ' +
       'If the verdict is not good: try another model (u2net: finer edges; u2net-human: people), a box around the subject, or matte false for hard-edged objects. ' +
       'Example: {"inputs":["shots/shoe.jpg"],"out":"cut"}.',
     inputSchema: { type: 'object', properties: {
       inputs: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 500, description: 'Photos (JPEG, PNG, WebP, GIF, AVIF) under the root folder.' },
-      out: { type: 'string', description: 'The folder to write the cut-outs to, under the root folder.' },
+      out: { type: 'string', description: 'The folder to write the cut-outs to, under the root folder; with one photo it may name the file itself (cut/shoe.png).' },
       model: { type: 'string', description: 'u2netp (default: small and fast), u2net (finer edges), u2net-human (people); models_list shows every cut-out model.' },
       matte: { type: 'boolean', description: 'Soft, hair-friendly edges (default true); false for a hard edge (products, logos).' },
       box: { type: 'object', properties: { x: { type: 'number' }, y: { type: 'number' }, w: { type: 'number' }, h: { type: 'number' } }, required: ['x', 'y', 'w', 'h'], additionalProperties: false,
@@ -197,7 +197,7 @@ const TOOLS = [
       'info (pages, locked or not, form field names), merge (two or more inputs, in order), split (pages "1-3,4-6" or "each"; out is a folder or a name like parts.pdf → parts-1.pdf …), extract (pages "2,5-7"), delete (pages), ' +
       'rotate (angle 90/180/270, pages optional), compress (preset email|2mb|500kb|lossless or target_bytes; allow_raster turns pages into pictures when needed), fill (values: {"field": "value"}, flatten), ' +
       'watermark (text, opacity, size, color, tiled), sign (text drawn as a handwritten signature, or a PNG/JPEG signature as the second input; page, x, y, w in points from the top left), protect / unlock (password), ' +
-      'ocr (make a scan searchable; lang, e.g. "eng"; needs the OCR model: models_pull for "pdf-ocr"). ' +
+      'ocr (make a scan searchable; lang, e.g. "eng"; needs the language file once, about 4 MB: models_pull with "ids": ["ocr-eng"] (ocr-<code> for another language), or "download": true). ' +
       'Examples: {"action":"merge","inputs":["a.pdf","b.pdf"],"out":"all.pdf"}; {"action":"compress","inputs":["all.pdf"],"preset":"email","out":"small.pdf"}.',
     inputSchema: { type: 'object', properties: {
       action: { type: 'string', enum: ['info', 'merge', 'split', 'extract', 'delete', 'rotate', 'compress', 'fill', 'watermark', 'sign', 'protect', 'unlock', 'ocr'] },
@@ -265,8 +265,8 @@ const TOOLS = [
   },
   {
     name: 'models_pull', title: 'Download AI model files',
-    description: 'Download model files into the local store once, so every engine and studio tab on this computer uses them offline. Give ids, or "for": a tool (bgremove, bgremove-pro, detect, maps, pet-brain, upscale, pdf-ocr). Answers the plan (bytes, licence) and per-file results. Going over LE_MODELS_MAX needs yes: true (code "budget" otherwise). Every file is SHA-256 checked (code "integrity" when no source matched).',
-    inputSchema: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' }, maxItems: 64 }, for: { type: 'string' }, yes: { type: 'boolean', default: false } }, additionalProperties: false }
+    description: 'Download model files into the local store once, so every engine and studio tab on this computer uses them offline. Give ids, or "for": a tool (bgremove, bgremove-pro, detect, maps, pet-brain, upscale, pdf-ocr); with "smallest": true only the smallest model for that tool (bgremove: u2netp, about 4.6 MB). dry_run: true answers what would be fetched (sizes, sources, where) and downloads nothing. Answers the plan (bytes, licence) and per-file results. Going over LE_MODELS_MAX needs yes: true (code "budget" otherwise). Every file is SHA-256 checked (code "integrity" when no source matched).',
+    inputSchema: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' }, maxItems: 64 }, for: { type: 'string' }, smallest: { type: 'boolean', default: false }, dry_run: { type: 'boolean', default: false }, yes: { type: 'boolean', default: false } }, additionalProperties: false }
   },
   {
     name: 'doctor', title: 'Check the setup',
@@ -693,12 +693,12 @@ class McpServer {
         }
         case 'photos_batch': {
           const r = await svc.batch(a.inputs.map((p) => svc.input(p, 'a photo')), { out: svc.abs(a.out, 'the output folder'), recipe: a.recipe, strength: a.strength, fx: a.fx, ops: a.ops, format: a.format, maxEdge: a.max_edge, quality: a.quality, overwrite: a.overwrite, background: a.background });
-          r.files.forEach((f) => { f.file = this.rel(f.file); });
+          r.files.forEach((f) => { f.file = this.rel(f.file); }); if (r.into) r.into = this.rel(r.into);
           return r.ok || r.partial ? this.ok(r) : this.err(Object.assign({ code: (r.failed[0] && r.failed[0].code) || 'invalid', message: (r.failed[0] && r.failed[0].message) || 'No photo was edited.' }, { errors: r.failed }));
         }
         case 'photos_cutout': {
           const r = await svc.cutout(a.inputs.map((p) => svc.input(p, 'a photo')), { out: svc.abs(a.out, 'the output folder'), model: a.model, matte: a.matte, box: a.box, background: a.background, format: a.format, ops: a.ops, maxEdge: a.max_edge, quality: a.quality, overwrite: a.overwrite });
-          r.files.forEach((f) => { f.file = this.rel(f.file); });
+          r.files.forEach((f) => { f.file = this.rel(f.file); }); if (r.into) r.into = this.rel(r.into);
           return r.ok || r.partial ? this.ok(r) : this.err(Object.assign({ code: (r.failed[0] && r.failed[0].code) || 'invalid', message: (r.failed[0] && r.failed[0].message) || 'No photo was cut out.' }, { errors: r.failed }));
         }
         case 'pdf_tools': {
@@ -706,7 +706,7 @@ class McpServer {
             text: a.text, opacity: a.opacity, size: a.size, color: a.color, tiled: a.tiled, page: a.page, x: a.x, y: a.y, w: a.w, password: a.password, lang: a.lang, download: a.download, overwrite: a.overwrite, fullReport: a.full_report };
           Object.keys(o).forEach((k) => o[k] === undefined && delete o[k]);
           const r = await svc.pdf(a.action, a.inputs.map((p) => svc.input(p, 'an input')), o);
-          r.files.forEach((f) => { f.file = this.rel(f.file); });
+          r.files.forEach((f) => { f.file = this.rel(f.file); }); if (r.into) r.into = this.rel(r.into);
           return this.ok(r);
         }
         case 'design_validate': {
@@ -757,8 +757,11 @@ class McpServer {
         case 'models_list': return this.ok(require('./platform').modelsList({ verify: !!a.verify }));
         case 'models_pull': {
           const P = require('./platform');
-          const entries = P.resolveModels(a.ids, a.for);
-          const r = await P.modelsPull(entries, { yes: !!a.yes });
+          if (a.smallest && !a.for) return this.err({ code: 'usage', message: 'smallest picks the smallest model for a tool: give "for" too (for example "bgremove").' });
+          const entries = P.resolveModels(a.ids, a.for, { smallest: !!a.smallest });
+          const offline = /^(1|true|yes)$/i.test(String(process.env.LE_OFFLINE || ''));
+          if (a.dry_run) return this.ok(Object.assign({ ok: true, dryRun: true }, P.pullPlan(entries, { detail: true, offline })));
+          const r = await P.modelsPull(entries, { yes: !!a.yes, offline });
           return r.ok ? this.ok(r) : Object.assign(this.err({ code: r.code, message: (r.results.find((x) => !x.ok) || {}).message, id: (r.results.find((x) => !x.ok) || {}).id }), { structuredContent: r });
         }
         case 'doctor': {
