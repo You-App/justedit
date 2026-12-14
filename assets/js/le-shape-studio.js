@@ -165,6 +165,8 @@
     var footLeft = el('div', 'sx-lab-foot-left'), footRight = el('div', 'sx-lab-foot-right');
     foot.appendChild(footLeft); foot.appendChild(footRight);
     host.appendChild(top); host.appendChild(root); host.appendChild(foot);
+    /* on a phone Library | Settings is the same pull-up sheet as in the Design Studio's dialog (le-studio-lab.js phoneSheet) */
+    if (global.LE.lab.sheet) global.LE.lab.sheet(root, lib, stage, tabs, insp, true);
     return { page: true, card: host, root: root, lib: lib, stage: stage, canvas: canvas, stagebar: stagebar, insp: insp, footLeft: footLeft, footRight: footRight, head: top, actions: acts, tab: tab, openLib: function (on) { root.classList.toggle('lib-open', on !== false); } };
   }
 

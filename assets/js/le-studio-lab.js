@@ -43,13 +43,18 @@
   }
 
   /* Phone (760 px and narrower): the tabs and the Library | Settings pane are one bottom sheet over the stage, with a grip.
-     It rests at peek (the stage gets most of the screen), half (the stage on top, as before) or full (the whole dialog, for a
-     long list); it follows the finger and moves by the shared sheet rules (LE.motion.sheet and LE.motion.grab, le-motion.js):
-     below full a drag up on the list raises the sheet first, at full the list scrolls, and a drag down on a list at its top
-     lowers it. The stage fills what the sheet leaves (--lab-sheet-h, written when the sheet rests). On wider screens the panes
-     are the grid columns they always were (the sheet wrapper only exists on a phone, so the reading order there is unchanged).
+     It rests at peek (the stage gets most of the screen), half (the stage on top) or full (nearly the whole dialog, for a long
+     list); it follows the finger and moves by the shared sheet rules (LE.motion.sheet and LE.motion.grab, le-motion.js):
+     below full a drag up on the list (a tile too) raises the sheet first, at full the list scrolls, and a drag down on a list
+     at its top lowers it. The stage fills what the sheet leaves (--lab-sheet-h, written when the sheet rests).
+     Sizes (December 2026, the owner's phone: at half the fixed rows left no room for one style picture):
+       full  leaves the picture a strip at the top (STRIP), so a style tapped there shows at once; a tap on the strip is half;
+       half  shows at least two whole rows of the library's tiles under its search and filters (measured), the picture above;
+       peek  the picture large, the tabs and the first row of the list below.
+     The dialog's title row (Close, Add) stays above the sheet at every size. On wider screens the panes are the grid columns
+     they always were (the sheet wrapper only exists on a phone, so the reading order there is unchanged).
      A list that opens inside the pane (the font picker) sends sx-lab-expand: the sheet goes to full while it is open and back
-     when it closes. Returns { at(), go(name) }. */
+     when it closes. The shape studio's own page uses the same sheet (LE.lab.sheet). Returns { at(), go(name) }. */
   function phoneSheet(root, lib, stage, tabs, insp, hasLib) {
     var mq = window.matchMedia ? window.matchMedia('(max-width: 760px)') : null;
     var wrap = el('div', 'sx-lab-sheet');
@@ -59,15 +64,35 @@
     /* a phone on its side (short and wide): the stage and the pane sit side by side (studio-lab.css), so nothing is dragged */
     var mqSide = window.matchMedia ? window.matchMedia('(max-width: 760px) and (max-height: 480px) and (orientation: landscape)') : null;
     function on() { return !!mq && mq.matches && root.isConnected && !(mqSide && mqSide.matches); }
+    /* Two whole rows of the library's tiles, measured from the sheet's top with the list at its top (the library is shown
+       for the measure if Settings is in front; nothing is painted in between). The last measure while nothing is drawn. */
+    var needAt = 0, needW = 0;
+    function need() {
+      if (!hasLib) return 0;
+      var was = root.getAttribute('data-tab'), swap = was !== 'library', n = 0;
+      if (swap) root.setAttribute('data-tab', 'library');
+      try {
+        var wb = wrap.getBoundingClientRect(), wt = wb.top, k = wrap.offsetHeight ? wb.height / wrap.offsetHeight : 1;   /* (the dialog may still be scaling in) */
+        var tiles = lib.querySelectorAll('.sx-lab-tile'), row = 0, last = null;
+        for (var i = 0; i < tiles.length && row < 2; i++) {
+          var r = tiles[i].getBoundingClientRect();
+          if (!r.height || !r.width) continue;
+          if (last === null || r.top > last + 4) { row++; last = r.top; }
+          if (row === 2) n = Math.round((r.bottom - wt) / (k || 1) + lib.scrollTop + 8);
+        }
+      } finally { if (swap) root.setAttribute('data-tab', was); }
+      /* it only grows while the width is the same: another library tab with smaller tiles does not move the sheet down */
+      if (root.clientWidth !== needW) { needW = root.clientWidth; needAt = 0; }
+      if (n > needAt) needAt = n;
+      return needAt;
+    }
     function sizes() {
-      var L = root.clientHeight, top = Math.round(wrap.querySelector('.sx-lab-tabs').offsetHeight + grip.offsetHeight);
+      var L = root.clientHeight, tb = wrap.querySelector('.sx-lab-tabs');
+      var top = Math.round(tb.getBoundingClientRect().bottom - wrap.getBoundingClientRect().top);
+      var full = L - Math.round(Math.max(76, Math.min(132, L * 0.15)));   /* the picture keeps a strip (STRIP above) */
       var stageH = Math.round(Math.min(window.innerHeight * 0.5, L * 0.6));   /* the picture gets half the screen */
-      /* Full is the whole screen but a sliver, like every other drawer on a phone (le-studio.js sheetSizes): it rides up over
-         the dialog's title row; the footer with Add stays under it. A maker that keeps its Add in the title row on a phone
-         (the shape studio) keeps that row: there full is the room under it. */
-      var card = root.closest ? root.closest('.sx-modal-card') : null, headAdd = card && card.querySelector('.sx-modal-head .sx-lab-btn.is-primary');
-      var full = headAdd && headAdd.offsetParent ? L : Math.max(L, Math.round(root.getBoundingClientRect().bottom - 8));
-      return { peek: Math.max(top + 120, Math.round(L * 0.3)), half: Math.max(top + 160, L - stageH + 20), full: full };
+      var half = Math.min(full - 32, Math.max(top + 160, L - stageH + 20, need()));
+      return { peek: Math.min(half - 60, Math.max(top + 120, Math.round(L * 0.3))), half: half, full: full };
     }
     function go(name, fl) {
       at = name;
@@ -117,6 +142,25 @@
       pane.addEventListener('focusin', function (e) { if (e.target.closest && e.target.closest('.sx-lab-pane-top, .sx-lab-search, .sx-lab-chips')) away(false); });
     });
     root.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.sx-lab-tabs')) root.classList.remove('is-top-away'); });
+    /* at full the picture is a strip: a tap on it brings it back large (half) */
+    stage.addEventListener('click', function (e) { if (!on() || at !== 'full') return; e.preventDefault(); e.stopPropagation(); go('half'); }, true);
+    /* the library draws its tiles after the sheet opened (lists arrive on demand, the fonts after them): when they change,
+       half is measured again, so it still shows two whole rows. Nothing moves when the measure is the same (a tile picked). */
+    if (hasLib && window.MutationObserver) {
+      var reT = 0;
+      var remeasure = function () {
+        if (reT) return;
+        reT = window.requestAnimationFrame(function () {
+          reT = 0;
+          if (!root.isConnected || !on() || !drv || at !== 'half') return;
+          if (drv.moving()) { window.setTimeout(remeasure, 250); return; }
+          if (Math.abs(sizes().half - drv.rest()) > 2) go('half');
+        });
+      };
+      var mo = new MutationObserver(function () { if (!root.isConnected) { mo.disconnect(); return; } remeasure(); });
+      mo.observe(lib, { childList: true, subtree: true });
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasure);
+    }
     function changed() { if (!root.isConnected) { if (mq.removeEventListener) mq.removeEventListener('change', changed); else mq.removeListener(changed); return; } lay(mq.matches); }
     if (mq) { if (mq.addEventListener) mq.addEventListener('change', changed); else mq.addListener(changed); }
     /* the dialog's room changed (the footer filled in after opening, a turn of the phone, the keyboard): the same size,
@@ -389,5 +433,5 @@
     return { el: wrap, set: set };
   }
 
-  LE.lab = { open: open, section: section, field: field, seg: seg, btn: btn, tiles: tiles, fontPicker: fontPicker, shapePicker: shapePicker, icon: icon, el: el };
+  LE.lab = { sheet: phoneSheet, open: open, section: section, field: field, seg: seg, btn: btn, tiles: tiles, fontPicker: fontPicker, shapePicker: shapePicker, icon: icon, el: el };
 })();

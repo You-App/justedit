@@ -179,6 +179,8 @@
       var foot = el('footer', 'mu-foot'), fl = el('div', 'sx-lab-foot-left'), fr = el('div', 'sx-lab-foot-right');
       foot.appendChild(fl); foot.appendChild(fr);
       h.appendChild(top); h.appendChild(r); h.appendChild(foot);
+      /* on a phone Library | Settings is the same pull-up sheet as in the Design Studio's dialog (le-studio-lab.js phoneSheet) */
+      if (window.LE && LE.lab && LE.lab.sheet) LE.lab.sheet(r, lib, stage, tabs, insp, true);
       return { scope: h, stateEl: h, root: r, lib: lib, stage: stage, canvas: canvas, stagebar: bar, insp: insp, footLeft: fl, footRight: fr, headActs: acts,
         setSub: function (t) { var n = h.querySelector('[data-mu="scene-name"]'); if (n) n.textContent = t || ''; }, tab: tab,
         openLib: function (v) { r.classList.toggle('lib-open', v !== false); } };
