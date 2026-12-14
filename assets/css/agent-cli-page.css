@@ -32,7 +32,7 @@
 .ac-hero .lh-cta .btn svg { width: 18px; height: 18px; }
 
 /* The install line: the first thing to copy. */
-.ac-hero .lh-hero-copy > .ac-install { width: 100%; max-width: min(440px, 100% - 20px); margin: 0 0 var(--s-6); text-align: left; }
+.ac-hero .lh-hero-copy > .ac-install { width: 100%; max-width: min(484px, 100% - 20px); margin: 0 0 var(--s-6); text-align: left; }
 .ac-install-k { margin: 0 0 8px; font-size: 13px; font-weight: 650; color: var(--muted); }
 .ac-install-n { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
 @media (max-width: 959px) { .ac-hero .lh-hero-copy > .ac-install { margin-inline: auto; max-width: min(480px, 100%); } .ac-install-k, .ac-install-n { text-align: center; } }
