@@ -62,7 +62,7 @@ async function studio(browser, base, state) {
     return route.fulfill({ status: 200, contentType: 'application/json', body: buf });
   });
   /* The added template borrows its design and thumbnail from the one it was copied from. */
-  await page.route(new RegExp('/gallery/(t|previews)/' + NEW_ID + '\\.(json|webp)'), (route) => {
+  await page.route(new RegExp('/gallery/(t|previews(?:/s)?)/' + NEW_ID + '\\.(json|webp)'), (route) => {
     const u = new URL(route.request().url());
     return route.fulfill({ path: path.join(GALLERY, u.pathname.indexOf('/t/') >= 0 ? 't' : 'previews', state.base.id + (u.pathname.endsWith('.json') ? '.json' : '.webp')) });
   });
