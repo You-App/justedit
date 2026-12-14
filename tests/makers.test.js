@@ -649,7 +649,7 @@ Object.keys(STYLED).forEach((id) => {
 });
 
 /* ---------- The style picker: thumbnails drawn by the maker, Luxury first, the rest folded ---------- */
-cases['style picker: real thumbnails of each style with the form’s values, Luxury first, folds, choosing a style'] = async ({ browser, base, h }) => {
+cases['style picker: ready-made pictures of each style, Luxury first, folds, choosing a style'] = async ({ browser, base, h }) => {
   const page = await studio(h, browser, base);
   const meta = await page.evaluate(() => {
     const ids = ['certificate', 'businesscard', 'idbadge', 'letterhead', 'loyaltycard', 'voucher', 'ticket'];
@@ -670,7 +670,8 @@ cases['style picker: real thumbnails of each style with the form’s values, Lux
       firstLux: [...first.querySelectorAll('.mk-style')].map((b) => b.getAttribute('data-style')).slice(0, 2).join(','),
       pressed: [...box.querySelectorAll('.mk-style[aria-pressed="true"]')].map((b) => b.getAttribute('data-style')),
       help: [...box.querySelectorAll('.mk-style')].every((b) => /^mk-style-certificate-[\w-]+$/.test(b.getAttribute('data-le-help'))) && box.getAttribute('data-le-help') === 'maker-style-picker',
-      img: img && /^data:image\/jpeg/.test(img.src) && img.naturalWidth > 60,
+      /* Ready-made pictures of each style (scripts/maker-style-thumbs.js), never drawn on the device. */
+      img: img && /\/assets\/img\/makers\/styles\/certificate\//.test(img.src) && img.naturalWidth > 60,
       total: box.querySelectorAll('.mk-style').length
     };
   });
@@ -815,6 +816,33 @@ cases['desktop: the live preview keeps its room when a maker adds an extra bar o
     h.assert(r.f.x > r.p.x, id + ' form sits in the right column');
     await page.context().close();
   }
+};
+
+/* Ready-made style pictures (scripts/maker-style-thumbs.js, docs/MAKERS.md "Style pictures"): every maker but the CV is in
+   STYLE_THUMBS, with a picture for every style at every size, each within budget and newer than its maker. */
+cases['style pictures: every style at every size, within budget, in step with its maker'] = async ({ browser, base, h }) => {
+  const fs = require('fs');
+  const path = require('path');
+  const { makerSrcHash } = require('../scripts/maker-src');
+  const page = await studio(h, browser, base);
+  const r = await page.evaluate(() => LE.makers.ready().then((l) => ({ map: LEStudioMakers.styleThumbs(), makers: l.map((m) => ({ id: m.id, styles: m.styles.map((s) => s.id), sizes: m.sizes.map((s) => s.id), deps: LE.makers.deps(m.id) })) })));
+  const bad = [];
+  let bytes = 0, files = 0;
+  r.makers.forEach((m) => {
+    if (m.id === 'resume') return;
+    const e = r.map[m.id];
+    if (!e) { bad.push(m.id + ': not in STYLE_THUMBS (node scripts/maker-style-thumbs.js --add=' + m.id + ')'); return; }
+    if (e[2] !== makerSrcHash(h.ROOT, m.id, m.deps)) bad.push(m.id + ': pictures older than the maker (--only=' + m.id + ')');
+    if (e[1].join() !== m.sizes.join()) bad.push(m.id + ': sizes out of step');
+    m.styles.forEach((st) => m.sizes.forEach((sz) => {
+      const f = path.join(h.ROOT, 'assets/img/makers/styles', m.id, st + '-' + sz + '.webp');
+      if (!fs.existsSync(f)) { bad.push(m.id + ': no picture ' + st + '-' + sz); return; }
+      const n = fs.statSync(f).size; bytes += n; files++;
+      if (n > 20 * 1024) bad.push(m.id + ': ' + st + '-' + sz + ' is ' + n + ' bytes (budget 20 KB)');
+    }));
+  });
+  h.assert(!bad.length, bad.slice(0, 8).join('; '));
+  h.assert(bytes / files <= 7 * 1024, 'average picture at most 7 KB: ' + Math.round(bytes / files));
 };
 
 module.exports = cases;

@@ -323,7 +323,44 @@
      its cards live as before. */
   /* style-thumbs:start */
   var STYLE_THUMBS = {
-    "quote": ["de60d16e",["square","portrait","story"],"a16735df","editorial"]
+    "albumcover": ["13f3c37c",["square","release"],"426898d6","photo"],
+    "appshots": ["d6ca5438",["phone","phone916","tablet"],"0ffb0fd9","centred"],
+    "beautify": ["5728ad6a",["square","portrait","wide","story"],"4b9ec203","gradient"],
+    "businesscard": ["34060ad4",["card-85x55","card-us","card-90x54","card-square","card-tall"],"c9e129d4","minimal"],
+    "calendar": ["d6b516b1",["a4","letter","a4-landscape","letter-landscape"],"856960e2","clean"],
+    "catalogue": ["959dd06b",["a4","letter","a5"],"8a374143","clean"],
+    "certificate": ["294faabd",["a4-landscape","letter-landscape","a4","letter","screen"],"20f99c6c","classic"],
+    "chart": ["076188a0",["a4-landscape","letter-landscape","a4","letter"],"dcac0c96","friendly"],
+    "chartposter": ["fa7a4371",["wide","square","portrait","slide"],"2d3c84a8","paper"],
+    "eventkit": ["e7edc819",["a4","letter"],"3d066303","modern"],
+    "film": ["cb5ead99",["square","portrait","story"],"039cef1e","35mm"],
+    "flyer": ["57fee3fb",["a5","a4","letter","portrait"],"d6f16374","clean"],
+    "frontpage": ["8ab71dd2",["portrait","story","a4"],"28581317","broadsheet"],
+    "greetingcard": ["c61f24f6",["fold-a5","fold-a6","flat-5x7"],"228d3465","simple"],
+    "idbadge": ["7fab1d54",["cr80-tall","cr80-wide","lanyard-a6","lanyard-4x3"],"f832b980","clean"],
+    "labels": ["1d3b6fa8",["a4","letter"],"5e6eec4f","clean"],
+    "letterhead": ["d8bb8ae1",["a4","letter"],"c1635fbc","classic"],
+    "linkcard": ["7016675e",["og","repo","header"],"119c6dfb","dark"],
+    "loyaltycard": ["ff2d3e99",["card-85x55","card-us"],"10ed7fca","cafe"],
+    "menu": ["3165b82e",["a4","letter","a3","dl","bifold","trifold","tent-a5","tent-a6","board-wide","board-tall","post","story"],"1972f6f6","bistro"],
+    "milestone": ["aefcd5b2",["square","portrait","story"],"958511ec","soft"],
+    "movieposter": ["8a59d054",["onesheet","portrait","story"],"643b1c0c","blockbuster"],
+    "palette": ["7d7c8584",["square","portrait","story"],"0bf092f7","bars"],
+    "paycounter": ["40bcd935",["tent-a6","tent-a5","a4","standee","stickers"],"9a318797","boutique"],
+    "payposter": ["f266d43c",["a5","tent","square"],"5a594333","counter"],
+    "photobook": ["097952a7",["a5","square-20","a4-landscape"],"5512abd5","classic"],
+    "photobooth": ["0363b64c",["four","three","grid","wide"],"89ea75e8","classic"],
+    "qrinvite": ["527b7dc8",["portrait","story","card5x7"],"1fd05259","wedding"],
+    "quote": ["de60d16e",["square","portrait","story"],"a16735df","editorial"],
+    "recap": ["5242ef36",["square","portrait","story"],"2aceacf0","clean"],
+    "receipt": ["35158063",["square","portrait","story"],"19db7729","receipt"],
+    "review": ["3ac2ead1",["square","portrait","story"],"d461bf62","card"],
+    "stickers": ["cbc6d9e8",["a4","letter"],"fb1a6ce5","bright"],
+    "ticket": ["53c4d543",["ticket-140","ticket-us","ticket-180"],"25e36741","classic"],
+    "voucher": ["af8140f5",["dl","a6-wide","share"],"e72c371a","classic"],
+    "weddingsuite": ["e859e0e6",["portrait","story","card5x7"],"63ddde84","gilded"],
+    "wifisign": ["449e89b9",["tent","a5","square"],"82933d45","cafe"],
+    "zine": ["87c00691",["a4-landscape","letter-landscape"],"af60c66b","classic"]
   };
   /* style-thumbs:end */
   /* Before the maker's own code is here: the picture the form will open with (the first style at the first size, or

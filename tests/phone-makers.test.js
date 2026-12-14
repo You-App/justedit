@@ -63,9 +63,10 @@ cases['390x844 a preview that cannot be drawn keeps the last picture, says so wi
   await tap(page, '.mk-style:not([aria-pressed="true"])');
   await page.waitForTimeout(100);   /* inside the 150 ms a busy state has to show in */
   h.assert(await page.evaluate(() => !document.querySelector('.mk-busy').hidden), 'the preview says it is updating within 150 ms of the tap');
-  h.assert(await page.evaluate(() => !!LEStudioMakers.form().canvas.querySelector('canvas')), 'the old picture stays while the new one is made');
+  /* A picture stays on screen while the new one is made: the last drawing, or the chosen style's ready-made picture. */
+  h.assert(await page.evaluate(() => !!LEStudioMakers.form().canvas.querySelector('canvas, img.mk-render')), 'a picture stays while the new one is made');
   await page.waitForFunction(() => document.querySelector('.mk-preview .mk-pfail'), null, { timeout: 8000 });
-  const s = await page.evaluate(() => ({ text: document.querySelector('.mk-pfail span').textContent, canvas: !!LEStudioMakers.form().canvas.querySelector('canvas'), busy: !document.querySelector('.mk-busy').hidden }));
+  const s = await page.evaluate(() => ({ text: document.querySelector('.mk-pfail span').textContent, canvas: !!LEStudioMakers.form().canvas.querySelector('canvas, img.mk-render'), busy: !document.querySelector('.mk-busy').hidden }));
   h.assert(/preview could not be updated/i.test(s.text), 'the preview says it could not update: ' + s.text);
   h.assert(s.canvas && !s.busy, 'the last good picture is still there and nothing spins for ever');
   const mk = await reach(page, '.mk-make');

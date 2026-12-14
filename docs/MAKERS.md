@@ -174,7 +174,9 @@ maker:
 `node scripts/maker-style-thumbs.js --only=<id>` redraws them (`--add=<id>` puts another maker in the map; a style or
 size that went away loses its files). **Run it after changing a listed maker's file, styles or samples**:
 `tests/makers-quote.test.js` checks that every picture exists, the size budget (average at most 7 KB, none over 20 KB)
-and the source hash. A maker not in the map draws its cards live (the queue described above). The quote card is listed.
+and the source hash. A maker not in the map draws its cards live (the queue described above). Every maker but the CV is listed (14 Dec
+2026: 3,354 pictures, 17 MB for the 37 makers besides the quote card; a person downloads only the cards on screen, and
+the offline worker keeps them as seen, never up front); `tests/makers.test.js` checks all of them the same way.
 
 ### The form never scrolls by itself
 
