@@ -1511,6 +1511,8 @@ function showcaseLD(e) {
 function featurePage(site, e) {
   /* A feature with a page of its own design: "page": "resume" is scripts/build-resume-page.js, built from these shared parts. */
   if (e.page === 'resume') return require('./build-resume-page.js')({ esc, svg, headline, plain, crumbsLD, faqLD, faqHTML, privacyHTML, sectionHead, pcard, head, tail, hsScene, imgSize, SITE, stepName }, site, e);
+  /* "page": "agent-cli" is scripts/build-agent-cli-page.js: the home page's look, with sessions and pictures made by the real command. */
+  if (e.page === 'agent-cli') return require('./build-agent-cli-page.js')({ esc, svg, headline, plain, crumbsLD, faqLD, head, tail, SITE, stepName }, site, e);
   const parent = site.items(e.parents).find((p) => site.hasPage(p));
   const trail = [['Home', '../', SITE], [parent.title, '../' + parent.url, SITE + parent.url], [e.title, './', SITE + e.url]];
   const app = {

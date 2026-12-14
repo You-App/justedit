@@ -1,0 +1,285 @@
+{
+ "note": "Written by scripts/gen-media/agent-cli-media.js. Do not edit by hand.",
+ "made": "2026-12-14",
+ "version": "0.1.2",
+ "source": "npm",
+ "files": {
+  "ops": "[\n  { \"op\": \"page.background\", \"color\": \"#F4EBDD\" },\n  { \"op\": \"add\", \"layer\": { \"id\": \"photo\", \"type\": \"image\", \"src\": \"stock:drinks-coffee-001\", \"x\": 0, \"y\": 0, \"w\": 1080, \"h\": 790, \"fit\": \"cover\" }},\n  { \"op\": \"add\", \"layer\": { \"id\": \"kicker\", \"type\": \"text\", \"text\": \"GRAND OPENING  ·  SATURDAY 14 MARCH\", \"x\": \"center\", \"y\": 850, \"w\": \"84%\", \"font\": \"Inter\", \"size\": 30, \"weight\": 700, \"letterSpacing\": 4, \"color\": \"#B4532A\", \"align\": \"center\" }},\n  { \"op\": \"add\", \"layer\": { \"id\": \"title\", \"type\": \"text\", \"text\": \"Slow Mornings\", \"x\": \"center\", \"y\": 905, \"w\": \"88%\", \"font\": \"Fraunces\", \"size\": 138, \"weight\": 700, \"color\": \"#2B1A12\", \"align\": \"center\" }},\n  { \"op\": \"add\", \"layer\": { \"id\": \"line\", \"type\": \"text\", \"text\": \"Coffee, fresh bakes and a seat by the window.\", \"x\": \"center\", \"y\": 1085, \"w\": \"80%\", \"font\": \"Inter\", \"size\": 36, \"color\": \"#5A463B\", \"align\": \"center\" }},\n  { \"op\": \"add\", \"layer\": { \"id\": \"pill\", \"type\": \"shape\", \"shape\": \"rounded-rectangle\", \"x\": \"center\", \"y\": 1190, \"w\": 640, \"h\": 84, \"params\": { \"radius\": 42 }, \"fill\": \"#2B1A12\" }},\n  { \"op\": \"add\", \"layer\": { \"id\": \"where\", \"type\": \"text\", \"text\": \"12 Mill Lane  ·  7 am to 4 pm\", \"x\": \"center\", \"y\": 1211, \"w\": 600, \"font\": \"Inter\", \"size\": 32, \"weight\": 600, \"color\": \"#F4EBDD\", \"align\": \"center\" }}\n]\n",
+  "evening": "[\n  { \"op\": \"page.background\", \"color\": \"#1F1410\" },\n  { \"op\": \"update\", \"id\": \"kicker\", \"set\": { \"text\": \"NEW  ·  OPEN LATE ON FRIDAYS\", \"color\": \"#E0A458\" }},\n  { \"op\": \"update\", \"id\": \"title\", \"set\": { \"text\": \"Late Evenings\", \"color\": \"#F4EBDD\" }},\n  { \"op\": \"update\", \"id\": \"line\", \"set\": { \"text\": \"Decaf, dessert and live jazz from 7 pm.\", \"color\": \"#D9C7B0\" }},\n  { \"op\": \"update\", \"id\": \"pill\", \"set\": { \"fill\": \"#E0A458\" }},\n  { \"op\": \"update\", \"id\": \"where\", \"set\": { \"text\": \"12 Mill Lane  ·  until 10 pm\", \"color\": \"#1F1410\" }}\n]\n",
+  "csv": "name,role,pass\nAna Reyes,Speaker,All access\nJun Park,Designer,Day pass\nMaya Iyer,Volunteer,Crew\n"
+ },
+ "hero": [
+  {
+   "cmd": "justedit new poster.jedesign.json --preset instagram-portrait",
+   "out": [
+    "Created poster.jedesign.json (rev 18e39eb59b902c7a)"
+   ],
+   "code": 0,
+   "ms": 1831
+  },
+  {
+   "cmd": "justedit apply poster.jedesign.json ops.json",
+   "out": [
+    "7 operations applied, written (rev 0133add4cf14bad9, 629 ms)"
+   ],
+   "code": 0,
+   "ms": 866
+  },
+  {
+   "cmd": "justedit check poster.jedesign.json",
+   "out": [
+    "No problems in poster.jedesign.json"
+   ],
+   "code": 0,
+   "ms": 184
+  },
+  {
+   "cmd": "justedit render poster.jedesign.json -o poster.png",
+   "out": [
+    "Wrote poster.png (1080×1350)"
+   ],
+   "code": 0,
+   "ms": 652
+  }
+ ],
+ "design": "{\n  \"$schema\": \"https://justedit.io/schema/design-1.json\",\n  \"format\": \"justedit-design\",\n  \"version\": 1,\n  \"name\": \"poster\",\n  \"pages\": [\n    {\n      \"id\": \"page-1\",\n      \"width\": 1080,\n      \"height\": 1350,\n      \"background\": { \"type\": \"color\", \"color\": \"#F4EBDD\" },\n      \"layers\": [\n        {\n          \"id\": \"photo\",\n          \"type\": \"image\",\n          \"x\": 0,\n          \"y\": 0,\n          \"w\": 1080,\n          \"h\": 790,\n          \"src\": \"assets/stock/drinks-coffee-001.webp\",\n          \"crop\": { \"x\": 0, \"y\": 0.2105, \"w\": 1, \"h\": 0.5789 }\n        },\n        {\n          \"id\": \"kicker\",\n          \"type\": \"text\",\n          \"x\": 86.4,\n          \"y\": 850,\n          \"w\": 907.2,\n          \"h\": 36,\n          \"text\": \"GRAND OPENING  ·  SATURDAY 14 MARCH\",\n          \"font\": \"Inter\",\n          \"size\": 30,\n          \"color\": \"#B4532A\",\n          \"align\": \"center\",\n          \"letterSpacing\": 4\n        },\n        {\n          \"id\": \"title\",\n          \"type\": \"text\",\n          \"x\": 64.8,\n          \"y\": 905,\n          \"w\": 950.4,\n          \"h\": 166,\n          \"text\": \"Slow Mornings\",\n          \"font\": \"Fraunces\",\n          \"size\": 138,\n          \"color\": \"#2B1A12\",\n          \"align\": \"center\"\n        },\n        {\n          \"id\": \"line\",\n          \"type\": \"text\",\n          \"x\": 108,\n          \"y\": 1085,\n          \"w\": 864,\n          \"h\": 44,\n          \"text\": \"Coffee, fresh bakes and a seat by the window.\",\n          \"font\": \"Inter\",\n          \"size\": 36,\n          \"color\": \"#5A463B\",\n          \"align\": \"center\"\n        },\n        {\n          \"id\": \"pill\",\n          \"type\": \"shape\",\n          \"x\": 220,\n          \"y\": 1190,\n          \"w\": 640,\n          \"h\": 84,\n          \"shape\": \"rounded-rectangle\",\n          \"params\": { \"radius\": 42 },\n          \"fill\": { \"type\": \"solid\", \"color\": \"#2B1A12\" }\n        },\n        {\n          \"id\": \"where\",\n          \"type\": \"text\",\n          \"x\": 240,\n          \"y\": 1211,\n          \"w\": 600,\n          \"h\": 39,\n          \"text\": \"12 Mill Lane  ·  7 am to 4 pm\",\n          \"font\": \"Inter\",\n          \"weight\": 600,\n          \"size\": 32,\n          \"color\": \"#F4EBDD\",\n          \"align\": \"center\"\n        }\n      ]\n    }\n  ]\n}\n",
+ "show": {
+  "cmd": "justedit show poster.jedesign.json",
+  "out": [
+   "\"poster\"  rev 0133add4cf14bad9  (agent)",
+   "page 0 \"page-1\"  1080×1350  background #F4EBDD  6 layers",
+   "  photo              image  0,0 1080×790  assets/stock/drinks-coffee-001.webp",
+   "  kicker             text   86,850 907×36  \"GRAND OPENING  ·  SATURDAY 14 MARCH\" Inter 30px",
+   "  title              text   65,905 950×166  \"Slow Mornings\" Fraunces 138px",
+   "  line               text   108,1085 864×44  \"Coffee, fresh bakes and a seat by the window.\" Inter 36px",
+   "  pill               shape  220,1190 640×84  rounded-rectangle",
+   "  where              text   240,1211 600×39  \"12 Mill Lane  ·  7 am to 4 pm\" Inter 32px"
+  ],
+  "code": 0,
+  "ms": 106
+ },
+ "exports": [
+  {
+   "cmd": "justedit render poster.jedesign.json -o poster.pdf",
+   "out": [
+    "Wrote poster.pdf (1 page)"
+   ],
+   "code": 0,
+   "ms": 2417
+  },
+  {
+   "cmd": "justedit render poster.jedesign.json -o poster.webp --scale 0.5",
+   "out": [
+    "Wrote poster.webp (540×675)"
+   ],
+   "code": 0,
+   "ms": 321
+  }
+ ],
+ "exportFiles": [
+  [
+   "poster.png",
+   1565289
+  ],
+  [
+   "poster.pdf",
+   1677907
+  ],
+  [
+   "poster.webp",
+   71550
+  ]
+ ],
+ "check": [
+  {
+   "cmd": "justedit apply draft.jedesign.json oops.json",
+   "out": [
+    "2 operations applied, written (rev f60cb038e302848e, 41 ms)",
+    "new problems:",
+    "  low-contrast   [line] Text “line” has low contrast against what is behind it (1.1:1; aim for 3:1).  (/pages/0/layers/3)"
+   ],
+   "code": 0,
+   "ms": 214
+  },
+  {
+   "cmd": "justedit check draft.jedesign.json",
+   "out": [
+    "2 problems in draft.jedesign.json",
+    "  missing-image  [photo] The image \"assets/shop-front.jpg\" was not found next to the design (paths are relative to the design file's folder). The path is kept in the file; it shows once the image is there.  (/pages/0/layers/0/src)",
+    "  low-contrast   [line] Text “line” has low contrast against what is behind it (1.1:1; aim for 3:1).  (/pages/0/layers/3)"
+   ],
+   "code": 1,
+   "ms": 140
+  }
+ ],
+ "bulk": [
+  {
+   "cmd": "justedit bulk badge.jedesign.json --csv people.csv --output png -o badges.zip",
+   "out": [
+    "Made 3 design(s) from 3 row(s); wrote badges.zip (209 kB)"
+   ],
+   "code": 0,
+   "ms": 3748
+  }
+ ],
+ "edit": [
+  {
+   "cmd": "justedit apply poster.jedesign.json evening.json --render evening.png",
+   "out": [
+    "6 operations applied, written (rev 0e3e4f672b06b389, 83 ms)",
+    "Wrote evening.png"
+   ],
+   "code": 0,
+   "ms": 469
+  }
+ ],
+ "timing": {
+  "cold": [
+   5994,
+   3029
+  ],
+  "warm": {
+   "median": 177,
+   "min": 112,
+   "max": 1433
+  }
+ },
+ "mcp": {
+  "server": {
+   "name": "justedit",
+   "title": "JustEdit",
+   "version": "0.1.2"
+  },
+  "tools": [
+   "file_inspect",
+   "design_new",
+   "design_read",
+   "design_apply",
+   "design_check",
+   "brand_read",
+   "brand_check",
+   "design_render",
+   "design_find",
+   "catalog_search",
+   "design_make",
+   "design_bulk",
+   "photos_batch",
+   "photos_cutout",
+   "pdf_tools",
+   "design_validate",
+   "design_link_status",
+   "design_link_attach",
+   "notes_read",
+   "notes_resolve",
+   "design_link",
+   "models_list",
+   "models_pull",
+   "doctor",
+   "sessions"
+  ],
+  "first": 622,
+  "steps": [
+   {
+    "tool": "design_apply",
+    "ms": 221
+   },
+   {
+    "tool": "design_check",
+    "ms": 6
+   },
+   {
+    "tool": "design_render",
+    "ms": 698
+   },
+   {
+    "tool": "design_apply",
+    "ms": 86
+   },
+   {
+    "tool": "design_check",
+    "ms": 9
+   },
+   {
+    "tool": "design_render",
+    "ms": 401
+   },
+   {
+    "tool": "design_apply",
+    "ms": 39
+   },
+   {
+    "tool": "design_check",
+    "ms": 6
+   },
+   {
+    "tool": "design_render",
+    "ms": 374
+   }
+  ],
+  "median": 86,
+  "min": 6,
+  "max": 698
+ },
+ "cutout": {
+  "session": [
+   {
+    "cmd": "justedit cutout photos/anna.webp -o cutouts",
+    "out": [
+     "Edited 1 photo into cutouts (11.8 s)",
+     "  anna.png: check, kept 45% (u2netp); see-through. Run again with ops [issues[0].op] after the cut-out (CLI: --ops), or another model (u2net-human for people, u2net for fine edges), or a box around the subject."
+    ],
+    "code": 0,
+    "ms": 12602
+   }
+  ],
+  "source": "checkout",
+  "npm": false,
+  "model": "u2netp"
+ },
+ "pics": {
+  "poster": {
+   "src": "assets/photos/pages/agent-cli/poster-",
+   "w": 720,
+   "h": 900,
+   "small": 360
+  },
+  "evening": {
+   "src": "assets/photos/pages/agent-cli/evening-",
+   "w": 720,
+   "h": 900,
+   "small": 360
+  },
+  "draft": {
+   "src": "assets/photos/pages/agent-cli/draft-360.webp",
+   "w": 360,
+   "h": 450
+  },
+  "badges": [
+   {
+    "src": "assets/photos/pages/agent-cli/badge-1.webp",
+    "w": 360,
+    "h": 360
+   },
+   {
+    "src": "assets/photos/pages/agent-cli/badge-2.webp",
+    "w": 360,
+    "h": 360
+   },
+   {
+    "src": "assets/photos/pages/agent-cli/badge-3.webp",
+    "w": 360,
+    "h": 360
+   }
+  ],
+  "cutBefore": {
+   "src": "assets/photos/pages/agent-cli/cutout-before.webp",
+   "w": 480,
+   "h": 617
+  },
+  "cutAfter": {
+   "src": "assets/photos/pages/agent-cli/cutout-after.webp",
+   "w": 480,
+   "h": 617
+  }
+ }
+}
