@@ -22,6 +22,7 @@ Roadmap item F1. 257 families: 253 in the repository plus 4 Chinese, Japanese an
 | `assets/js/le-fonts.js` | `LE.fonts`. Carries only the names (about 7 KB) so `list()` and `css()` answer at once. |
 | `assets/js/le-fonts-sfnt.js`, `assets/vendor/woff2-decompress.js` | The PDF path (below). Loaded on first PDF embed. |
 | `assets/js/le-studio-fonts.js`, `assets/css/studio-fonts.css` | The studio picker and upkeep hooks. |
+| `scripts/font-name-pics.js`, `assets/img/font-names/` | Name pictures for the font list (below). |
 | `assets/vendor/licenses/fonts-LICENSES.md` | Generated licence table. |
 
 ## Building
@@ -141,6 +142,29 @@ PDF text faces: Plus Jakarta Sans, Lora, JetBrains Mono and Manrope (about 575 K
 `LE.fonts.sizeOf('all')` answers synchronously with a number generated into `le-fonts.js` (the download manager lists packs with it); other targets give a number once the index is loaded, else a Promise. `saveOffline(target, onProgress, { track: true })` shows the shared download chip (the picker passes it; LE.downloads' own packs track themselves).
 
 Collections and "everything" go through `LE.downloads.request(...)` (fallback without it: no question up to 60 MB). Picking a font never asks. `saveOffline` reports total bytes in its first progress call, uses `LE.downloads.track` when present, and resumes: files already saved are skipped.
+
+## Name pictures (December 2026)
+
+The font list shows every name in its own typeface without downloading a font. `node scripts/font-name-pics.js` draws each
+family's name (as the list sets it: 20 px, one 24 px line, through `LE.fonts.preview`) into sheets of 24 names in the list's
+order (library by rank, then the originals): `assets/img/font-names/names-<n>.<hash>.png` and `@2x.png`, white in 16
+opacities (4-bit indexed PNG; WebP with alpha was two to three times larger for sharp text). It writes the `NAMES` map
+(family -> sheet, row, width) between `names:start` / `names:end` in `assets/js/le-studio-fonts.js`.
+
+- A row's `.sf-name` keeps its text (search, screen readers, copy) with its fill made transparent, and paints the picture
+  as a CSS mask over `currentColor`, so it reads in every theme and skin. The sheet for the screen's density is fetched
+  once, decoded with `createImageBitmap`, and shared by every row through one blob address.
+- The first sheet starts downloading with the list's data when the panel opens. If a sheet cannot load (offline and not
+  kept yet), the row falls back to the preview subset, as before.
+- No font downloads to show the list: the real family loads only when it is tried (desktop hover, a tap with text
+  selected) or picked. The JustEdit originals no longer download their regular face (16 to 28 KB each) for their names.
+- Licences: a picture of a name set in an OFL-1.1 or Apache-2.0 font is the font's output, which both allow; the originals
+  are ours. The script skips any library family whose licence is not one of the allowed ones.
+- Size: 299 names on 13 sheets, about 130 KB at 1x and 300 KB at 2x (about 0.45 KB and 1 KB a name); a person downloads
+  only their density's sheets for what they scroll to. Offline: not precached (`ON_DEMAND`); the worker keeps a sheet in
+  `le-fonts-v1` once the list has shown it (hash in the name, cache first).
+- Run the script after adding, removing or renaming a font; `tests/fonts.test.js` fails until you do, and checks each
+  sheet's byte budget (0.6 KB a name at 1x, 1.5 KB at 2x).
 
 ## PDF
 

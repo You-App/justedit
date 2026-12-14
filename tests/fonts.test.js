@@ -93,14 +93,41 @@ module.exports = {
     h.assert(!reqs.some(isFont), 'no font files: ' + reqs.filter(isFont).join(', '));
     h.assert(reqs.filter((u) => /fonts-index\.json/.test(u)).length <= 1, 'index at most once');
     h.assert(!reqs.some((u) => /fonts-(details|cjk)\.json/.test(u)), 'no details or CJK table');
-    const packs = reqs.filter((u) => /\/previews\/pack-/.test(u));
-    h.assert(packs.length >= 1 && packs.length <= 2, 'one or two preview packs, got ' + packs.length);
+    /* Names are pictures (docs/FONTS.md "Name pictures"): one sheet for the first screen, no preview fonts. */
+    const sheets = reqs.filter((u) => /\/font-names\/names-/.test(u));
+    h.assert(sheets.length >= 1 && sheets.length <= 2, 'one or two name sheets, got ' + sheets.length);
+    h.assert(!reqs.some((u) => /\/previews\/pack-/.test(u)), 'no preview fonts: ' + reqs.filter((u) => /\/previews\/pack-/.test(u)).join(', '));
     const rows = await page.evaluate(() => document.querySelectorAll('.sf-row').length);
     h.assert(rows > 5 && rows < 40, 'virtual list renders only visible rows (' + rows + ')');
-    /* The name is drawn by its preview subset, not the UI font. */
-    const ff = await page.evaluate(() => getComputedStyle(document.querySelector('.sf-row .sf-name')).fontFamily);
-    h.assert(/LEP /.test(ff), 'preview font family ' + ff);
+    const nm = await page.evaluate(() => { const n = document.querySelector('.sf-row .sf-name'); const cs = getComputedStyle(n); return { pic: n.classList.contains('is-pic'), mask: cs.maskImage || cs.webkitMaskImage, text: n.textContent, fam: n.closest('.sf-pick').getAttribute('data-fam') }; });
+    h.assert(nm.pic && /blob:/.test(nm.mask), 'the name is its picture: ' + JSON.stringify(nm));
+    h.assert(nm.text === nm.fam, 'the name stays real text for search and screen readers');
     h.assert.noErrors(page);
+    await page.context().close();
+  },
+
+  'name pictures: one per font, sheets present and small, plain names when a sheet cannot load': async ({ browser, base, h }) => {
+    const page = await h.newDesign(browser, base, 'desktop', 'Instagram post');
+    await h.need(page, ['fonts']);
+    const r = await page.evaluate(async () => { await LE.fonts.ready(); return { list: LE.fonts.list().map((f) => f.family), names: window.LEStudioFonts.names() }; });
+    const missing = r.list.filter((f) => !r.names.f[f]);
+    h.assert(!missing.length, 'fonts without a name picture: ' + missing.join(', ') + ' (run node scripts/font-name-pics.js)');
+    const gone = Object.keys(r.names.f).filter((f) => r.list.indexOf(f) < 0);
+    h.assert(!gone.length, 'name pictures of fonts that went away: ' + gone.join(', ') + ' (run node scripts/font-name-pics.js)');
+    const dir = path.join(ROOT, 'assets/img/font-names');
+    r.names.sheets.forEach((s, n) => {
+      const a = path.join(dir, 'names-' + n + '.' + s[0] + '.png'), b = path.join(dir, 'names-' + n + '.' + s[0] + '@2x.png');
+      h.assert(fs.existsSync(a) && fs.existsSync(b), 'sheet ' + n + ' files');
+      /* Budget: about 0.6 KB a name at 1x and 1.5 KB at 2x (24 names a sheet). */
+      h.assert(fs.statSync(a).size <= s[2] * 600 && fs.statSync(b).size <= s[2] * 1500, 'sheet ' + n + ' within its budget: ' + fs.statSync(a).size + ' / ' + fs.statSync(b).size);
+    });
+    h.assert(fs.readdirSync(dir).length === r.names.sheets.length * 2, 'no stray sheets');
+    /* A sheet that cannot load: the plain name in its preview face, never an empty row. */
+    await page.context().route('**/assets/img/font-names/**', (rt) => rt.abort());
+    await h.openPanel(page, 'fonts');
+    await page.waitForSelector('.sf-row .sf-name.is-ready');
+    const n = await page.evaluate(() => { const e = document.querySelector('.sf-row .sf-name'); return { pic: e.classList.contains('is-pic'), ff: getComputedStyle(e).fontFamily, fill: getComputedStyle(e).webkitTextFillColor }; });
+    h.assert(!n.pic && /LEP /.test(n.ff), 'fell back to the preview face: ' + JSON.stringify(n));
     await page.context().close();
   },
 
@@ -325,7 +352,9 @@ module.exports = {
     await page.waitForTimeout(300);
     const trust = await page.evaluate(() => Array.from(document.querySelectorAll('.sf-pick')).map((b) => LE.fonts.find(b.getAttribute('data-fam')).intent));
     h.assert(trust.length === 5 && trust.every((x) => x === 'trust'), 'intent filter: ' + trust);
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('.sf-row .sf-name')).fontFamily.indexOf('Anchorline') >= 0 || /Northwall|Plainfield|Clearwell|Hearthbook/.test(getComputedStyle(document.querySelector('.sf-row .sf-name')).fontFamily));
+    /* Their names are pictures too: no original face downloads just to show the list. */
+    await page.waitForFunction(() => document.querySelectorAll('.sf-row .sf-name.is-pic').length >= 4);
+    h.assert(!(await page.evaluate(() => performance.getEntriesByType('resource').some((r) => /\/fonts\/originals\/(anchorline|northwall|plainfield|clearwell|hearthbook)\//.test(r.name)))), 'no original face for the names');
     await page.evaluate(() => window.LEStudioFonts.apply(window.LEStudio, 'Anchorline'));
     await page.waitForTimeout(800);
     h.assert((await h.doc(page)).layers.filter((l) => l.id === id)[0].font === 'Anchorline', 'applied');
