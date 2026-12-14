@@ -1,4 +1,4 @@
-Bundled inside assets/vendor/woff2-decompress.js (compiled to WebAssembly by woff2-encoder):
+Bundled inside assets/vendor/woff2-decode.js (compiled to WebAssembly by woff2-encoder):
 
 == google/woff2 (https://github.com/google/woff2) ==
 

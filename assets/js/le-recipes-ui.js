@@ -388,6 +388,7 @@
       dropPhotoThumbs();
       var first = !document.body.classList.contains('rx-has-photo');
       document.body.classList.add('rx-has-photo');
+      studioMeta();
       $('rx-photo-name').textContent = ST.sample ? 'Sample photo' : ST.photoName;
       openingOff(true);
       renderBefore({ fresh: true });
@@ -1171,18 +1172,73 @@
       });
     }, function (err) { done(); box.innerHTML = '<p class="rx-error">' + esc(err.message) + '</p>'; });
   }
-  function openStudio() {
+  /* Open in Design Studio (the header, a phone's More, and the Save look tab): the photo goes through LE.handoff like every
+     tool's hand-over, with this recipe as editable steps on its photo layer (le-studio-recipes.js applies it; an Expert look
+     rides sessionStorage). Your own photo goes as the file you opened, so nothing is lost; a sample goes as a JPEG. Same tab,
+     so Back returns here. The header button needs a photo; the Save tab's falls back to a sample, as before. */
+  var toStudio = { leaving: false, stop: null };
+  function studioMeta() {
+    var has = !!ST.photoFull;
+    ['rx-studio-top', 'rx-studio-menu'].forEach(function (id) {
+      var b = $(id);
+      if (!b) return;
+      b.setAttribute('aria-disabled', has ? 'false' : 'true');
+      if (id === 'rx-studio-top') b.title = has ? 'Opens your photo with this look in the Design Studio' : 'Open a photo first';
+    });
+    var note = document.querySelector('#rx-studio-menu .rx-studio-note');
+    if (note) note.textContent = !has ? 'Open a photo first' : current() ? 'Your photo with this look, still editable' : 'Your photo, ready to design with';
+  }
+  function openStudio(e) {
+    var btn = (e && e.currentTarget) || $('rx-studio-open');
+    var head = btn.id !== 'rx-studio-open';
+    if (head && !ST.photoFull) { closeMore(); say('Open a photo first. It goes to the Design Studio with this look on it.'); return; }
     var wf = current();
-    if (!wf) return;
-    var btn = $('rx-studio-open');
+    if (!wf && !head) return;
     if (btn.getAttribute('aria-busy') === 'true') return;
-    var done = busyOn(btn);
-    var src = ST.photoFull ? Promise.resolve(ST.photoFull) : Promise.resolve(LE.sample('scene'));
+    if (!navigator.onLine && !(navigator.serviceWorker && navigator.serviceWorker.controller)) { say('The Design Studio needs a connection the first time it opens. Check your connection and try again.'); return; }
+    closeMore();
+    var done = busyOn(btn), w = ST.photo ? working('Opening the Design Studio', 0) : null;
+    toStudio.stop = function () { done(); if (w) w.stop(); w = null; toStudio.stop = null; };
+    var own = ST.photoFull && !ST.sample && ST.photoFile && /^image\/(jpeg|png|webp|gif|avif|bmp)$/.test(ST.photoFile.type || '') ? ST.photoFile : null;
     var name = ST.photo && !ST.sample ? ST.photoName : 'sample.jpg';
-    src.then(function (canvas) { return LE.toBlob(canvas, 'image/jpeg', 0.92); }).then(function (blob) {
-      if (isX(wf)) { sessionStorage.setItem('le-recipe-v2', JSON.stringify(wf)); return LE.handoff.put(blob, { name: name }); }
-      return LE.handoff.put(blob, { name: name, recipe: wf });
-    }).then(function () { location.href = ROOT + 'studio/?tool=recipes'; }, function () { done(); say('The Design Studio could not be opened from here.'); });
+    var src = own ? Promise.resolve(own) : Promise.resolve(ST.photoFull || LE.sample('scene')).then(function (canvas) {
+      /* Not a file the studio reads directly (HEIC, a pasted picture): the decoded photo, without loss. */
+      if (ST.photoFull && !ST.sample) { name = String(name).replace(/\.[^.]+$/, '') + '.png'; return LE.toBlob(canvas, 'image/png'); }
+      return LE.toBlob(canvas, 'image/jpeg', 0.92);
+    });
+    src.then(function (blob) {
+      if (!blob || !blob.size) throw new Error('empty');
+      if (wf && isX(wf)) { sessionStorage.setItem('le-recipe-v2', JSON.stringify(wf)); return LE.handoff.put(blob, { name: name, from: 'recipes' }); }
+      return LE.handoff.put(blob, wf ? { name: name, from: 'recipes', recipe: wf } : { name: name, from: 'recipes' });
+    }).then(function () {
+      toStudio.leaving = true;
+      location.href = ROOT + 'studio/?tool=recipes';
+    }, function () { if (toStudio.stop) toStudio.stop(); say('The Design Studio could not be opened from here. Download the photo instead, or try again.'); });
+  }
+  /* Back from the studio: a page kept in memory comes back as it was, so it drops its busy state. */
+  window.addEventListener('pageshow', function (e) { if (!e.persisted) return; toStudio.leaving = false; if (toStudio.stop) toStudio.stop(); });
+  function closeMore(focus) {
+    var m = $('rx-more-menu');
+    if (!m || m.hidden) return;
+    m.hidden = true;
+    $('rx-more').setAttribute('aria-expanded', 'false');
+    if (focus) $('rx-more').focus();
+  }
+  function wireMore() {
+    var btn = $('rx-more'), menu = $('rx-more-menu');
+    if (!btn || !menu) return;
+    btn.addEventListener('click', function () {
+      if (!menu.hidden) { closeMore(); return; }
+      studioMeta();
+      menu.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      menu.querySelector('[role="menuitem"]').focus();
+    });
+    menu.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); closeMore(true); } });
+    document.addEventListener('pointerdown', function (e) { if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) closeMore(); }, true);
+    $('rx-studio-top').addEventListener('click', openStudio);
+    $('rx-studio-menu').addEventListener('click', openStudio);
+    studioMeta();
   }
   function paintMine() {
     var ul = $('rx-mine');
@@ -1506,6 +1562,7 @@
     $('rx-file-dl').addEventListener('click', downloadRecipe);
     $('rx-share').addEventListener('click', share);
     $('rx-studio-open').addEventListener('click', openStudio);
+    wireMore();
     $('rx-import-file').addEventListener('change', function (e) { var f = e.target.files && e.target.files[0]; e.target.value = ''; importFile(f); });
     $('rx-import-go').addEventListener('click', function () { importText($('rx-import-text').value).then(function (v) { if (!preview(v)) showImportError(v.errors[0]); }); });
     $('rx-batch-files').addEventListener('change', function (e) {
@@ -1558,7 +1615,7 @@
       e.preventDefault();
       importText(text).then(function (v) { if (!preview(v)) showImportError(v.errors[0]); });
     });
-    window.addEventListener('beforeunload', function (e) { if (ST.dirty && ST.undo.length && !ST.savedId) { e.preventDefault(); e.returnValue = ''; } });
+    window.addEventListener('beforeunload', function (e) { if (!toStudio.leaving && ST.dirty && ST.undo.length && !ST.savedId) { e.preventDefault(); e.returnValue = ''; } });
   }
 
   /* The thirty premium looks (le-looks.js) join the Expert group once the page is idle. */

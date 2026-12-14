@@ -42,7 +42,7 @@ cases['the production policy is on the page and has no unsafe-eval'] = async ({ 
 cases['the font decoder turns a woff2 font into TrueType under the production policy'] = async ({ browser, base, h }) => {
   const page = await openWithPolicy(browser, base, '/pdf-studio/');
   const r = await page.evaluate(async () => {
-    await new Promise((res, rej) => { const s = document.createElement('script'); s.src = '/assets/vendor/woff2-decompress.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    await new Promise((res, rej) => { const s = document.createElement('script'); s.src = '/assets/vendor/woff2-decode.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
     const f = new Uint8Array(await (await fetch('/assets/fonts/inter-latin.woff2')).arrayBuffer());
     const out = await Promise.race([window.LEWoff2Decompress(f), new Promise((res) => setTimeout(() => res(null), 20000))]);
     return out ? { bytes: out.length, head: Array.from(out.slice(0, 4)) } : null;

@@ -1,7 +1,7 @@
 /* JustEdit: the PDF source-format step for library fonts.
    The library ships woff2 slices (one per script subset; variable fonts where they exist). pdf-lib and the vendored
    fontkit embed TrueType best, so before a font reaches le-pdf.js embedFont() this module:
-     1. decodes each woff2 slice to TrueType with the vendored WOFF2 decoder (assets/vendor/woff2-decompress.js),
+     1. decodes each woff2 slice to TrueType with the vendored WOFF2 decoder (assets/vendor/woff2-decode.js),
      2. for a variable font, makes a static instance at the requested weight (outlines and advance widths from
         fontkit's own variation code, composites flattened, hinting and variation tables dropped),
      3. merges extra slices (latin-ext, cyrillic, ...) behind the main slice, whose glyph ids, GSUB/GPOS and
@@ -293,8 +293,22 @@
   function decode(bytes) {
     var dec = global.LEWoff2Decompress;
     if (typeof dec !== 'function') return Promise.reject(new Error('WOFF2 decoder is not loaded'));
-    return Promise.resolve(dec(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)));
+    if (decoderDead) return Promise.reject(decoderDead);
+    /* The decoder starts a WebAssembly module on its first call. If that start throws (a stale copy of the file under
+       the site's Content-Security-Policy did, in December 2026) its promise never settles, and everything that waits
+       for a font waits for ever. So the wait has an end: 10 s for the first font, and once it has failed every later
+       call fails at once, so callers go to their fallback (the family's WOFF, or a standard font). */
+    return new Promise(function (resolve, reject) {
+      var t = setTimeout(function () {
+        if (!decoderUp) decoderDead = new Error('The font decoder did not start');
+        reject(decoderDead || new Error('The font decoder took too long'));
+      }, decoderUp ? 30000 : 10000);
+      Promise.resolve().then(function () { return dec(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)); }).then(function (out) {
+        clearTimeout(t); decoderUp = true; resolve(out);
+      }, function (e) { clearTimeout(t); reject(e); });
+    });
   }
+  var decoderUp = false, decoderDead = null;
 
   global.LEFontSfnt = { decode: decode, build: build, tables: tables, contoursOf: contoursOf, encodeCmap: encodeCmap };
 })();

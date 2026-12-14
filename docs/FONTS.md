@@ -20,7 +20,7 @@ Roadmap item F1. 257 families: 253 in the repository plus 4 Chinese, Japanese an
 | `assets/data/fonts-details.json` | Copyright, package, per-file sizes. Info view only. |
 | `assets/data/fonts-cjk.json` | Slice table of the CJK families (first CJK use only). |
 | `assets/js/le-fonts.js` | `LE.fonts`. Carries only the names (about 7 KB) so `list()` and `css()` answer at once. |
-| `assets/js/le-fonts-sfnt.js`, `assets/vendor/woff2-decompress.js` | The PDF path (below). Loaded on first PDF embed. |
+| `assets/js/le-fonts-sfnt.js`, `assets/vendor/woff2-decode.js` | The PDF path (below). Loaded on first PDF embed. |
 | `assets/js/le-studio-fonts.js`, `assets/css/studio-fonts.css` | The studio picker and upkeep hooks. |
 | `scripts/font-name-pics.js`, `assets/img/font-names/` | Name pictures for the font list (below). |
 | `assets/vendor/licenses/fonts-LICENSES.md` | Generated licence table. |
