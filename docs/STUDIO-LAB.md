@@ -21,9 +21,15 @@ and each one feels as considered as a professional design tool.
 
 - 761 to 900 px wide: the library becomes a slide-over (`api.openLib()`), settings stay.
 - Phone (760 px and under): full-screen; the stage on top, and a bottom sheet with a grip, two tabs, **Library | Settings**
-  and the pane (`.sx-lab-sheet`). The sheet rests at peek, half (the stage takes half of the height, as the dialog opens) or
-  full (the whole dialog), follows the finger and moves by the shared sheet rules (`LE.motion.grab` in le-motion.js): below
-  full a drag up on the pane raises the sheet before the pane scrolls. A font list opened in the pane takes the sheet to full
+  and the pane (`.sx-lab-sheet`). The sheet rests at peek (the picture large), half (as the dialog opens: at least two whole
+  rows of the library's tiles under its search line, measured, the picture above) or full (the list, with the picture kept as
+  a strip on top: a style tapped there shows at once, and a tap on the strip is half). The title row (Close, Add) stays above
+  it at every size. It follows the finger and moves by the shared sheet rules (`LE.motion.grab` in le-motion.js): below
+  full a drag up on the pane, a tile too, raises the sheet before the pane scrolls; at full the list scrolls from anywhere and
+  the rows on top of the pane slide away on the way down (`is-top-away`). On top of a pane, a search followed by chips is
+  one line (a short field, the chips scrolling beside it). The footer is one row. The shape studio's own page uses the same
+  sheet (`LE.lab.sheet`). Proven by a finger in `tests/lab-sheet-full.test.js` (December 2026: at half the fixed rows had
+  left no room for one style picture, and full hid the picture). A font list opened in the pane takes the sheet to full
   and scrolls with the pane (its search and filters stay on top); picking a font brings the sheet back. `api.sheet.go(name)`
   moves it from code. A phone on its side (under 480 px tall) puts the stage on the left and the pane on the right, with
   nothing to drag. The wrapper only exists on a phone: wider screens keep the columns and their reading order.

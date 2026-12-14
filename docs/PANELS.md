@@ -161,6 +161,9 @@ Earlier fixes were proven by scripts that read the page's state. These rules are
   down drag on it scrolls (`touch-action: pan-y`; nothing is set until the finger has gone sideways or lifted, and a
   cancelled touch changes nothing). A mouse or a pen drags anywhere as before. The map and the words of Text behind
   subject are things one moves, so they keep the drag.
+- **A maker dialog's drawer shows what one picks from** (le-studio-lab.js, docs/STUDIO-LAB.md): at half two whole rows of
+  its library under one search line; at full the picture stays as a strip on top, so a style tapped shows at once; the footer
+  is one row. Proven by a finger for every maker in `tests/lab-sheet-full.test.js`.
 - **A field focused in the sheet lifts it to full**, above the keyboard. A box that is a sheet on a phone lets its card
   scroll: no height of its own on the body (the stock photo box left a dead strip under its list).
 - **No field under 16 px on a phone**: iOS zooms the page for those and leaves it zoomed (studio.css, the last block).

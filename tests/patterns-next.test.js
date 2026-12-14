@@ -573,7 +573,7 @@ cases['lab: change a setting, undo and redo it, reset it, use as background, the
     const sheet = await page.evaluate(() => {
       const c = document.querySelector('#sx-modal .sx-modal-card').getBoundingClientRect(), st = document.querySelector('#sx-modal .sx-lab-stage').getBoundingClientRect(), tabs = document.querySelector('#sx-modal .sx-lab-tabs').getBoundingClientRect();
       const on = (s) => { const a = document.querySelector('#sx-modal ' + s).getBoundingClientRect(); return a.right <= innerWidth + 1 && a.left >= -1 && a.bottom <= innerHeight + 1 && a.height >= 43.5; };
-      return { cb: c.bottom, ih: innerHeight, cw: c.width, iw: innerWidth, apply: on('.sxp-apply'), add: on('.sxpm-add'), dl: on('.sxpm-dl'), stage: st.height, stageTop: st.top, tabsBelow: tabs.top >= st.bottom - 1 };
+      return { cb: c.bottom, ih: innerHeight, cw: c.width, iw: innerWidth, apply: on('.sxp-apply'), add: on('.sxpm-add'), dl: on('.sxpm-dl'), stage: st.height, stageTop: st.top, tabsBelow: tabs.top >= st.bottom - 24 };   /* the stage runs 20 px under the drawer's round corners */
     });
     h.assert(sheet.cb >= sheet.ih - 1 && sheet.cw >= sheet.iw - 1, 'full screen: ' + JSON.stringify(sheet));
     h.assert(sheet.apply && sheet.add && sheet.dl, 'Download, Use as background and Add to design are on screen and 44px tall: ' + JSON.stringify(sheet));
