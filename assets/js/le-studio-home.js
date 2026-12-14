@@ -396,7 +396,7 @@
       items.forEach(function (it, i) {
         var g = it.all ? '' : it.type === 'size' && /^Create/.test(it.t) ? 'Create' : LABEL[it.type];
         if (g && g !== last) { html += '<li class="sh-group" role="presentation">' + esc(g) + '</li>'; last = g; }
-        var thumb = it.type === 'pin' ? '<span class="sh-r-ic sh-pin-art" aria-hidden="true"></span>' : it.tpl ? '<span class="sh-r-art"><img alt="" loading="lazy" src="' + root() + 'assets/data/templates/gallery/previews/' + esc(it.tpl.id) + '.webp' + (it.tpl.rev ? '?v=' + esc(it.tpl.rev) : '') + '"></span>'
+        var thumb = it.type === 'pin' ? '<span class="sh-r-ic sh-pin-art" aria-hidden="true"></span>' : it.tpl ? '<span class="sh-r-art"><img alt="" loading="lazy" src="' + root() + 'assets/data/templates/gallery/previews/s/' + esc(it.tpl.id) + '.webp' + (it.tpl.rev ? '?v=' + esc(it.tpl.rev) : '') + '"></span>'
           : it.card ? '<span class="sh-r-art">' + (it.card.thumb ? '<img alt="" decoding="async" src="' + thumbUrl(it.card) + '">' : ic('folder')) + '</span>'
           : it.more ? '<span class="sh-r-ic">' + ic('folder') + '</span>'
           : it.all ? '<span class="sh-r-ic">' + ic('search') + '</span>'
@@ -660,9 +660,16 @@
     list.push({ id: 'print', label: 'Print', f: function (t) { var s = ix.byId[t.size]; return !!s && s.group === 'Print'; } });
     return list;
   }
+  /* Template pictures: the small one (220 px) on ordinary screens, the 400 px one on sharp ones, over the template's
+     own two colours (scripts/template-thumbs.js). */
+  function tplSrc(t) {
+    var b = root() + 'assets/data/templates/gallery/previews/', v = t.rev ? '?v=' + esc(t.rev) : '';
+    return 'src="' + b + 's/' + esc(t.id) + '.webp' + v + '" srcset="' + b + 's/' + esc(t.id) + '.webp' + v + ' 1x, ' + b + esc(t.id) + '.webp' + v + ' 2x"';
+  }
+  function bgOf(t) { return /^[0-9a-f]{6}\.[0-9a-f]{6}$/.test(t.bg || '') ? ' style="background:linear-gradient(#' + t.bg.replace('.', ',#') + ')"' : ''; }
   function tplCard(c, t, ix) {
     var s = ix.byId[t.size];
-    var b = h('<button type="button" class="sh-card sh-tpl" data-tpl="' + esc(t.id) + '" aria-label="' + esc(t.name + ', ' + s.name + ' ' + t.w + ' by ' + t.h) + '"><span class="sh-card-art"><img alt="" loading="lazy" decoding="async" width="' + t.w + '" height="' + t.h + '" src="' + root() + 'assets/data/templates/gallery/previews/' + esc(t.id) + '.webp' + (t.rev ? '?v=' + esc(t.rev) : '') + '"></span><b>' + esc(t.name) + '</b></button>');
+    var b = h('<button type="button" class="sh-card sh-tpl" data-tpl="' + esc(t.id) + '" aria-label="' + esc(t.name + ', ' + s.name + ' ' + t.w + ' by ' + t.h) + '"><span class="sh-card-art"' + bgOf(t) + '><img alt="" loading="lazy" decoding="async" width="' + t.w + '" height="' + t.h + '" ' + tplSrc(t) + '></span><b>' + esc(t.name) + '</b></button>');
     b.onclick = function () { b.classList.add('is-busy'); remember({ cat: t.cats[0] || null, size: { w: t.w, h: t.h, name: s.name } }); LE.templates.apply(t.id).then(function () { b.classList.remove('is-busy'); }); };
     return b;
   }

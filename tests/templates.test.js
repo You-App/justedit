@@ -393,8 +393,9 @@ cases['panel: only the first batch on open, more as it scrolls; chips and search
   h.assert(previews.size <= n0, 'no more pictures than cards: ' + previews.size);
   h.assert(await page.locator('#sx-panel-body .tpg-more').count() === 1, 'a placeholder row marks the end');
   /* skeletons hold each picture's shape (aspect-ratio), and the picture loads lazily */
-  const art = await page.evaluate(() => { const c = document.querySelector('#sx-panel-body .tpg-card'), i = c.querySelector('img'); return { ar: getComputedStyle(c.querySelector('.tpg-art')).aspectRatio, lazy: i.loading, dec: i.decoding, label: c.getAttribute('aria-label') }; });
-  h.assert(art.ar && art.ar !== 'auto' && art.lazy === 'lazy' && art.dec === 'async' && /\d+ by \d+/.test(art.label), JSON.stringify(art));
+  /* The first cards load first (high priority); later ones lazily. */
+  const art = await page.evaluate(() => { const cs = document.querySelectorAll('#sx-panel-body .tpg-card'), c = cs[0], i = c.querySelector('img'), j = cs[cs.length - 1].querySelector('img'); return { ar: getComputedStyle(c.querySelector('.tpg-art')).aspectRatio, first: i.fetchPriority, lazy: j.loading, dec: i.decoding, label: c.getAttribute('aria-label') }; });
+  h.assert(art.ar && art.ar !== 'auto' && art.first === 'high' && art.lazy === 'lazy' && art.dec === 'async' && /\d+ by \d+/.test(art.label), JSON.stringify(art));
   await page.evaluate(() => { const b = document.getElementById('sx-panel-body'); b.scrollTop = b.scrollHeight; });
   await page.waitForFunction((n) => document.querySelectorAll('#sx-panel-body .tpg-card').length > n, n0, { timeout: 5000 });
   const all = await loadAll(page);
@@ -587,5 +588,51 @@ cases['low-memory devices: smaller batches, far-off pictures let go and come bac
     h.assert(bad.op === '0' && bad.icon, 'failed picture hidden behind a calm icon: ' + JSON.stringify(bad));
   };
 });
+
+/* Design previews (docs/LOADING.md "Design previews"): every template has its small 1x picture within budget and its two
+   placeholder colours, in index.json and the catalog (run node scripts/template-thumbs.js). */
+cases['previews: a small picture and colours for every template, within budget'] = async ({ h }) => {
+  const ix = JSON.parse(fs.readFileSync(path.join(GALLERY, 'index.json'), 'utf8'));
+  const meta = JSON.parse(fs.readFileSync(path.join(GALLERY, 'previews', 'meta.json'), 'utf8'));
+  const revs = JSON.parse(fs.readFileSync(path.join(GALLERY, 'previews', 'revs.json'), 'utf8'));
+  const bad = [];
+  let total = 0;
+  ix.templates.forEach((t) => {
+    const f = path.join(GALLERY, 'previews', 's', t.id + '.webp');
+    if (!fs.existsSync(f)) { bad.push(t.id + ': no small picture'); return; }
+    const n = fs.statSync(f).size; total += n;
+    if (n > 16 * 1024) bad.push(t.id + ': small picture ' + n + ' bytes (budget 16 KB)');
+    if (!/^[0-9a-f]{6}\.[0-9a-f]{6}$/.test(t.bg || '')) bad.push(t.id + ': no placeholder colours');
+    if (!meta[t.id] || meta[t.id][0] !== revs[t.id]) bad.push(t.id + ': small picture older than its preview');
+  });
+  h.assert(!bad.length, bad.slice(0, 10).join('; ') + ' (run node scripts/template-thumbs.js)');
+  h.assert(total < 4 * 1024 * 1024, 'all small pictures under 4 MB: ' + total);
+  const cat = require('../scripts/build-template-catalog.js');
+  const items = cat.shardsOf(ix).filter((x) => x.kind === 'items').reduce((a, x) => a.concat(JSON.parse(x.buf.toString('utf8')).items), []);
+  h.assert(items.every((t) => t.bg), 'the catalog carries the colours');
+};
+
+cases['previews: cards show a picture or their colours at first paint, small picture on 1x screens, no shift'] = async ({ browser, base, h }) => {
+  const page = await studio(browser, base, h);
+  await page.evaluate(() => { window.__cls = 0; new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (!e.hadRecentInput) window.__cls += e.value; })).observe({ type: 'layout-shift' }); });
+  /* Pictures held back: what shows before they arrive. */
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  await page.route(/templates\/gallery\/previews\/.*\.webp/, async (route) => { await gate; route.continue(); });
+  await page.evaluate(() => window.LEStudio.openPanel('design', { tab: 'gallery' }));
+  await page.waitForSelector('#sx-panel-body .tpg-card', { timeout: 20000 });
+  const first = await page.evaluate(() => [...document.querySelectorAll('#sx-panel-body .tpg-art')].slice(0, 8).map((a) => ({ bg: getComputedStyle(a).backgroundImage, w: a.getBoundingClientRect().width, hgt: a.getBoundingClientRect().height })));
+  h.assert(first.length >= 4 && first.every((x) => /gradient/.test(x.bg) && x.w > 40 && x.hgt > 40), 'cards painted in their colours, at their size: ' + JSON.stringify(first.slice(0, 2)));
+  await page.waitForTimeout(600);
+  await page.evaluate(() => { window.__cls = 0; });   /* the panel's own opening is not the pictures' doing */
+  const pri = await page.evaluate(() => [...document.querySelectorAll('#sx-panel-body .tpg-art img')].map((i) => i.fetchPriority + ':' + i.loading));
+  h.assert(/^high/.test(pri[0]) && pri.slice(8).every((x) => /lazy$/.test(x)), 'first cards first: ' + pri.slice(0, 10).join(' '));
+  release();
+  await page.waitForFunction(() => { const i = [...document.querySelectorAll('#sx-panel-body .tpg-art img')].slice(0, 4); return i.every((x) => x.complete && x.naturalWidth > 0); }, null, { timeout: 20000 });
+  const src = await page.evaluate(() => document.querySelectorAll('#sx-panel-body .tpg-art img')[7].currentSrc);
+  h.assert(/\/previews\/s\//.test(src), 'a 1x screen loads the small picture: ' + src);
+  const cls = await page.evaluate(() => window.__cls);
+  h.assert(cls < 0.01, 'no layout shift while pictures arrive: ' + cls);
+};
 
 module.exports = cases;

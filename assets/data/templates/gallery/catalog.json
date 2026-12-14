@@ -1,8 +1,8 @@
 {
  "kind": "localeditor-template-catalog",
  "schema": 1,
- "version": "32477ba834e3974e",
- "publishedAt": "2026-12-10T00:12:56.719Z",
+ "version": "60fb2060bd73b610",
+ "publishedAt": "2026-12-13T23:54:53.860Z",
  "count": 472,
  "shards": [
   {
@@ -29,58 +29,58 @@
   {
    "name": "items-business",
    "kind": "items",
-   "path": "catalog/items-business.c62cf77dd508.json",
-   "sha256": "c62cf77dd508b7e50b517c5f2b23ecf87b1fc5ab898040215f630bef305b9c95",
-   "bytes": 13773
+   "path": "catalog/items-business.d7406a505362.json",
+   "sha256": "d7406a5053625aa8fc31ee32f0bf18df6ac867c1b12ed9fbac642092c43d1c7f",
+   "bytes": 15054
   },
   {
    "name": "items-campaign",
    "kind": "items",
-   "path": "catalog/items-campaign.e93f30385ab2.json",
-   "sha256": "e93f30385ab2c7405ec0a19bc1abc67c6df7a14726896362a352b90f0d13265f",
-   "bytes": 39089
+   "path": "catalog/items-campaign.4834093a1890.json",
+   "sha256": "4834093a18904cabbd3b5546011cd1c63d6ffbbb39fc46d7c3cdbba526881e54",
+   "bytes": 41924
   },
   {
    "name": "items-celebrations",
    "kind": "items",
-   "path": "catalog/items-celebrations.544443f17ff5.json",
-   "sha256": "544443f17ff5a14d3be3d80b11ec86faae30eff24e29089dba0d40bc32009bff",
-   "bytes": 28690
+   "path": "catalog/items-celebrations.2049d2ecf894.json",
+   "sha256": "2049d2ecf894a067cb14bc5a4698d75e420233842cba19d116ea2575c5d0ee29",
+   "bytes": 30916
   },
   {
    "name": "items-food",
    "kind": "items",
-   "path": "catalog/items-food.08400835825a.json",
-   "sha256": "08400835825a3c1a09f7260d099bf7498de4329160d7c29f38ff101b9f787bba",
-   "bytes": 4820
+   "path": "catalog/items-food.a2bcd595a091.json",
+   "sha256": "a2bcd595a091d5709e0942e40856e527e61962cf82f7856b52c4121fbc0f8b1f",
+   "bytes": 5303
   },
   {
    "name": "items-lifestyle",
    "kind": "items",
-   "path": "catalog/items-lifestyle.47dec96f9e30.json",
-   "sha256": "47dec96f9e305430abf3b014345446fd4b8368b303cfba71e88e0d0f06515c6f",
-   "bytes": 11809
+   "path": "catalog/items-lifestyle.d0d2e112b083.json",
+   "sha256": "d0d2e112b083ffcb6d118d1f3028aa84c1ece067c644c3f584adde42723054d8",
+   "bytes": 12922
   },
   {
    "name": "items-more",
    "kind": "items",
-   "path": "catalog/items-more.470c8c4b3f9e.json",
-   "sha256": "470c8c4b3f9ed1b3e4cdec714cc11b376c65d5e3752b91bdc2fc7b3ffd4e1014",
-   "bytes": 3679
+   "path": "catalog/items-more.074f04cc6f43.json",
+   "sha256": "074f04cc6f43d749c0669bdf53512179a076e8cf29caa6c199a1249219cdc3bc",
+   "bytes": 3973
   },
   {
    "name": "items-seasonal",
    "kind": "items",
-   "path": "catalog/items-seasonal.ee998db15843.json",
-   "sha256": "ee998db15843e68ac9a00eb3521858d2ddea6308be812c386e0735f2f1ae0211",
-   "bytes": 5764
+   "path": "catalog/items-seasonal.4248a1c8b6cb.json",
+   "sha256": "4248a1c8b6cb42988b8252eb4dfbd300b63be74da2366e96d5c85478c8fc7d22",
+   "bytes": 6289
   },
   {
    "name": "items-wedding",
    "kind": "items",
-   "path": "catalog/items-wedding.953855c76758.json",
-   "sha256": "953855c76758b96655bd8205be80dc60811839065753df57351aaf9f7f37c9e4",
-   "bytes": 13059
+   "path": "catalog/items-wedding.1f68ea952325.json",
+   "sha256": "1f68ea95232542c2d305ad5e9523b7f0339af0f93537d6f23fc5a8cadb9cd6a2",
+   "bytes": 14214
   }
  ],
  "news": {
@@ -102,13 +102,13 @@
   ]
  },
  "previous": {
-  "version": "4d5d6aa48bc2cc9d",
+  "version": "32477ba834e3974e",
   "paths": [
    "catalog/taxonomy.316f8a0d3410.json",
    "catalog/order.852d277f0cdb.json",
    "catalog/search.e0a627f175ee.json",
-   "catalog/items-business.ceaec51bfa23.json",
-   "catalog/items-campaign.6bbb9b67ca6e.json",
+   "catalog/items-business.c62cf77dd508.json",
+   "catalog/items-campaign.e93f30385ab2.json",
    "catalog/items-celebrations.544443f17ff5.json",
    "catalog/items-food.08400835825a.json",
    "catalog/items-lifestyle.47dec96f9e30.json",

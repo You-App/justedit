@@ -318,7 +318,7 @@
       if (!picks.length) { row.closest('.ls-tpl').hidden = true; return; }
       row.innerHTML = picks.map(function (t) {
         return '<button type="button" class="ls-tpl-card" data-tpl="' + esc(t.id) + '" style="--ar:' + (t.w / t.h).toFixed(3) + '" aria-label="Open the ' + esc(t.name) + ' template">' +
-          '<img src="' + root() + 'assets/data/templates/gallery/previews/' + esc(t.id) + '.webp' + (t.rev ? '?v=' + esc(t.rev) : '') + '" alt="" loading="lazy" decoding="async"><span>' + esc(t.name) + '</span></button>';
+          '<img src="' + root() + 'assets/data/templates/gallery/previews/s/' + esc(t.id) + '.webp' + (t.rev ? '?v=' + esc(t.rev) : '') + '" srcset="' + root() + 'assets/data/templates/gallery/previews/s/' + esc(t.id) + '.webp' + (t.rev ? '?v=' + esc(t.rev) : '') + ' 1x, ' + root() + 'assets/data/templates/gallery/previews/' + esc(t.id) + '.webp' + (t.rev ? '?v=' + esc(t.rev) : '') + ' 2x" alt="" loading="lazy" decoding="async"><span>' + esc(t.name) + '</span></button>';
       }).join('');
       [].forEach.call(row.querySelectorAll('[data-tpl]'), function (b) {
         b.onclick = function () { closeAll(); LE.templates.apply(b.getAttribute('data-tpl')); };

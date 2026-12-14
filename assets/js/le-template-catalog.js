@@ -14,7 +14,7 @@
   var LIMIT = { pointer: 64 * 1024, shard: 2 * 1024 * 1024, total: 8 * 1024 * 1024, shards: 64, items: 5000, news: 200 };
   var KINDS = { taxonomy: 1, order: 1, search: 1, items: 1 };
   var ID = /^[a-z0-9][a-z0-9-]{1,63}$/, NAME = /^[a-z0-9-]{1,40}$/, HEX64 = /^[a-f0-9]{64}$/, VER = /^[a-f0-9]{16}$/;
-  var FIELDS = ['id', 'name', 'size', 'style', 'cats', 'tags', 'ultra', 'brand', 'rev', 'trad'];
+  var FIELDS = ['id', 'name', 'size', 'style', 'cats', 'tags', 'ultra', 'brand', 'rev', 'trad', 'bg'];
   var EVERY = { panel: 5 * 60000, auto: 30 * 60000 };
   var LS = 'le-tplcat-checked';
   var ST = { cur: null, stored: null, first: null, job: null, subs: [], checked: 0 };

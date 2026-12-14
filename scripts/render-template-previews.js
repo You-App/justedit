@@ -1,5 +1,6 @@
 /* Draws the template gallery previews with the real engine (the studio's LE.Scene in headless Chromium):
-   assets/data/templates/gallery/previews/<id>.webp, about 400 px on the long edge.
+   assets/data/templates/gallery/previews/<id>.webp, about 400 px on the long edge (then scripts/template-thumbs.js: the 220 px
+   previews/s/<id>.webp and the placeholder colours).
    Idempotent: a preview is drawn again only when its template changed (previews/revs.json) or with --force
    (after the photo library changes, for example).
 
@@ -68,4 +69,6 @@ const REVS = path.join(DEST, 'revs.json');
   }
   console.log('Drew ' + done + ' preview' + (done === 1 ? '' : 's') + ' (' + Math.round(bytes / 1024) + ' KB)' + (failed ? ', ' + failed + ' failed' : '') + ' → ' + path.relative(ROOT, DEST));
   if (failed) process.exitCode = 1;
+  /* The small 1x pictures and placeholder colours follow the previews (scripts/template-thumbs.js). */
+  if (!OUTDIR && done) await require('./template-thumbs.js').run();
 })();

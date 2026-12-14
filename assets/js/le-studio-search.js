@@ -407,7 +407,7 @@
       SRC.templates = (ix && ix.templates || []).map(function (t) {
         var s = ix.byId && ix.byId[t.size];
         return prep({ key: 'tp:' + t.id, kind: 'template', name: t.name, desc: s ? s.name : '', words: [t.style, t.brand, (t.cats || []).join(' '), (t.tags || []).join(' '), s ? s.name + ' ' + s.group : ''].join(' '),
-          thumb: ROOT + 'assets/data/templates/gallery/previews/' + t.id + '.webp' + (t.rev ? '?v=' + t.rev : ''), ar: t.w && t.h ? t.w / t.h : 1,
+          thumb: ROOT + 'assets/data/templates/gallery/previews/s/' + t.id + '.webp' + (t.rev ? '?v=' + t.rev : ''), ar: t.w && t.h ? t.w / t.h : 1,
           run: function () { LE.templates.apply(t.id); } });
       });
       return SRC.templates;

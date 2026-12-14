@@ -17,6 +17,7 @@ const LAYER_ORDER = require('./template-layer-order');
 
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'assets/data/templates/gallery');
+const META = (() => { try { return JSON.parse(fs.readFileSync(path.join(OUT, 'previews/meta.json'), 'utf8')); } catch (e) { return {}; } })();
 const STOCK_CATS = ['portrait-business', 'portrait-lifestyle', 'product-beauty', 'product-tech', 'product-luxury', 'fashion', 'food', 'drinks-coffee', 'interiors',
   'architecture', 'real-estate', 'travel-landscape', 'nature-botanical', 'wellness-fitness', 'events-celebration', 'wedding', 'kids-family', 'education',
   'business-office', 'abstract-gradient', 'texture-paper-marble', 'luxury-backdrop', 'seasonal-holiday', 'automotive', 'pets',
@@ -80,7 +81,9 @@ L.LIST.forEach((t) => {
   const text = JSON.stringify(design);
   const rev = crypto.createHash('sha1').update(text).digest('hex').slice(0, 10);
   fs.writeFileSync(path.join(OUT, 't', t.id + '.json'), text + '\n');
-  rows.push({ id: t.id, name: t.name, size: t.size, style: t.style, cats: t.cats || [], tags: t.tags || [], ultra: !!t.ultra, brand: t.brand || '', rev, ...(t.trad ? { trad: t.trad } : {}), ...(t.feat ? { feat: t.feat } : {}) });
+  /* The card's placeholder colours (scripts/template-thumbs.js), kept while the design is the one they were taken from. */
+  const bg = META[t.id] && META[t.id][0] === rev ? META[t.id][1] : '';
+  rows.push({ id: t.id, name: t.name, size: t.size, style: t.style, cats: t.cats || [], tags: t.tags || [], ultra: !!t.ultra, brand: t.brand || '', rev, ...(t.trad ? { trad: t.trad } : {}), ...(t.feat ? { feat: t.feat } : {}), ...(bg ? { bg } : {}) });
 });
 
 /* Drop designs that are no longer in the list. */
