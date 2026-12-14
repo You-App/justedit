@@ -297,3 +297,17 @@ An entry with `"page"` is laid out by its own module from the shared parts: `"pa
 - **Motion:** transform, opacity and clip-path only; loops pause off screen and in a hidden tab (`.is-off`). Every static rule is the finished state, which is what reduced motion shows; no clip loads then and the cat does not move. Jobs light up once when a file arrives; buttons and cards press to 0.97.
 - **Contrast:** measured on the rendered colours (canvas-resolved, translucent layers composited) for every text in the tops, in all eight skins, light and dark (`tests/hub-heroes.test.js`).
 - `le-fullhero--fan` (le-page-nav.css) and `scripts/gen-media/hub-hero-bg.js` are no longer used by these pages.
+
+## The command line page
+
+`/agent-cli/` (`"page": "agent-cli"` in `site.json`) is written by `scripts/build-agent-cli-page.js`, called from `scripts/build-pages.js` like the resume page. It wears the home page's look (`home.css` on `body.lh-home`, as `/ai-agents/` does) with its own pieces in `assets/css/agent-cli-page.css` (prefix `ac-`) and `assets/js/le-agent-cli.js`.
+
+Every terminal session, file and picture on it comes from `assets/photos/pages/agent-cli/media.json`, which `scripts/gen-media/agent-cli-media.js` writes by running the real command. Nothing about the command is typed by hand, so a command, its answer and its picture cannot drift apart. After the command changes:
+
+```bash
+npm install @withevergrow/justedit        # somewhere outside the repo
+JE_BIN=<that folder>/node_modules/@withevergrow/justedit/bin/justedit.js node scripts/gen-media/agent-cli-media.js
+node scripts/build-pages.js
+```
+
+Without `JE_BIN` it runs the command from this checkout. `media.json` records which one made it (`source`) and whether the npm package could remove a background (`cutout.npm`); while that is `false` the page says the cut-out needs a checkout. `OG_ONLY=1` redraws only the social card. The agent cards are the home page's (`assets/data/agent-quickstart.json`); the step-by-step setup is `assets/js/le-agent-setup.js`. Tests: `tests/agent-cli-page.test.js`.
