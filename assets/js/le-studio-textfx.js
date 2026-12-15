@@ -851,7 +851,7 @@
       var p;
       try {
         var s = miniScene();
-        s.load({ width: photo.w, height: photo.h, background: { type: 'color', color: '#ffffff' }, layers: miniLayers() });
+        s.load({ width: photo.w, height: photo.h, background: { type: 'color', color: '#ffffff' }, layers: miniLayers(), values: clone(c.scene._doc && c.scene._doc.values) || undefined });   /* the page's filled-in {{fields}}: the preview draws what the page draws */
         p = s.render(k, { includeBackground: false });
       } catch (e) { p = Promise.reject(e); }
       p.then(function (cv) {
