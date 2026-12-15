@@ -75,15 +75,19 @@
   background-image: linear-gradient(45deg, rgba(0,0,0,.05) 25%, transparent 25%, transparent 75%, rgba(0,0,0,.05) 75%), linear-gradient(45deg, rgba(0,0,0,.05) 25%, transparent 25%, transparent 75%, rgba(0,0,0,.05) 75%);
   background-size: 16px 16px; background-position: 0 0, 8px 8px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .sxtb-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* The object (words, word art, a text layout) is drawn by the page's own painter on .sxtb-item, between the photo and the
+   subject. .sxtb-text is the clear grab box over it: it takes the drag, and the drawn sheet slides with it by transform. */
+.sxtb-item { pointer-events: none; z-index: 1; will-change: transform; }
 .sxtb-subject { pointer-events: none; z-index: 2; }
-.sxtb-text { position: absolute; z-index: 1; transform: translate(-50%, -50%); line-height: 1.05; text-align: center; white-space: pre-wrap; overflow-wrap: anywhere;
-  cursor: grab; touch-action: none; /* only the words take the drag; the picture around them scrolls the box */ outline: 1px dashed transparent; outline-offset: 4px; border-radius: 4px; }
-.sxtb-text:hover, .sxtb-text.is-drag { outline-color: rgba(255,255,255,.85); }
+.sxtb-text { position: absolute; z-index: 3; min-width: 44px; min-height: 44px; box-sizing: border-box;
+  cursor: grab; touch-action: none; /* only the words take the drag; the picture around them scrolls the box */ outline: 1px dashed transparent; outline-offset: 2px; border-radius: 4px; }
+.sxtb-text:hover, .sxtb-text.is-drag { outline-color: rgba(255,255,255,.9); box-shadow: 0 0 0 1px rgba(23,19,31,.35); }
+@media (pointer: coarse) { .sxtb-text { outline-color: rgba(255,255,255,.55); } }
 .sxtb-text.is-drag { cursor: grabbing; }
 .sxtb-text:focus-visible { outline: 2px solid var(--amethyst, #6E56CF); }
-.sxtb-guide { position: absolute; z-index: 3; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--amethyst, #6E56CF); opacity: 0; pointer-events: none; }
+.sxtb-guide { position: absolute; z-index: 4; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--amethyst, #6E56CF); opacity: 0; pointer-events: none; }
 .sxtb-guide.is-on { opacity: .9; }
-.sxtb-busy { position: absolute; z-index: 4; left: 12px; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px 14px;
+.sxtb-busy { position: absolute; z-index: 5; left: 12px; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px 14px;
   border-radius: 12px; background: rgba(23,19,31,.82); color: #fff; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .sxtb-busy[hidden] { display: none; }
 .sxtb-busy .sxtb-msg { flex: 1 1 200px; margin: 0; color: #fff; font-size: var(--fs-13, 13px); line-height: 1.4; }
@@ -120,6 +124,21 @@
 .sxtb-font.is-more svg { width: 16px; height: 16px; flex: none; }
 .sxtb-font:focus-visible, .sxtb-color:focus-visible, .sxtb-posbtn:focus-visible, .sxtb-pick-item:focus-visible { outline: none; box-shadow: var(--focus-ring, 0 0 0 3px rgba(31,111,235,.35)); }
 .sxtb-morefonts { margin-top: 4px; }
+/* Style: looks that switch on and off. A sample over a name, 44 px and up. */
+.sxtb-looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.sxtb-look { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-height: 44px; padding: 4px 4px 6px; border: 1px solid var(--line, rgba(23,19,31,.14)); border-radius: 10px;
+  background: var(--surface, #fff); color: inherit; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.sxtb-look-art { display: flex; align-items: center; justify-content: center; height: 40px; border-radius: 6px; overflow: hidden; background: var(--surface-2, #F5F4F8); color: var(--ink, #17131F); font-size: 20px; line-height: 1; }
+.sxtb-look.is-dark .sxtb-look-art { background: #17131F; }
+.sxtb-look-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sxtb-look-art b { font-weight: 800; }
+.sxtb-look-n { font-size: var(--fs-12, 12px); font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sxtb-look[aria-pressed="true"] { border-color: var(--amethyst, #6E56CF); box-shadow: inset 0 0 0 1px var(--amethyst, #6E56CF); }
+.sxtb-look:focus-visible { outline: none; box-shadow: var(--focus-ring, 0 0 0 3px rgba(31,111,235,.35)); }
+.sxtb-wa, .sxtb-artedit { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+.sxtb-wa svg, .sxtb-artedit svg { width: 16px; height: 16px; }
+.sxtb-about { display: flex; flex-direction: column; gap: 8px; }
+.sxtb-about p { margin: 0; font-size: var(--fs-13, 13px); color: var(--muted, #6B6577); }
 .sxtb-fit { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
 .sxtb-fit svg { width: 16px; height: 16px; }
 .sxtb-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -147,15 +166,28 @@
 .sxtb-pick-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sxtb-pick-none { margin: 0; color: var(--muted, #6B6577); }
 @media (max-width: 700px) {
-  .sxtb { grid-template-columns: 1fr; gap: 16px; }
-  .sxtb-view { position: relative; }
-  .sxtb { --sxtb-h: 46dvh; }
+  .sxtb { grid-template-columns: 1fr; gap: 12px; }
+  /* A phone: the preview stays at the top of the box while the options scroll under it, so every change is seen. */
+  .sxtb-view { position: sticky; top: -12px; z-index: 6; margin: -12px -16px 0; padding: 12px 16px 8px; background: var(--surface, #fff); box-shadow: 0 1px 0 var(--line, rgba(23,19,31,.1)); }
+  .sxtb { --sxtb-h: 34dvh; }
+  .sxtb-hint { font-size: var(--fs-11, 11px); }
+  .sxtb-looks { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sxtb-wa, .sxtb-artedit, .sxtb-fit { min-height: 44px; }
   .sxtb-busy { left: 8px; right: 8px; bottom: 8px; padding: 10px 12px; }
   .sxtb-pos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sxtb-posbtn { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 8px 12px; text-align: left; }
   .sx-modal-foot .sxtb-note { flex: 1 0 100%; text-align: center; }
   .sx-modal-foot .sxtb-note:empty { display: none; }
 }
-@media (pointer: coarse) { .sxtb-color { width: 44px; height: 44px; } }
+@media (pointer: coarse) { .sxtb-color { width: 44px; height: 44px; } .sxtb-acts .btn, .sxtb-wa, .sxtb-artedit, .sxtb-fit, .sxtb .sx-seg button, .sxtb .sx-swatch-btn { min-height: 44px; } }
+/* The keyboard is up (html.sx-kb, le-studio.js: the dialog ends where the keyboard starts): the preview takes what is
+   left above the words box, and the lines that only explain step aside, so the words are seen while they are typed. */
+html.sx-kb .sxtb { --sxtb-h: clamp(96px, calc(var(--vv-h, 100dvh) - var(--sxtb-kb, 262px)), 34dvh); }
+/* a short phone: Cancel and Insert wait under the keyboard too, so the preview keeps a useful size */
+@media (max-height: 740px) { html.sx-kb .sxtb { --sxtb-kb: 184px; } html.sx-kb .sx-modal-foot.sxtb-foot { display: none; } }
+html.sx-kb .sxtb-hint, html.sx-kb .sxtb-tip, html.sx-kb .sx-modal-foot.sxtb-foot .sxtb-note { display: none; }
+html.sx-kb .sx-modal-foot.sxtb-foot { padding-top: 6px; padding-bottom: 6px; }
+html.sx-kb .sxtb-view { padding-bottom: 6px; }
 @media (prefers-reduced-motion: reduce) {
   .sxtb-spin, .sxtb-stage.is-busy::after, .sxtb-stage.has-subject .sxtb-subject { animation: none; }
   .sxtb-bar.is-busy i { animation: none; width: 100%; opacity: .45; }

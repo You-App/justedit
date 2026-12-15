@@ -22,7 +22,7 @@ Ten word art styles in one studio: type words, pick a style, change its settings
 | `assets/js/le-wordart.js` | `LE.wordart`: the catalogue, the registry, shared helpers, `render`. Loads a style file on first use. |
 | `assets/js/wordart/<id>.js` | One style each. Calls `LE.wordart.define({...})`. |
 | `assets/js/le-wordart-studio.js`, `assets/css/wordart-studio.css` | The Word art studio, built on the shared studio dialog (`LE.lab`, docs/STUDIO-LAB.md): Library (the ten styles, then the chosen style's looks), the stage (Shuffle the look, Undo, Redo, light or dark page, zoom), Settings (Your words, Font, Colours, the style's own sections, More settings), drawn from each style's `controls`. The stylesheet keeps only what is Word art's own. |
-| `assets/js/le-studio-wordartlab.js` | The studio inside the photo editor: `cmd wordArt`, Elements, "Edit word art". |
+| `assets/js/le-studio-wordartlab.js` | The studio inside the photo editor: `cmd wordArt`, Elements, "Edit word art". `open(c, { words, after })` lets another tool start it from its words and take the new layer id (Text behind subject: "Use word art" puts the picture behind the subject, `le-studio-textfx.js`). |
 | `scripts/wordart-preview.js`, `scripts/wordart/preview.html` | Development tool: renders a style to PNG sheets and runs the contract checks. |
 | `tests/wordart.test.js` | The contract checks for all ten styles and the studio wiring. |
 
