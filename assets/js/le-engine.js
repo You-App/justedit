@@ -377,30 +377,72 @@
       t = clamp(t, 0, 1);
       return Math.pow(t, 1 / (gamma || 1)) * 255;
     }
-    for (var y = 0; y < h; y++) {
+    /* The steps run in a fixed order (st: 1 levels ... 15 grain). The leading steps that read one channel alone (levels,
+       exposure, brightness, contrast, then warmth, tint, red/green/blue, curves and fade while no step that mixes the
+       channels or reads the position comes first) are worked out once for the 256 values of each channel; each pixel then
+       looks them up. Same numbers in the same order, so the picture is the same to the last bit; a slider that moves only
+       Contrast costs three lookups a pixel instead of the whole chain (the recipe studio and the Design Studio's Adjust). */
+    var hs = !!(highlights || shadows), satv = !!(saturation || vibrance), rgbOff = !!(rOff || gOff || bOff), curve = !!(points && points.length > 1);
+    var st = 0;
+    if (LE._adjustLut !== false) {
+      st = 4;
+      if (!hs) { st = 7; if (!hue && !satv) { st = 11; if (!split) { st = 13; if (!vignette && !grain) st = 15; } } }
+    }
+    function head(v, c) {
+      if (doLevels) v = level(v);
+      if (exposure) v *= Math.pow(2, exposure);
+      if (brightness) v += brightness * 2.55;
+      if (contrast) v = (v - 128) * (1 + contrast / 100) + 128;
+      if (st < 7) return v;
+      if (temperature) { if (c === 0) v += temperature * 1.15; else if (c === 2) v -= temperature * 1.15; }
+      if (tint && c === 1) v += tint;
+      if (st < 11) return v;
+      if (rgbOff) v += c === 0 ? rOff : c === 1 ? gOff : bOff;
+      if (curve) v = curveMap(v, points);
+      if (st < 13) return v;
+      if (fade) v = fadeLo + v * fadeK;
+      return v;
+    }
+    var LR = null, LG = null, LB = null, n0;
+    if (st) {
+      var T = st === 15 ? Uint8Array : Float64Array;
+      LR = new T(256); LG = new T(256); LB = new T(256);
+      for (n0 = 0; n0 < 256; n0++) {
+        if (st === 15) { LR[n0] = clamp8(head(n0, 0)); LG[n0] = clamp8(head(n0, 1)); LB[n0] = clamp8(head(n0, 2)); }
+        else { LR[n0] = head(n0, 0); LG[n0] = head(n0, 1); LB[n0] = head(n0, 2); }
+      }
+    }
+    if (st === 15) {
+      for (n0 = 0; n0 < d.length; n0 += 4) { d[n0] = LR[d[n0]]; d[n0 + 1] = LG[d[n0 + 1]]; d[n0 + 2] = LB[d[n0 + 2]]; }
+    } else for (var y = 0; y < h; y++) {
       for (var x = 0; x < w; x++) {
         var i = (y * w + x) * 4;
-        var r = d[i], g = d[i + 1], b = d[i + 2];
-        if (doLevels) { r = level(r); g = level(g); b = level(b); }
-        if (exposure) { var ev = Math.pow(2, exposure); r *= ev; g *= ev; b *= ev; }
-        if (brightness) { var br = brightness * 2.55; r += br; g += br; b += br; }
-        if (contrast) {
-          var ct = 1 + contrast / 100;
-          r = (r - 128) * ct + 128; g = (g - 128) * ct + 128; b = (b - 128) * ct + 128;
+        var r, g, b;
+        if (st) { r = LR[d[i]]; g = LG[d[i + 1]]; b = LB[d[i + 2]]; } else { r = d[i]; g = d[i + 1]; b = d[i + 2]; }
+        if (st < 4) {
+          if (doLevels) { r = level(r); g = level(g); b = level(b); }
+          if (exposure) { var ev = Math.pow(2, exposure); r *= ev; g *= ev; b *= ev; }
+          if (brightness) { var br = brightness * 2.55; r += br; g += br; b += br; }
+          if (contrast) {
+            var ct = 1 + contrast / 100;
+            r = (r - 128) * ct + 128; g = (g - 128) * ct + 128; b = (b - 128) * ct + 128;
+          }
         }
-        if (highlights || shadows) {
+        if (hs) {
           var l = clamp((r + g + b) / 3 / 255, 0, 1);
           var lift = (shadows / 100) * (1 - l) * 180 - (highlights / 100) * l * 180;
           r += lift; g += lift; b += lift;
         }
-        if (temperature) { r += temperature * 1.15; b -= temperature * 1.15; }
-        if (tint) g += tint;
+        if (st < 7) {
+          if (temperature) { r += temperature * 1.15; b -= temperature * 1.15; }
+          if (tint) g += tint;
+        }
         if (hue) {
           var hsl = rgbToHsl(clamp8(r), clamp8(g), clamp8(b));
           var rgb = hslToRgb((hsl[0] + hue / 360 + 1) % 1, hsl[1], hsl[2]);
           r = rgb[0]; g = rgb[1]; b = rgb[2];
         }
-        if (saturation || vibrance) {
+        if (satv) {
           var avg = (r + g + b) / 3;
           var sat = saturation / 100;
           if (vibrance) {
@@ -412,8 +454,10 @@
           g = avg + (g - avg) * (1 + sat);
           b = avg + (b - avg) * (1 + sat);
         }
-        if (rOff || gOff || bOff) { r += rOff; g += gOff; b += bOff; }
-        if (points && points.length > 1) { r = curveMap(r, points); g = curveMap(g, points); b = curveMap(b, points); }
+        if (st < 11) {
+          if (rgbOff) { r += rOff; g += gOff; b += bOff; }
+          if (curve) { r = curveMap(r, points); g = curveMap(g, points); b = curveMap(b, points); }
+        }
         if (split) {
           var sl = clamp((0.299 * r + 0.587 * g + 0.114 * b) / 255, 0, 1);
           var ws = (1 - sl) * (1 - sl) * Math.min(1, sl * 4 + 0.1) * split.ws, wh = sl * sl * Math.min(1, (1 - sl) * 4 + 0.1) * split.wh;
@@ -421,7 +465,7 @@
           g += split.s[1] * ws + split.h[1] * wh;
           b += split.s[2] * ws + split.h[2] * wh;
         }
-        if (fade) { r = fadeLo + r * fadeK; g = fadeLo + g * fadeK; b = fadeLo + b * fadeK; }
+        if (st < 13 && fade) { r = fadeLo + r * fadeK; g = fadeLo + g * fadeK; b = fadeLo + b * fadeK; }
         if (vignette) {
           var dx = x - cx, dy = y - cy;
           var f = 1 - vignette * Math.pow(Math.sqrt(dx * dx + dy * dy) / maxd, 1.6);
