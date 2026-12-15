@@ -291,7 +291,7 @@
   function coloursKey() { return st.spec.colors.join() + '|' + (st.spec.stops || []).join(); }
   function drawLib() {
     var list = libItems();
-    q.placeholder = libTab === 'shapes' ? 'Search shapes' : libTab === 'saved' ? 'Search saved' : 'Search gradients';
+    q.placeholder = global.matchMedia && matchMedia('(max-width: 760px)').matches ? 'Search' : libTab === 'shapes' ? 'Search shapes' : libTab === 'saved' ? 'Search saved' : 'Search gradients';  /* a phone shares the line with the chips */
     segBtns[2].querySelector('small').textContent = favs.length ? String(favs.length) : '';
     [].forEach.call(lib.querySelectorAll('.gst-pick'), function (b) { if (tileIO) tileIO.unobserve(b); if (b._url) URL.revokeObjectURL(b._url); });
     lib.innerHTML = '';
