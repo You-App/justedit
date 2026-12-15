@@ -10,6 +10,8 @@
 .qr-prev canvas { display: block; width: 100%; max-width: 340px; height: auto; max-height: 56vh; object-fit: contain; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .10)); transition: opacity var(--dur-1, .15s) var(--ease, ease); }
 .qr-app[data-shape="wide"] .qr-prev canvas { max-width: 440px; }
 .qr-app[data-error] .qr-prev canvas { opacity: .22; filter: grayscale(1); }
+/* the tool page before anything is typed: the sample in the first look, faded (it cannot be downloaded yet) */
+.qr-app[data-error][data-sample] .qr-prev canvas { opacity: .5; filter: none; }
 .qr-app[data-shape="tall"] .qr-prev canvas { max-width: 290px; }
 
 /* The scan badge: one look tells whether the code will work. */

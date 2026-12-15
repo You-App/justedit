@@ -17,6 +17,8 @@
    Nothing leaves the device. localStorage: "le-shape-studio" (last state), "le-shape-favs" (saved, up to 200).
    Deep links: ?preset=<id> or ?mix=<id> (the landing page uses them).
 
+   Opens on the Sunflower preset (FIRST_PRESET) unless one of those, an opened shape or the last state says otherwise.
+
    window.LEShapeLab = { get(), set(specOrMix), svg(), png(px), copy(), toStudio(), favs(), state(), undo(), redo(), randomise() }
    (page only, for tests); mount() returns the same object plus add() and destroy(). */
 (function (global) {
@@ -64,6 +66,53 @@
     return b;
   }
   function setLabel(b, t) { var s = b.querySelector('.ss-bl'); if (s) s.textContent = t; }
+
+  /* ---------- Ready-made pictures of the presets and style mixes ----------
+     assets/img/previews/shapes/<id>.webp (240 px on the long edge, transparent), made by scripts/preview-pics.js shapes
+     (docs/LOADING.md "Tool previews"). The style mixes here and every tile of Elements > Shapes > Shapes from maths
+     (le-studio-shapelab.js) show them instead of drawing; presets here (one cheap SVG each), saved shapes, the family
+     pictures (in your colours) and a picture that cannot load are drawn as before. */
+  /* previewpics:start */
+  var PREVIEW_PICS = {"s":"312ba353","p":{"tiles-cobalt":["ccd15f3c","",240,179],"tiles-clay":["2bf1a1e6","",240,144],"tiles-mint":["5e654a25","",240,240],"tiles-night":["582f62ad","",240,160],"tiles-sorbet":["5307216f","",240,159],"pieces-set":["54940f54","",240,187],"pieces-quarter":["a5a3c51c","#F4EADB",240,240],"pieces-arch":["04fdc811","#F6F1E7",240,240],"pieces-leaves":["af45662f","",240,240],"pieces-quarters":["d0238315","",240,240],"pieces-pills":["9c844f5b","#FFF3EE",240,200],"cool-moon":["dd1f429c","#170F2B",240,240],"cool-flower":["1f75bdde","#FFF3EE",240,240],"cool-wheel":["71df749d","#F4EADB",240,240],"cool-pattern":["41f6afdc","",240,240],"cool-polygons":["ac7093a5","",240,240],"squircle":["4957980d","#FFF3EE",240,240],"astroid":["0b7531a9","",240,240],"sf-starfish":["a1b94532","#F4EADB",229,240],"sf-cloud":["ddf04b4f","#F6F1E7",240,240],"sf-shell":["59ef4f74","#E6F2EC",209,240],"star-5":["1f8dc1ca","#FFF3EE",240,229],"star-burst":["e6c65cab","#1A3DB8",240,240],"star-spin":["9ede8a40","#0F1024",240,240],"star-hex":["65de503e","#EFEBE0",219,240],"gear":["0740a4e4","#FFFFFF",237,240],"gear-fine":["e3e8b076","#F6F1E7",240,240],"flower-daisy":["31890db8","#FFF3EE",240,240],"flower-scallop":["5d6d0532","#F4EADB",240,240],"flower-clover":["13de3e27","#E6F2EC",240,240],"rose-5":["feec3d72","#FFF3EE",229,240],"rose-lace":["90205f0b","",233,240],"rose-8":["c5dbe3ca","#EFEBE0",240,240],"liss-knot":["07256db0","",240,240],"liss-weave":["f2af3425","#FFFFFF",240,240],"harmono":["b8a1200f","#FFFFFF",240,235],"harmono-night":["f962ba2c","",240,209],"spiro-classic":["fe612cdc","#F6F1E7",240,240],"spiro-epi":["f1f17228","",237,240],"spiral-golden":["50ac94de","#F4EADB",240,155],"spiral-arch":["0e9d4078","#FFFFFF",240,232],"spiral-fermat":["cec48c45","#E6F2EC",240,237],"phyllo":["3226c352","#F4EADB",240,239],"phyllo-rings":["a5df5a62","",240,239],"phyllo-spokes":["7d36c8cc","",240,240],"voronoi":["c70b925c","#EFEBE0",240,240],"voronoi-sq":["e482d3f0","#F6F1E7",240,240],"rd-coral":["10a8975c","#FFF3EE",240,240],"rd-maze":["2043b800","#FFFFFF",240,233],"rd-spots":["fa639c4c","#F4EADB",230,240],"metaballs":["635f37e5","#1A3DB8",240,196],"metaballs-big":["1e9e93e4","#FFF3EE",240,206],"blob":["e361b68b","#E6F2EC",237,240],"blob-layers":["8fa25b1a","#FFF3EE",240,230],"topo":["18d4e9ec","#FFFFFF",240,240],"topo-sq":["dc0274fd","",240,240],"interference":["d431aac2","",240,240],"interference-3":["e1bc344d","",240,240],"chladni":["488f85e1","#FFFFFF",240,240],"chladni-round":["f4b3524a","#F4EADB",240,240],"standing":["048a9e4d","#F6F1E7",240,85],"standing-stack":["73e516a4","",240,229],"moire":["79602ced","#FFFFFF",240,226],"moire-lines":["1d4fbe4a","",240,237],"koch":["d167d073","#F6F1E7",208,240],"hilbert":["4d6d9e3c","#FFFFFF",240,240],"dragon":["f2f67ad1","#F4EADB",240,157],"fern":["3c207a2b","#EFEBE0",178,240],"mix-bauhaus-burst":["64e5a95b","",192,240],"mix-topo-bloom":["bafc2875","",240,240],"mix-seed-squircle":["81436323","",240,240],"mix-rose-moire":["a46bbfea","",240,240],"mix-pebbles-goo":["47e556d3","",240,240],"mix-arches-spiral":["6d992f93","",192,240],"mix-flower-field":["09e1cdbc","",240,240],"mix-chladni-sun":["c5544e6f","",240,240],"mix-pendulum-stars":["ccf2b34e","",192,240],"mix-ripple-moon":["fc6b9ac7","",240,240],"mix-fern-arch":["6df4661b","",192,240],"mix-wave-dome":["c0625e38","",192,240]}};
+  /* previewpics:end */
+  var PIC_ROOT = (function () {
+    var s = doc.currentScript && doc.currentScript.src;
+    if (!s) { var all = doc.querySelectorAll('script[src*="le-shape-studio.js"]'); s = all.length ? all[all.length - 1].src : ''; }
+    return s ? s.replace(/assets\/js\/le-shape-studio\.js.*$/, '') : '';
+  })();
+  function shapePic(id) {
+    var p = PREVIEW_PICS && id && PREVIEW_PICS.p[id];
+    return p && PIC_ROOT ? { src: PIC_ROOT + 'assets/img/previews/shapes/' + id + '.webp?v=' + p[0], bg: p[1], w: p[2], h: p[3] } : null;
+  }
+  /* readyPic(img, id, eager, live): the ready-made picture on img (true), or false when there is none; live() draws it when the
+     picture cannot load */
+  function readyPic(img, id, eager, live) {
+    var p = shapePic(id);
+    if (!p) return false;
+    img.width = p.w; img.height = p.h; img.decoding = 'async';
+    img.loading = eager ? 'eager' : 'lazy';
+    if (eager) img.setAttribute('fetchpriority', 'high');
+    img.style.backgroundColor = p.bg || '';   /* the picture is flat on this colour: the padding round it matches */
+    img.onload = function () { img.classList.add('is-in'); if (img.parentNode) img.parentNode.classList.remove('is-loading'); };
+    img.onerror = function () { img.onerror = img.onload = null; img.removeAttribute('src'); img.style.backgroundColor = ''; img.loading = 'eager'; live(); };
+    img.src = p.src;
+    return true;
+  }
+  global.LEShapePics = {
+    pic: shapePic, img: readyPic,
+    /* for scripts/preview-pics.js: every preset and mix with what it draws, and its drawing as SVG */
+    list: function () {
+      var E = global.LE && global.LE.shapes;
+      if (!E) return [];
+      /* bg: the colour a drawing without its own backdrop sits on in a tile (picBg below), so the picture can be flat */
+      var bgOf = function (x) { try { return isMix(x) ? (x.bgOn ? '' : x.bg) : (x.style.bgOn ? '' : x.style.bg); } catch (e) { return ''; } };
+      return E.presets.map(function (p) { var x = E.presetSpec(p); return { id: p.id, spec: x, bg: bgOf(x) }; })
+        .concat(E.mixes.map(function (m) { return { id: m.id, spec: m.mix, bg: bgOf(m.mix) }; }));
+    },
+    svg: function (x) { return global.LE.shapes.svg(x, { size: 240 }); }
+  };
+
+  var FIRST_PRESET = 'phyllo';
 
   /* ---------- Pictures: a session cache and a scheduler that draws in short slices ---------- */
   var CACHE = new Map(), JOBS = [], running = false, sorted = true, seq = 0;
@@ -190,7 +239,10 @@
 
     /* ---------- State and history ---------- */
     var KEY = 'le-shape-studio', FAV = 'le-shape-favs';
-    var st = { mode: 'shape', spec: S.presetSpec(S.presets[0]), mix: null, sel: 0, note: '', name: S.presets[0].name, pick: S.presets[0].id };
+    /* The first look: Sunflower (FIRST_PRESET), the golden-angle spiral of dots, warm on cream: maths you can see at a glance and
+       bold on a phone. Opening a shape, a deep link (?preset=, ?mix=) or the last state kept on this device wins over it. */
+    var P0 = S.presets.filter(function (p) { return p.id === FIRST_PRESET; })[0] || S.presets[0];
+    var st = { mode: 'shape', spec: S.presetSpec(P0), mix: null, sel: 0, note: '', name: P0.name, pick: P0.id };
     var base = null;
     var favs = (store(FAV) || []).filter(function (f) { return f && f.id && f.data; }).slice(0, 200);
     function load(x, meta) {
@@ -286,8 +338,13 @@
       pic.appendChild(img); b.appendChild(pic);
       b.appendChild(el('span', 'sx-lab-tile-name', it.name));
       b.appendChild(el('span', 'sx-lab-tile-sub', it.sub));
-      /* the first screenful is queued at once (no wait for the first frame); the rest as it scrolls near */
-      if (i < 12) want(img, it.data, 0); else libLazy.watch(img, it.data, 2);
+      /* a style mix shows its ready-made picture (the first row at once, the rest as it scrolls near): a mix is several drawings
+         in layers, slow to draw on a phone. Presets stay drawn here (one cheap SVG each, quicker than fetching a picture: docs/
+         LOADING.md "Tool previews"); the first screenful is queued at once (no wait for the first frame), the rest as it
+         scrolls near */
+      var live = function () { if (i < 12) want(img, it.data, 0); else libLazy.watch(img, it.data, 2); };
+      if (!it.fav && it.mix && readyPic(img, it.key, i < 3, live)) { picBg(pic, it.data); return b; }
+      live();
       return b;
     }
     function drawLib() {

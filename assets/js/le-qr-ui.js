@@ -224,10 +224,12 @@
   UI.editor = function (host, opts) {
     opts = opts || {};
     var page = opts.mode !== 'studio', P = page ? 'f-' : 'sxq-' + (++seq) + '-';
-    var start = opts.spec || Q.withStyle('https://justedit.io/', 'ink');
+    /* opts.look: the ready-made look a new code starts in (the tool page: Midnight); without one, Ink on paper */
+    var look0 = !opts.spec && opts.look && Q.presets().some(function (p) { return p.id === opts.look; }) ? opts.look : null;
+    var start = opts.spec || Q.withStyle('https://justedit.io/', look0 || 'ink');
     var keepPlain = !!opts.spec && Q.isPlain(opts.spec), st = Q.clean(start), g0 = opts.type ? [opts.type, opts.values || {}] : guess(st.text);
     var type = g0[0], values = {}, report = null, pending = null, syncs = [], gals = [], error = null, fieldErr = {}, touched = {}, brand = opts.brand || null;
-    var sticker = opts.sticker || null, logoCache = {}, lookId = null;
+    var sticker = opts.sticker || null, logoCache = {}, lookId = look0;
     values[type] = g0[1];
     function fold(sec, id, title, help) {
       return '<details class="qr-sec le-fold" data-sec="' + sec + '" data-le-fold="qr-' + id + '"' + (opts.open === sec ? ' open' : '') + '><summary data-le-help="' + help + '"><span>' + title + '</span><em class="qr-sum" data-sum="' + sec + '"></em></summary><div class="qr-grid"></div></details>';

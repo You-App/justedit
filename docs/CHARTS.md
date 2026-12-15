@@ -134,7 +134,7 @@ A first row that is all numbers is treated as data (columns become "Column 1"…
 
 Elements → **Chart from your numbers**, Apps → **Chart**, `?tool=chart`, or the **Edit chart** chip when a chart group is selected.
 
-1. **Data**: paste cells from a spreadsheet, choose or drop a `.csv` / `.tsv` / `.xlsx` (through `LE.variables.parseFile`; a sheet picker for workbooks; SheetJS loads only when an Excel file is chosen), or **Type it here** (a table on wide screens, one card per row on a phone). Or tap any of the 23 types to try it with example data.
+1. **Data**: paste cells from a spreadsheet, choose or drop a `.csv` / `.tsv` / `.xlsx` (through `LE.variables.parseFile`; a sheet picker for workbooks; SheetJS loads only when an Excel file is chosen), or **Type it here** (a table on wide screens, one card per row on a phone). Or tap any of the 23 types to try it with example data. Their cards show ready-made pictures (`assets/img/previews/charts/<type>.webp`, `node scripts/preview-pics.js charts`, docs/LOADING.md "Tool previews") in the Clean theme with no brand kit; in another theme or with brand colours they are drawn for real, one after another.
 2. **Charts that fit this data**: what was read in words, cells that are not numbers with **Fix here**, and the suggestions as live thumbnails with their reasons. One tap puts the chart on the page.
 3. **Edit**: *Highlight one* (one tap), *Theme*, options for the type, *Chart type* (live thumbnails of this data); **Data**: edit the numbers, use other data, what goes where (labels, numbers, split by, target), rows with the same label, top N + Other, swap rows and columns, rows shown; **Words**: title, line under it, note, source, unit, a reference line, and the chart in a sentence (copy as alt text).
 

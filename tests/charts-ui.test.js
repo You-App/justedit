@@ -190,7 +190,8 @@ cases['ways in: Elements, Apps and ?tool=chart open the Chart panel; every type 
   h.assert.equal(await page.evaluate(() => window.LEStudio.S.panel), 'chart');
   const types = await page.evaluate(() => [...document.querySelectorAll('.cx-grid .cx-card')].map((c) => c.getAttribute('data-type')));
   h.assert(types.length === 23, 'the empty state offers all ' + types.length + ' types with example data');
-  await page.waitForFunction(() => document.querySelectorAll('.cx-grid .cx-thumb canvas').length === 23, null, { timeout: 30000 });
+  /* every example has its picture: the ready-made one (scripts/preview-pics.js charts) or, in another theme, the real chart */
+  await page.waitForFunction(() => [...document.querySelectorAll('.cx-grid .cx-thumb')].filter((t) => t.querySelector('canvas') || (t.querySelector('img') && t.querySelector('img').complete && t.querySelector('img').naturalWidth)).length === 23, null, { timeout: 30000 });
   /* one tap each, on fresh pages of one design: every sample lands as an editable group */
   const made = await page.evaluate(async (types) => {
     const out = [];

@@ -24,6 +24,17 @@
   var GROUP_ORDER = ['Words', 'Shape', 'Photo', 'Letters', 'Look', 'Backdrop'];
   var GROUP_TITLE = { Words: 'Word options', Shape: 'Shape', Photo: 'Photo', Letters: 'Letters', Look: 'Look', Backdrop: 'Backdrop' };
 
+  /* Ready-made pictures of every style's looks (Rebus keeps its own poster pictures): assets/img/previews/wordart/<style>-<look>.webp,
+     280 px on the long edge, made by scripts/preview-pics.js wordart (docs/LOADING.md "Tool previews"). A look without one, or
+     whose picture cannot load, is drawn here as before. */
+  /* previewpics:start */
+  var PREVIEW_PICS = {"s":"bb7fdc20","p":{"water-clear-glass":["04b2d632","#b8b7b4",280,173],"water-sherbet-gel":["3e276e06","#a9a39a",280,163],"water-night-capsule":["1b9fb3d8","#6e6d6c",280,166],"water-sea-glass":["e913e810","#94a8ba",280,161],"water-berry-gel":["06375a20","#b3a3bf",280,161],"water-rain-drops":["f7d97e8e","#869fe4",280,252],"water-red-capsule":["18fa9711","#e79d92",280,249],"water-deep-gel":["e8ec6398","#6b687f",280,168],"water-no-backdrop":["bde5ccde","",280,175],"brush-ocean":["ee4dea99","",277,280],"brush-sunset":["c70983ca","#d8b1ba",280,178],"brush-candy":["b86256b6","",280,229],"brush-ink":["f155d0c5","",278,280],"brush-forest":["4c9e0cc8","",280,168],"brush-berry":["d4c781e7","",280,234],"brush-chalk":["cc4ac9af","#4c4f5a",274,280],"brush-fire":["482c946b","",280,251],"cutout-forest":["1bef45e5","",280,228],"cutout-postcard":["043605d6","#6e878f",280,148],"cutout-night":["be928dc4","#281b18",280,183],"cutout-sale":["e9490ed1","#c68844",280,150],"cutout-duotone":["b9e70fe7","#c2adb9",280,142],"cutout-knockout":["f31f54df","",280,245],"cutout-window":["06de6df5","#708186",280,140],"cutout-badge":["677c1f06","#d0ae9d",280,280],"quote-orange":["03388990","#b6724a",280,239],"quote-coral":["f301a596","#af6d6b",280,187],"quote-mint":["ce664531","#a78883",280,191],"quote-sunny":["7ebbf1cc","#d3af6f",280,192],"quote-night":["ed006c0f","#543a38",280,245],"quote-gum":["ffb0847f","#e9a1c1",280,259],"quote-camp":["761a3e65","#5b6b51",280,183],"quote-sea":["f3708c49","#5c9a91",280,237],"quote-sticker":["5c8b3397","",280,190],"shapefit-heart":["9d9a82f7","",280,271],"shapefit-lolly":["e961bdc7","#b2b0ae",169,280],"shapefit-glass":["929284d6","#769cd7",227,280],"shapefit-mountain":["5b6d1e8c","#5b8bc3",280,239],"shapefit-bubble":["8553f627","",280,261],"shapefit-mug":["e5b8a0ac","#c0a794",276,280],"shapefit-bulb":["b2c8add4","",218,280],"shapefit-tree":["446221c2","",245,280],"shapefit-balloon":["63ae57aa","",193,280],"shapefit-star":["71e014d5","#434037",280,269],"shapefit-shirt":["a29286d1","",280,266],"shapefit-cloud":["6b674722","#81b5d2",280,217],"shapefit-badge":["3e2770a3","#9ea2aa",255,280],"shapefit-pebble":["806cfcd7","",280,228],"shapefit-apple":["f98dd44f","#da949f",255,280],"shapefit-house":["ec6f12d5","#ddbba2",280,273],"shapefit-shield":["1240c967","",261,280],"shapefit-bottle":["1d524688","",144,280],"shapefit-crown":["9acff21a","",280,259],"shapefit-drop":["c1b1b234","",211,280],"shapefit-pin":["352832cb","",238,280],"shapefit-circle":["da45d175","#a6b4d5",280,280],"neon-pink-brick":["753d264f","#71374f",280,172],"neon-open-sign":["c1c5241c","#4d2c4d",280,259],"neon-warm-white":["5935166f","#6d5b40",280,253],"neon-night-window":["70b88913","#3c5f74",280,200],"neon-lime-party":["548cdf81","#5f515d",280,230],"neon-sunset-bar":["60c75bd7","#7c403e",280,227],"neon-old-diner":["9e9eba01","#723329",280,278],"neon-mint-cut":["c47728df","#1d5b42",280,168],"neon-switched-off":["b4b8a334","#373434",280,183],"neon-on-clear":["fe708be0","",280,141],"block3d-comic":["732f8ab2","",280,218],"block3d-arcade":["24d0e1bd","#61497f",280,244],"block3d-candy":["234a07a4","#ecc1d6",276,280],"block3d-vintage":["d8d6b61f","#858a75",280,227],"block3d-longshadow":["207c27ba","#dc6e74",247,280],"block3d-matchday":["72829ccd","#707896",229,280],"block3d-festive":["f2bbc24a","#6a6542",280,216],"block3d-mono":["0090979a","#a7a7a7",280,219],"block3d-sunset":["ccbe16fe","",270,280],"block3d-layers":["e03e3889","#7da0a9",218,280],"foil-gold-foil":["48b71cc5","",280,164],"foil-gold-navy":["8b51ab46","#282a37",280,233],"foil-gold-glitter":["58bdf55f","#392e1c",280,254],"foil-rose-wedding":["f33ae181","#e4d5ca",280,231],"foil-crinkled-gold":["86ec0d7c","#374f32",280,192],"foil-brushed-silver":["b2c2f2f9","#40485d",280,169],"foil-holographic":["766f25ba","#494b51",280,223],"foil-rose-glitter":["24a13550","",280,249],"foil-copper-plate":["2088beb3","",280,106],"foil-emerald-foil":["6e0ad03f","#b7cbbb",280,184],"foil-royal-seal":["d6ec48f8","#c9bccc",280,136],"foil-party-holo":["a0c96745","#4f445e",280,172],"sticker-rainbow":["68559439","",280,246],"sticker-pastel":["865cc18d","",280,218],"sticker-candy":["5948f7ba","#e9bbcb",280,238],"sticker-school":["fedfe379","",280,203],"sticker-ocean":["aa400488","",280,199],"sticker-sunset":["490bde6f","#684b56",263,280],"sticker-mono":["45a9a5d9","",275,280],"sticker-confetti":["c8f40370","",280,195]}};
+  /* previewpics:end */
+  function lookPic(sid, pid) {
+    var p = PREVIEW_PICS && PREVIEW_PICS.p[sid + '-' + pid];
+    return p ? { src: W.root + 'assets/img/previews/wordart/' + sid + '-' + pid + '.webp?v=' + p[0], bg: p[1], w: p[2], h: p[3] } : null;
+  }
+
   function el(tag, cls, text) { var n = doc.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } }
@@ -198,13 +209,18 @@
       looksHead.appendChild(doc.createTextNode(rebus ? (libTab === 'posters' ? 'Poster templates' : 'Classic rebuses') : 'Ready-made looks'));
       if (!rebus) looksHead.appendChild(el('small', null, W.info(sid).name));
       var t = lab.tiles(looksHost, presets.map(function (p) {
-        var pic = rebus && p.spec.mode === 'poster' ? W.root + 'assets/photos/wordart/rebus/' + p.id + '.webp' : '';
+        var made = !rebus && lookPic(sid, p.id);
+        var pic = rebus && p.spec.mode === 'poster' ? W.root + 'assets/photos/wordart/rebus/' + p.id + '.webp' : made ? made.src : '';
         return { id: p.id, name: p.name, pic: pic };
       }), { onPick: function (it) { usePreset(it.id); } });
       var queue = [];
       Array.prototype.forEach.call(t.el.children, function (tile, i) {
         var p = presets[i], k = sid + ':' + p.id, pic = tile.querySelector('.sx-lab-tile-pic');
-        var staticImage = pic.querySelector('img');
+        var staticImage = pic.querySelector('img'), made = !rebus && lookPic(sid, p.id);
+        if (staticImage && made) {
+          staticImage.width = made.w; staticImage.height = made.h;
+          if (i < 3) { staticImage.loading = 'eager'; staticImage.setAttribute('fetchpriority', 'high'); }
+        }
         tile.title = p.name;
         if (staticImage) {
           staticImage.onerror = function () { staticImage.remove(); ready.push({ p: p, pic: pic, k: k, tile: tile }); next(); };

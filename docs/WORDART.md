@@ -103,6 +103,7 @@ Each control: `{ id, type, label, group?, help?, when?(spec) → boolean, ...typ
 ### presets and randomise
 
 - Presets are finished looks a shopkeeper or teacher would pick as they are. The first should be the style at its best. Names are two or three plain words.
+- The studio's look tiles are ready-made pictures (`assets/img/previews/wordart/<style>-<look>.webp`, 280 px, drawn by the style itself with its sample words). After adding or changing a preset, run `node scripts/preview-pics.js wordart` (`tests/preview-pics.test.js` fails until you do); a look without a picture is drawn in the studio as before.
 - `randomise` must only produce good pictures: choose from designed palettes and coupled ranges, not independent uniform values, and keep the words. Readability comes first: letters must stay readable against their fill and backdrop (`W.contrast(a, b)` at least 3).
 
 ## Helpers (`LE.wordart`, `env.W`)

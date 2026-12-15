@@ -220,7 +220,10 @@
 (function () {
   var Q = LE.qr, UI = Q.ui, $ = function (id) { return document.getElementById(id); };
   var bulk = null;
-  var ed = UI.editor($('qr-editor'), { mode: 'page', onChange: function () { if (bulk) bulk.restyle(); } });
+  /* The first look: Midnight, a blue to violet gradient with joined dots and leaf corners. Bold on a phone, dark enough on
+     white to scan at once, and any other look is one tap away. */
+  var LOOK = 'midnight';
+  var ed = UI.editor($('qr-editor'), { mode: 'page', look: LOOK, onChange: function () { if (bulk) bulk.restyle(); } });
   ed.actions.innerHTML =
     '<div class="qr-out"><button type="button" class="btn btn-primary" id="png" data-le-help="qr-export-png">Download PNG</button><button type="button" class="btn" id="svg" data-le-help="qr-export-svg">SVG</button><button type="button" class="btn" id="pdf" data-le-help="qr-export-pdf">PDF</button>' +
     '<button type="button" class="btn" id="copy" data-le-help="qr-export-copy">Copy</button><button type="button" class="btn" id="studio" data-le-help="qr-export-studio">Open in the editor</button></div>' +
@@ -231,9 +234,14 @@
     '<label class="qr-f"><span>PDF</span><select class="select" id="pdfmode" data-le-help="qr-export-pdf"><option value="one-a4">One code, A4</option><option value="sheet-a4">A sheet of it, A4</option><option value="one-letter">One code, Letter</option><option value="sheet-letter">A sheet of it, Letter</option></select></label>' +
     '<label class="check" data-le-help="qr-transparent"><input type="checkbox" role="switch" id="clear"> <span>See-through background</span></label></div></details>' +
     '<p class="qr-hint">SVG stays sharp at any size for print. Open in the editor puts the code (or the sticker, as one group) on a page you can design around. <button type="button" class="qr-link" id="manyBtn" data-le-help="qr-many">Make many from a list</button></p>';
-  /* Start empty: no code to download until there is something in the field. A grey sample shows where it will appear. */
+  /* Start empty: no code to download until there is something in the field. A faded sample in the first look shows where
+     it will appear and what it will look like (data-sample: the field is still empty). */
   var dlBtns = ['png', 'svg', 'pdf', 'copy', 'studio'].map($);
-  function syncDl() { var off = ed.el.hasAttribute('data-error'); dlBtns.forEach(function (b) { b.disabled = off; b.title = off ? 'Type a web address first' : ''; }); }
+  function syncDl() {
+    var off = ed.el.hasAttribute('data-error');
+    dlBtns.forEach(function (b) { b.disabled = off; b.title = off ? 'Type a web address first' : ''; });
+    ed.el.toggleAttribute('data-sample', off && !ed.spec().text);
+  }
   syncDl();
   new MutationObserver(syncDl).observe(ed.el, { attributes: true, attributeFilter: ['data-error'] });
   ed.el.addEventListener('input', function () { setTimeout(syncDl, 0); });
@@ -241,7 +249,7 @@
     var f = $('f-url'); f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true }));
     var cv = ed.el.querySelector('canvas');
     if (ed.spec().text) return;
-    Q.canvas(Q.withStyle('https://example.com', 'ink'), 720).then(function (c) { if (ed.spec().text) return; cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0); });
+    Q.canvas(Q.withStyle('https://example.com', LOOK), 720).then(function (c) { if (ed.spec().text) return; cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0); });
   }).catch(function () {});
   function px() { var v = $('px').value; return v === 'custom' ? Math.max(128, Math.min(4096, parseInt($('pxc').value, 10) || 1024)) : Number(v); }
   function out(spec) { return UI.out.flat(spec, $('clear').checked); }

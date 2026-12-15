@@ -76,21 +76,8 @@
   function typeOf(id) { return G.type(id) || { id: id, name: id, labels: {}, defaults: {} }; }
   var TYPES = (G.allTypes || G.types || []).slice().sort(function (a, b) { return (GROUP_OF[a.id] || 0) - (GROUP_OF[b.id] || 0); });
   /* Ready-made gradients: the studio's looks, a few of each shape, then one for each of the other shapes (the same 35 the
-     /gradient-maker/ page offers, le-tool-gradient.js). */
-  var LOOKS = (function () {
-    var all = (G.studioPresets || []).filter(function (p) { return p && p.spec; }), pick = [], per = {}, seen = {};
-    ['linear', 'mesh', 'blobs', 'spot', 'swirl', 'stripes', 'aurora', 'radial', 'conic'].forEach(function (t) {
-      all.filter(function (p) { return p.type === t; }).slice(0, t === 'linear' || t === 'mesh' || t === 'blobs' ? 3 : 2).forEach(function (p) { if (!per[p.id]) { per[p.id] = 1; pick.push(p); } });
-    });
-    pick.forEach(function (p) { seen[p.type] = 1; });
-    (G.presets || []).forEach(function (p) {
-      var sp = p && (p.spec || p), ty = sp && sp.type;
-      if (!ty || seen[ty] || !G.type(ty)) return;
-      seen[ty] = 1;
-      pick.push({ id: p.id || ty, name: p.name || typeOf(ty).name, type: ty, spec: sp });
-    });
-    return pick.slice(0, 40);
-  })();
+     /gradient-maker/ page offers, LEGradEditor.looks), each with a ready-made picture (LEGradEditor.lookImg). */
+  var LOOKS = GE.looks(G);
   function lookById(id) {
     var hit = function (list) { return (list || []).filter(function (p) { return p && p.id === id && p.spec; })[0]; };
     return hit(LOOKS) || hit(G.studioPresets) || hit(G.presets) || null;
@@ -100,7 +87,10 @@
 
   /* ---------- State ---------- */
   var KEY = 'le-gradient-studio', FAV = 'le-gradient-favs', CARRY = 'le-gradient-carry';
-  var st = { spec: specOf(LOOKS[0]), size: SIZES[0].slice(0, 2), name: LOOKS[0].name, pick: LOOKS[0].id };
+  /* The first look: Spectrum edge (LEGradEditor.DEFAULT_LOOK). A deep link, the quick maker's gradient or the last one kept on
+     this device wins over it (restore, below). */
+  var FIRST = lookById(GE.DEFAULT_LOOK) || LOOKS[0];
+  var st = { spec: specOf(FIRST), size: SIZES[0].slice(0, 2), name: FIRST.name, pick: FIRST.id };
   var favs = (store(FAV) || []).filter(function (f) { return f && f.id && f.spec && G.clean(f.spec); }).slice(0, 200);
   var touched = false;
   function load(spec, meta) {
@@ -269,7 +259,7 @@
     var list;
     if (libTab === 'shapes') list = TYPES.map(function (t) { return { key: t.id, name: t.name, sub: '', group: groupOf(t.id), shape: t.id, tags: t.family + ' ' + t.id }; });
     else if (libTab === 'saved') list = favs.map(function (f) { return { key: f.id, name: f.name, sub: typeOf(f.spec.type).name, spec: f.spec, fav: f, size: f.size }; });
-    else list = LOOKS.map(function (p) { return { key: p.id, name: p.name, sub: typeOf(p.type).name, group: groupOf(p.type), spec: p.spec, tags: p.type + ' ' + p.id }; });
+    else list = LOOKS.map(function (p) { return { key: p.id, name: p.name, sub: typeOf(p.type).name, group: groupOf(p.type), spec: p.spec, tags: p.type + ' ' + p.id, look: true }; });
     var words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return list.filter(function (it) {
       if (libTab !== 'saved' && group !== 'all' && it.group !== group) return false;
@@ -281,12 +271,20 @@
     var b = el('button', 'sx-lab-tile gst-pick'); b.type = 'button'; b.setAttribute('data-i', i); b.setAttribute('data-key', it.key);
     b.setAttribute('aria-pressed', String(it.shape ? it.shape === st.spec.type : it.key === st.pick));
     b.setAttribute('aria-label', it.shape ? it.name + ', a shape, in your colours' : 'Use ' + it.name + ', a ' + it.sub.toLowerCase() + ' gradient');
-    b.appendChild(el('span', 'sx-lab-tile-pic is-loading'));
+    var pic = el('span', 'sx-lab-tile-pic');
+    b.appendChild(pic);
     b.appendChild(el('span', 'sx-lab-tile-name', it.name));
     if (it.sub) b.appendChild(el('span', 'sx-lab-tile-sub', it.sub));
+    /* A ready-made look shows its ready-made picture (the first row at once, the rest as they scroll near), its average colour
+       under it until it arrives. Shapes (in your colours), saved gradients and a picture that cannot load are drawn live. */
+    var im = it.look ? GE.lookImg(it.key, { eager: shown++ < EAGER, onFail: function () { pic.classList.add('is-loading'); queueTile(b, it.spec); } }) : null;
+    if (im) { var bg = GE.lookPic(it.key).bg; if (bg) pic.style.backgroundColor = bg; pic.appendChild(im); return b; }
+    pic.classList.add('is-loading');
     queueTile(b, it.shape ? G.withType(st.spec, it.shape) : it.spec);
     return b;
   }
+  /* tiles of the first row or so load at once; the rest lazily */
+  var shown = 0, EAGER = 4;
   var shapesKey = '';
   function coloursKey() { return st.spec.colors.join() + '|' + (st.spec.stops || []).join(); }
   function drawLib() {
@@ -296,6 +294,7 @@
     [].forEach.call(lib.querySelectorAll('.gst-pick'), function (b) { if (tileIO) tileIO.unobserve(b); if (b._url) URL.revokeObjectURL(b._url); });
     lib.innerHTML = '';
     lib._list = list;
+    shown = 0;
     if (libTab === 'shapes') shapesKey = coloursKey();
     var sections = [];
     if (libTab === 'saved') sections.push(['Saved on this device', list.length + ' of 200', list.map(function (it, i) { return [it, i]; })]);

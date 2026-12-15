@@ -119,7 +119,7 @@ Order, for low effort first: the preview and its badge (sticky on wide screens),
 | Frame or sticker | the 5 frames and the 24 stickers in five groups; words with quick chips, a second line, colour swatches (brand first) and a custom colour, an icon |
 | Margin and strength | margin 2/3/4/6, error correction L/M/Q/H (locked to H with a logo), rounded tile |
 
-Galleries render only while their fold is open, 160 ms after a change. Exports on the tool page: PNG at screen sizes or print widths at 300 dpi (3, 5 and 10 cm, A6 and A4 widths), SVG, PDF (one or a sheet, A4 or Letter), copy, open in the editor; a chosen sticker goes into every export (`UI.out.png/svg/pdf/copy/studioLink` take it).
+Galleries render only while their fold is open, 160 ms after a change. The look tiles are drawn live (small SVGs of the person's own code, so they cannot be ready-made pictures). The tool page opens in the Midnight look (`UI.editor(host, { look: 'midnight' })`: a blue to violet gradient, joined dots, leaf corners; dark enough on white to scan), and while the field is still empty its sample shows faded but in colour (`data-sample` on the editor); the studio dialog keeps Ink on paper. Exports on the tool page: PNG at screen sizes or print widths at 300 dpi (3, 5 and 10 cm, A6 and A4 widths), SVG, PDF (one or a sheet, A4 or Letter), copy, open in the editor; a chosen sticker goes into every export (`UI.out.png/svg/pdf/copy/studioLink` take it).
 
 ## Stickers (`LE.qr.stickers`)
 

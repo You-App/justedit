@@ -70,6 +70,27 @@
   }
   function refresh(c) { if (c.S.panel === 'chart') c.renderPanel(true); }
 
+  /* ---------- ready-made pictures of the example charts ----------
+     assets/img/previews/charts/<type>.webp (360 x 240, theme Clean, no brand kit), made by scripts/preview-pics.js charts
+     (docs/LOADING.md "Tool previews"). Shown for the examples when they would look the same: the Clean theme and no brand
+     colours. Any other theme or a brand kit, and a picture that cannot load, draws the real chart as before. */
+  /* previewpics:start */
+  var PREVIEW_PICS = {"s":"c5ed2c13","p":{"bar":["60e142f6","#dbe0ea",360,240],"column":["5c453eb1","#d6dce8",360,240],"line":["fdeb110c","#f7f8fc",360,240],"area":["e5660af4","#adc8a3",360,240],"pie":["f77c2cab","#b2b9cb",360,240],"donut":["2ded40f7","#c6d0d8",360,240],"scatter":["bd998551","#f8f8fa",360,240],"bubble":["37e3b0ef","#f6f7fb",360,240],"histogram":["825a0c28","#c8d7f7",360,240],"combo":["22c325db","#e2e5ec",360,240],"waterfall":["c8761e55","#dedcd4",360,240],"funnel":["b1f276a5","#d0dcf6",360,240],"radar":["fe424f1b","#f1f0ed",360,240],"gauge":["da16c5ee","#c7d1e7",360,240],"lollipop":["d0cbf2d3","#eff2f8",360,240],"slope":["d1a314ae","#f6f8fa",360,240],"bullet":["562c18b2","#e0e7f5",360,240],"heatmap":["8da7e561","#91aae0",360,240],"treemap":["97a29f8d","#557bcd",360,240],"pictogram":["255f3f97","#dbe4f9",360,240],"stat":["8236c3d9","#e5e7e6",360,240],"sparkline":["4122ff5b","#f7f8fc",360,240],"table":["a3c2cf6b","#f2f3f7",360,240]}};
+  /* previewpics:end */
+  var PIC_ROOT = (function () {
+    var s = document.currentScript && document.currentScript.src;
+    if (!s) { var all = document.querySelectorAll('script[src*="le-studio-charts.js"]'); s = all.length ? all[all.length - 1].src : ''; }
+    return s ? s.replace(/assets\/js\/le-studio-charts\.js.*$/, '') : '';
+  })();
+  function examplePic(type, theme, c) {
+    var p = PREVIEW_PICS && PREVIEW_PICS.p[type];
+    if (!p || !PIC_ROOT || theme !== 'clean' || cx(c).brand) return null;
+    var im = document.createElement('img');
+    im.alt = ''; im.width = p[2]; im.height = p[3]; im.decoding = 'async'; im.className = 'cx-thumb-cv';
+    im.src = PIC_ROOT + 'assets/img/previews/charts/' + type + '.webp?v=' + p[0];
+    return im;
+  }
+
   /* ---------- thumbnails: the real chart, small ---------- */
   function thumb(chart, w, h, c) {
     return C.ready(chart, cx(c)).then(function () {
@@ -154,11 +175,18 @@
     body.appendChild(el('<p class="cx-lead">Turn numbers into a chart. Bring your own data, or try an example and put your numbers in after.</p>'));
     body.appendChild(dataBox(c, function () { ST.view = 'suggest'; refresh(c); }));
     var sec = hc(c.ui.section('Try one with example data'), 'chart.examples'), g = el('<div class="cx-grid"></div>'), items = [];
-    C.types().forEach(function (t) {
+    var theme = c.lsGet('le-chart-theme', 'clean'), late = [];
+    C.types().forEach(function (t, i) {
       var b = card(t.name, '');
       b.setAttribute('data-type', t.id);
       b.onclick = function () { insert(c, C.sample(t.id, c.lsGet('le-chart-theme', 'clean'))); };
-      items.push({ node: b.querySelector('.cx-thumb'), chart: C.sample(t.id, c.lsGet('le-chart-theme', 'clean')) });
+      var node = b.querySelector('.cx-thumb'), chart = C.sample(t.id, theme), im = examplePic(t.id, theme, c);
+      if (im) {
+        /* the first two rows at once, the rest lazily; drawn for real when the picture cannot load */
+        im.loading = i < 4 ? 'eager' : 'lazy';
+        im.onerror = function () { im.remove(); late.push({ node: node, chart: chart }); if (late.length === 1) setTimeout(function () { queue(c, late.splice(0)); }, 0); };
+        node.appendChild(im);
+      } else items.push({ node: node, chart: chart });
       g.appendChild(b);
     });
     sec.querySelector('.sx-sec-body').appendChild(g);
