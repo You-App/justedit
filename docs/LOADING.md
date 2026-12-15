@@ -703,16 +703,17 @@ Now:
   (`le-studio.js`, `le-studio-collage.js`) write only what changed. No CSS changed.
 - **No sweep for drafts** or for the full picture that replaces one (`le-feedback.js`): the change is already on screen.
 
-Measured 15 Dec 2026 (a busy machine; two runs each, before = this branch before the change), latency from a move to the
-first frame that shows a picture made for it, and the longest frames:
+Measured 15 Dec 2026, three runs each, before and after taken in turn (the median run); latency is from a move to the
+first frame that shows a picture made for it; per-move main-thread time is from a Chromium trace of 40 moves at CPU 4x:
 
-| Case | Before: p50 / p90 / max ms, longest frames | After |
+| Case | Before: p50 / p90 / max, longest frame | After |
 |---|---|---|
-| Chromium 390 x 844, CPU 4x | 146 / 372 / 550, 650 ms; 126 / 177 / 375, 433 ms (a long task on every move) | 20 / 25 / 135, 200 ms; 24 / 197 / 378, 417 ms (one long task, the first move) |
-| WebKit, iPhone 13 profile | 87 / 164 / 258, 281 ms; 78 / 133 / 165, 189 ms | 39 / 129 / 192, 171 ms; 44 / 149 / 217, 236 ms |
+| Chromium 390 x 844, CPU 4x | 108 / 130 / 298 ms, 333 ms | 19 / 23 / 95 ms, 150 ms (the first move: the Undo button wakes up) |
+| WebKit, iPhone 13 profile | 65 / 113 / 214 ms, 228 ms | 34 / 89 / 156 ms, 168 ms |
+| Main thread per move, CPU 4x | 165 to 218 ms: script 71 to 91, style 18 to 30, layout 12 to 20, compositor 45 to 61 | 63 to 84 ms: script 18 to 24, style 2 to 5, layout 2 to 3, compositor 36 to 44 |
 
-In Chromium the per-move work went from about 200 ms to about 25 ms at CPU 4x and the full picture after release no longer
-holds the page. In this WebKit build the frames are bounded by the engine itself: with nothing moving, the page's frames
+In Chromium the full picture after release no longer holds the page (it is made in the worker); what is left per move is
+mostly the compositor taking the redrawn view canvas. In this WebKit build the frames are bounded by the engine itself: with nothing moving, the page's frames
 already reach 80 ms, and a bare redraw of the view canvas costs 20 to 35 ms a frame; the JavaScript of a move is 2 to 5 ms
 there. That build has no OffscreenCanvas, so its full picture after release (about 150 ms) still runs on the page; on an
 iPhone with iOS 16.4 or later it runs in the worker.
