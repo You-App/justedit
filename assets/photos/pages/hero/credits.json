@@ -1,0 +1,248 @@
+{
+ "note": "Hero pictures for the page heroes, composed by scripts/gen-media/hero-art.py from pictures already in this repository (their own credits: assets/photos/landing/credits.json, assets/photos/pages/credits.json, assets/photos/jobs/credits.json). Nothing new was fetched or generated.",
+ "images": {
+  "background-remover": {
+   "files": [
+    "background-remover-640.webp",
+    "background-remover-1040.webp"
+   ],
+   "made_from": [
+    "assets/img/home/people-08-cut.webp",
+    "assets/img/home/people-08.webp",
+    "assets/photos/landing/mesh-cutout.webp"
+   ],
+   "license": "As the sources (see their credits files); composition is JustEdit's own"
+  },
+  "photo-editor": {
+   "files": [
+    "photo-editor-640.webp",
+    "photo-editor-1040.webp"
+   ],
+   "made_from": [
+    "assets/photos/landing/mesh-studio.webp",
+    "assets/photos/landing/skater.webp",
+    "assets/photos/pages/fam/peek-edit.webp",
+    "assets/photos/pages/hub/hero/photo-look-mono.webp",
+    "assets/photos/pages/hub/hero/photo-look-warm.webp"
+   ],
+   "license": "As the sources (see their credits files); composition is JustEdit's own"
+  },
+  "collage-maker": {
+   "files": [
+    "collage-maker-640.webp",
+    "collage-maker-1040.webp"
+   ],
+   "made_from": [
+    "assets/photos/landing/butterfly.webp",
+    "assets/photos/landing/mesh-studio.webp",
+    "assets/photos/pages/fam/peek-collage.webp",
+    "assets/photos/pages/hub/hero/card-family.webp",
+    "assets/photos/pages/hub/hero/card-lake.webp",
+    "assets/photos/pages/hub/hero/card-party.webp",
+    "assets/photos/pages/hub/hero/card-wedding.webp"
+   ],
+   "license": "As the sources (see their credits files); composition is JustEdit's own"
+  },
+  "upscale-image": {
+   "files": [
+    "upscale-image-640.webp",
+    "upscale-image-1040.webp"
+   ],
+   "made_from": [
+    "assets/photos/landing/mesh-expert.webp",
+    "assets/photos/pages/fam/peek-sizes.webp",
+    "assets/photos/pages/hub/hero/card-lake.webp"
+   ],
+   "license": "As the sources (see their credits files); composition is JustEdit's own"
+  },
+  "photo-enhancer": {
+   "files": [
+    "photo-enhancer-640.webp",
+    "photo-enhancer-1040.webp"
+   ],
+   "made_from": [
+    "assets/photos/landing/mesh-expert.webp",
+    "assets/photos/pages/fam/peek-edit.webp",
+    "assets/photos/pages/hub/hero/photo-before.webp",
+    "assets/photos/pages/hub/hero/photo-look-warm.webp"
+   ],
+   "license": "As the sources (see their credits files); composition is JustEdit's own"
+  },
+  "object-remover": {
+   "files": [
+    "object-remover-640.webp",
+    "object-remover-1040.webp"
+   ],
+   "made_from": [
+    "assets/photos/landing/butterfly.webp",
+    "assets/photos/landing/mesh-close.webp",
+    "assets/photos/pages/still/object-remover.webp"
+   ],
+   "license": "As the sources (see their credits files); composition is JustEdit's own"
+  },
+  "compress-pdf": {
+   "files": [
+    "compress-pdf-640.webp",
+    "compress-pdf-1040.webp"
+   ],
+   "made_from": [
+    "assets/photos/formats/gst-invoice.webp",
+    "assets/photos/formats/quotation.webp",
+    "assets/photos/landing/mesh-pdf.webp",
+    "assets/photos/pages/fam/peek-office.webp"
+   ],
+   "license": "As the sources (see their credits files); composition is JustEdit's own"
+  },
+  "compress-pdf-to-100kb": {
+   "files": [
+    "compress-pdf-to-100kb-640.webp",
+    "compress-pdf-to-100kb-1040.webp"
+   ],
+   "made_from": [
+    "assets/photos/formats/rent-receipt.webp",
+    "assets/photos/landing/mesh-makers.webp",
+    "assets/photos/pages/fam/peek-office.webp",
+    "assets/photos/pages/fam/peek-privacy.webp"
+   ],
+   "license": "As the sources (see their credits files); composition is JustEdit's own"
+  },
+  "pdf-editor": {
+   "files": [
+    "pdf-editor-640.webp",
+    "pdf-editor-1040.webp"
+   ],
+   "made_from": [
+    "assets/photos/formats/proforma-invoice.webp",
+    "assets/photos/formats/quotation.webp",
+    "assets/photos/landing/mesh-pdf.webp",
+    "assets/photos/pages/fam/peek-brand.webp",
+    "assets/photos/pages/fam/peek-doc.webp"
+   ],
+   "license": "As the sources (see their credits files); composition is JustEdit's own"
+  },
+  "edit-pdf-text": {
+   "files": [
+    "edit-pdf-text-640.webp",
+    "edit-pdf-text-1040.webp"
+   ],
+   "made_from": [
+    "assets/photos/formats/delivery-challan.webp",
+    "assets/photos/landing/gg-text.webp",
+    "assets/photos/pages/fam/peek-class.webp",
+    "assets/photos/pages/fam/peek-text.webp"
+   ],
+   "license": "As the sources (see their credits files); composition is JustEdit's own"
+  },
+  "pdf-to-word": {
+   "files": [
+    "pdf-to-word-640.webp",
+    "pdf-to-word-1040.webp"
+   ],
+   "made_from": [
+    "assets/photos/formats/credit-note-format.webp",
+    "assets/photos/formats/resume-builder.webp",
+    "assets/photos/landing/gg-pdf.webp",
+    "assets/photos/pages/fam/peek-convert.webp"
+   ],
+   "license": "As the sources (see their credits files); composition is JustEdit's own"
+  },
+  "word-to-pdf": {
+   "files": [
+    "word-to-pdf-640.webp",
+    "word-to-pdf-1040.webp"
+   ],
+   "made_from": [
+    "assets/photos/formats/resume-builder.webp",
+    "assets/photos/formats/salary-slip-format.webp",
+    "assets/photos/landing/mesh-agents.webp",
+    "assets/photos/pages/fam/peek-convert.webp",
+    "assets/photos/pages/fam/peek-invoice.webp"
+   ],
+   "license": "As the sources (see their credits files); composition is JustEdit's own"
+  },
+  "resume-maker": {
+   "files": [
+    "resume-maker-640.webp",
+    "resume-maker-1040.webp"
+   ],
+   "made_from": [
+    "assets/photos/landing/mesh-hero.webp",
+    "assets/photos/pages/fam/peek-doc.webp",
+    "assets/photos/pages/resume/design-atelier-cv-720.webp",
+    "assets/photos/pages/resume/design-horizon-cv-720.webp",
+    "assets/photos/pages/resume/design-meridian-cv-720.webp"
+   ],
+   "license": "As the sources (see their credits files); composition is JustEdit's own"
+  },
+  "invoice-maker": {
+   "files": [
+    "invoice-maker-640.webp",
+    "invoice-maker-1040.webp"
+   ],
+   "made_from": [
+    "assets/photos/formats/gst-invoice.webp",
+    "assets/photos/formats/proforma-invoice.webp",
+    "assets/photos/landing/mesh-makers.webp",
+    "assets/photos/pages/hub/hub-business.webp"
+   ],
+   "license": "As the sources (see their credits files); composition is JustEdit's own"
+  },
+  "qr-code-maker": {
+   "files": [
+    "qr-code-maker-640.webp",
+    "qr-code-maker-1040.webp"
+   ],
+   "made_from": [
+    "assets/img/makers/qrinvite.webp",
+    "assets/img/makers/wifisign.webp",
+    "assets/photos/landing/mesh-close.webp",
+    "assets/photos/pages/hub/hub-social.webp"
+   ],
+   "license": "As the sources (see their credits files); composition is JustEdit's own"
+  },
+  "design-templates": {
+   "files": [
+    "design-templates-640.webp",
+    "design-templates-1040.webp"
+   ],
+   "made_from": [
+    "assets/data/templates/gallery/previews/ig-pudgewell-snacks.webp",
+    "assets/data/templates/gallery/previews/ig-retro-diner.webp",
+    "assets/data/templates/gallery/previews/ig-summer-sale.webp",
+    "assets/data/templates/gallery/previews/sig-velour-editorial.webp",
+    "assets/photos/landing/jumper.webp",
+    "assets/photos/landing/mesh-hero.webp"
+   ],
+   "license": "As the sources (see their credits files); composition is JustEdit's own"
+  },
+  "invitation-maker": {
+   "files": [
+    "invitation-maker-640.webp",
+    "invitation-maker-1040.webp"
+   ],
+   "made_from": [
+    "assets/data/templates/gallery/previews/inv-baby-shower.webp",
+    "assets/data/templates/gallery/previews/inv-birthday.webp",
+    "assets/data/templates/gallery/previews/inv-wedding-photo.webp",
+    "assets/photos/landing/blossom.webp",
+    "assets/photos/landing/gg-image.webp",
+    "assets/photos/landing/roses.webp"
+   ],
+   "license": "As the sources (see their credits files); composition is JustEdit's own"
+  },
+  "gradient-maker": {
+   "files": [
+    "gradient-maker-640.webp",
+    "gradient-maker-1040.webp"
+   ],
+   "made_from": [
+    "assets/photos/landing/gg-image.webp",
+    "assets/photos/landing/mesh-close.webp",
+    "assets/photos/landing/mesh-makers.webp",
+    "assets/photos/landing/mesh-studio.webp",
+    "assets/photos/pages/fam/peek-background.webp"
+   ],
+   "license": "As the sources (see their credits files); composition is JustEdit's own"
+  }
+ }
+}

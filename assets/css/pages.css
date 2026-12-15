@@ -5,6 +5,7 @@
 /* ---------- Page frame ---------- */
 .pg { width: 100%; max-width: calc(var(--page-max) + 2 * var(--gutter)); margin: 0 auto; padding: 0 var(--gutter); }
 
+/* Breadcrumbs: only the hand-made information pages (about/, terms/, licenses/, fonts/) still show one. */
 .pg-crumbs { padding: var(--s-5) 0 0; }
 .pg-crumbs ol { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; margin: 0; padding: 0; font-size: 13px; color: var(--faint); }
 .pg-crumbs li { display: inline-flex; align-items: center; min-width: 0; }
@@ -31,7 +32,7 @@
 .pg-for { margin: 0; padding-top: var(--s-4); border-top: 1px solid var(--line); font-size: 15px; line-height: 1.6; max-width: 52ch; }
 .pg-kicker { margin: 0; }
 .pg-hero-plain .pg-hero-copy { max-width: 720px; }
-@media (min-width: 720px) { .pg-crumbs { padding-top: var(--s-8); } .pg-hero { padding-top: var(--s-8); } }
+@media (min-width: 720px) { .pg-hero { padding-top: var(--s-8); } }
 @media (min-width: 1000px) {
   .pg-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-12); }
   .pg-hero-plain { grid-template-columns: minmax(0, 1fr); }
@@ -478,8 +479,12 @@
 .pg-kit .pg-head .k-lead { font-size: var(--k-fs-md); }
 .pg-kit .pg-group, .pg-kit .pg-more, .pg-kit .pg-dir, .pg-kit .pg-cat .pg-group, .pg-kit .pg-cat .pg-dir { padding-top: 0; }
 
-/* ---------- Hero ---------- */
-.pg-kit .pg-hero { display: block; grid-template-columns: none; margin-top: var(--k-s-5); padding: 0; border-radius: var(--k-r-xl); border: var(--k-bw) solid var(--k-card-border); box-shadow: var(--k-card-shadow); }
+/* ---------- Hero ----------
+   The feature hero (.pg-ph, build-pages.js featureHero; December 2026) is open: no card, no breadcrumb. Phone first and
+   centred: the tool's name, a large headline, one line, one button, the privacy line, then the picture, large. From 900 px
+   the copy is on the left and the picture on the right. Hub heroes (.pg-hero-job) keep their card. */
+.pg-kit .pg-hero { display: block; grid-template-columns: none; margin-top: var(--k-s-5); padding: 0; }
+.pg-kit .pg-hero-job { border-radius: var(--k-r-xl); border: var(--k-bw) solid var(--k-card-border); box-shadow: var(--k-card-shadow); }
 .pg-kit .pg-hero-grid { display: grid; gap: var(--k-s-6); align-items: center; padding: clamp(18px, 3.4vw, 56px); }
 .pg-kit .pg-hero-copy { min-width: 0; max-width: none; display: grid; gap: var(--k-s-4); justify-items: start; align-content: center; }
 .pg-kit .pg-hero h1 { margin: 0; font-size: clamp(2rem, 1.15rem + 2.9vw, 3.5rem); line-height: 1.05; letter-spacing: var(--k-display-tracking); font-weight: var(--k-display-weight); font-family: var(--k-font-display); }
@@ -489,43 +494,70 @@
 .pg-kit .pg-hero .k-actions { margin: var(--k-s-1) 0 0; }
 .pg-kit .pg-hero .hp-cta { margin: var(--k-s-1) 0 0; }
 .pg-kit .pg-hero .btn-gold svg { margin-left: 2px; }
-.pg-kit .pg-kicker { margin-top: var(--k-s-1); }
 @media (min-width: 900px) { .pg-kit .pg-hero-grid { grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); gap: clamp(24px, 4vw, 64px); } }
-/* Page with an inline tool (docs/SITE.md, "Inline tools"): a compact hero with no picture, so the tool shows above the fold. */
-@media (min-width: 900px) { .pg-kit .pg-hero-tool .pg-hero-grid { grid-template-columns: minmax(0, 1fr); padding: clamp(20px, 2.6vw, 40px) clamp(20px, 3.4vw, 56px); } }
-.pg-kit .pg-hero-tool .pg-hero-copy { gap: var(--k-s-3); }
-.pg-kit .pg-hero-tool h1 { font-size: clamp(1.9rem, 1.1rem + 2.2vw, 3rem); }
-/* A tool that is a studio of its own (the Gradient maker, "studioLayout" in build-pages.js): the hero is a heading with no
-   card, so the workspace starts above the fold. The jump button to the tool goes (the tool is the next thing on the page);
-   wide screens keep the Design Studio button beside the heading. */
-.pg-kit .pg-hero-studio { margin-top: var(--k-s-3); padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
-.pg-kit .pg-hero-studio::after { display: none; }
-.pg-kit .pg-hero-studio .pg-hero-grid { padding: 4px 4px 0; }
-.pg-kit .pg-hero-studio .pg-hero-copy { display: grid; gap: 8px; }
-.pg-kit .pg-hero-studio h1 { font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.5rem); }
-.pg-kit .pg-hero-studio .pg-hero-copy > .pg-answer { order: 0; margin-top: 0; max-width: 68ch; font-size: 1rem; line-height: 1.5; color: var(--k-muted); }
-.pg-kit .pg-hero-studio .pg-hero-copy > .k-trust { order: 0; margin-top: 4px; gap: 4px 16px; }
-.pg-kit .pg-hero-studio .hp-cta { display: none; }
-.pg-kit .pg-hero-studio .hp-cta a[href="#tool"] { display: none; }
-/* A tool with a full-screen studio of its own (the Gradient studio): its gold button shows at every width; the Design
-   Studio button joins it on wide screens. */
-.pg-kit .pg-hero-studio .hp-cta.hp-cta-own { display: flex; margin: 4px 0 0; }
-.pg-kit .pg-hero-studio .hp-cta.hp-cta-own > .btn-ghost { display: none; }
-.pg-kit .pg-hero-studio + .tw { margin-top: 16px; }
-@media (max-width: 559px) {
-  .pg-kit .pg-hero-studio.pg-hero-feat .pg-hero-grid { padding: 0 4px; }
-  .pg-kit .pg-hero-studio .pg-hero-copy { gap: 4px; }
-  .pg-kit .pg-hero-studio .pg-hero-copy > .pg-answer { font-size: 0.9375rem; line-height: 1.45; }
+
+.pg-kit .pg-ph { position: relative; isolation: isolate; margin-top: 0; }
+.pg-kit .pg-ph::before { content: ""; position: absolute; z-index: -1; inset: -120px -30% -6%; pointer-events: none; background: radial-gradient(58% 46% at 50% 78%, color-mix(in srgb, var(--k-accent) 13%, transparent), transparent 72%); }
+:root[data-skin="contrast"] .pg-kit .pg-ph::before { display: none; }
+.pg-kit .pg-ph .pg-hero-grid { padding: clamp(20px, 5vw, 32px) 0 0; gap: 28px; justify-items: center; }
+.pg-kit .pg-ph .pg-hero-copy { gap: 16px; justify-items: center; text-align: center; width: 100%; }
+.pg-kit .pg-ph .pg-eyebrow { margin: 0; display: inline-block; padding: 5px 12px; line-height: 1.4; border-radius: 999px; background: var(--k-accent-soft); color: var(--k-accent); font-size: 0.8125rem; letter-spacing: 0.01em; }
+.pg-kit .pg-ph h1 { font-size: clamp(2.5rem, 1.2rem + 6.4vw, 4.25rem); line-height: 1.02; letter-spacing: -0.035em; text-wrap: balance; max-width: 16ch; }
+.pg-kit .pg-ph--long h1 { font-size: clamp(2.125rem, 1.1rem + 4.8vw, 3.75rem); line-height: 1.05; max-width: 20ch; }
+.pg-kit .pg-lead { margin: 0; max-width: 34ch; font-size: 1.125rem; line-height: 1.45; color: var(--k-muted); text-wrap: pretty; }
+.pg-kit .pg-ph .hp-cta { margin: 4px 0 0; width: 100%; max-width: 420px; }
+.pg-kit .pg-ph .hp-cta .btn { width: 100%; min-height: 56px; padding-inline: 28px; font-size: 1.0625rem; }
+.pg-kit .pg-ph-alt { margin: -8px 0; }
+.pg-kit .pg-ph-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--k-ink); font: 600 1rem/1.2 var(--k-font-body); text-decoration: underline; text-decoration-color: var(--k-line); text-underline-offset: 0.3em; cursor: pointer; }
+.pg-kit .pg-ph-link svg { width: 16px; height: 16px; flex: none; }
+@media (hover: hover) { .pg-kit .pg-ph-link:hover { text-decoration-color: currentColor; } }
+.pg-kit .pg-promise { margin: 0; display: flex; gap: 8px; align-items: flex-start; max-width: 40ch; font-size: 0.875rem; line-height: 1.45; color: var(--k-muted); text-align: left; }
+.pg-kit .pg-promise svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--k-ok, #1a7f4b); }
+.pg-kit .pg-promise b { color: var(--k-ink); font-weight: 650; }
+
+/* The picture: small, pre-made, sized in the markup. It bleeds a little past the gutters on a phone so it reads large. */
+.pg-kit .pg-ph-art { position: relative; margin: 0 -4%; width: 108%; max-width: 520px; min-width: 0; justify-self: center; }
+.pg-kit .pg-ph-img { display: block; width: 100%; height: auto; user-select: none; }
+:root[data-theme="dark"] .pg-kit .pg-ph-img { filter: brightness(0.94); }
+:root:is([data-skin="graphite"], [data-skin="folio"]) .pg-kit .pg-ph-img { filter: grayscale(1) contrast(1.05); }
+.pg-kit .pg-ph-art--still { margin: 6% 0 0; width: 100%; max-width: 560px; }
+.pg-kit .pg-ph-art--still .pg-still { border-radius: var(--k-r-xl); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 30px 60px -28px rgba(16, 22, 48, 0.45), 0 0 0 1px var(--k-card-border); }
+.pg-kit .pg-ph-art--cut { width: auto; margin: 0; display: grid; place-items: center; }
+.pg-kit .pg-ph-art--cut::before { content: ""; position: absolute; z-index: -1; inset: 8% 4% 0; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--k-accent) 20%, transparent), transparent); }
+.pg-kit .pg-ph-solo { width: auto; max-width: 78vw; height: clamp(180px, 52vw, 240px); object-fit: contain; filter: drop-shadow(0 22px 22px rgba(16, 22, 48, 0.28)); }
+.pg-kit .pg-chip { position: absolute; left: 6%; bottom: 7%; z-index: 3; display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: var(--k-r-chip); background: var(--k-ink); color: var(--k-page); font: 650 0.8125rem/1.2 var(--k-font-label); box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.6); white-space: nowrap; }
+.pg-kit .pg-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--k-ok); box-shadow: 0 0 0 2px color-mix(in srgb, var(--k-page) 40%, transparent); }
+.pg-kit .pg-cut { position: absolute; z-index: 2; right: -4%; top: -15%; width: 34%; max-width: 230px; height: auto; transform: rotate(8deg); }
+/* The inline tool starts right under the hero; the long answer follows it. */
+.pg-kit .pg-ph + .tw { margin-top: clamp(28px, 4vw, 48px); }
+.pg-kit .pg-alt-hero .pg-answer { max-width: 44ch; font-size: 1.0625rem; color: var(--k-muted); }
+.pg-kit .pg-alt-hero .hp-cta { display: flex; flex-wrap: wrap; justify-content: center; }
+.pg-kit .pg-short { display: grid; gap: 8px; max-width: 74ch; margin-top: clamp(40px, 5vw, 72px); }
+.pg-kit .pg-short-k { margin: 0; color: var(--k-muted); }
+.pg-kit .pg-short .pg-answer { max-width: none; font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.25rem); line-height: 1.55; }
+
+@media (min-width: 600px) {
+  .pg-kit .pg-ph .hp-cta { width: auto; max-width: none; }
+  .pg-kit .pg-ph .hp-cta .btn { width: auto; }
+  .pg-kit .pg-lead { max-width: 46ch; font-size: 1.1875rem; }
+  .pg-kit .pg-ph-solo { height: clamp(220px, 30vw, 300px); }
 }
 @media (min-width: 900px) {
-  .pg-kit .pg-hero-studio .pg-hero-grid { padding: 8px 4px 0; }
-  .pg-kit .pg-hero-studio .pg-hero-copy { grid-template-columns: minmax(0, 1fr) auto; column-gap: 32px; }
-  .pg-kit .pg-hero-studio .pg-hero-copy > * { grid-column: 1; }
-  .pg-kit .pg-hero-studio .pg-hero-copy > .hp-cta { display: flex; grid-column: 2; grid-row: 1 / span 4; align-self: end; margin: 0; }
-  .pg-kit .pg-hero-studio .hp-cta.hp-cta-own { flex-wrap: nowrap; }
-  .pg-kit .pg-hero-studio .hp-cta.hp-cta-own > .btn-ghost { display: inline-flex; }
-  .pg-kit .pg-hero-studio .pg-hero-copy > .pg-answer { max-width: 80ch; }
-  .pg-kit .pg-crumbs:has(+ .pg-hero-studio) { padding-top: 20px; }
+  .pg-kit .pg-ph::before { inset: -140px -12% -8% 30%; background: radial-gradient(50% 50% at 62% 52%, color-mix(in srgb, var(--k-accent) 14%, transparent), transparent 72%); }
+  .pg-kit .pg-ph .pg-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 0.94fr); gap: clamp(24px, 4vw, 64px); padding: clamp(24px, 4vw, 64px) 0 clamp(8px, 2vw, 24px); justify-items: stretch; }
+  .pg-kit .pg-ph .pg-hero-copy { justify-items: start; text-align: left; gap: 20px; }
+  .pg-kit .pg-ph h1 { font-size: clamp(3rem, 0.6rem + 4vw, 4.5rem); max-width: 14ch; }
+  .pg-kit .pg-ph--long h1 { font-size: clamp(2.5rem, 0.6rem + 3.2vw, 3.75rem); max-width: 18ch; }
+  .pg-kit .pg-lead { max-width: 42ch; font-size: 1.25rem; }
+  .pg-kit .pg-ph-alt { margin: -12px 0 -8px -8px; }
+  .pg-kit .pg-alt-hero .hp-cta { justify-content: flex-start; }
+  .pg-kit .pg-alt-hero .pg-answer { max-width: 52ch; }
+  .pg-kit .pg-ph-art { margin: 0; width: 100%; max-width: 600px; justify-self: end; }
+  .pg-kit .pg-ph-art--still { margin-top: 8%; }
+  .pg-kit .pg-ph-art--cut { justify-self: center; }
+  .pg-kit .pg-ph-solo { height: clamp(260px, 26vw, 360px); }
+  .pg-kit .pg-hero-tool .pg-ph-art--own { max-width: 500px; }
+  .pg-kit .pg-ph-plain .pg-hero-grid, .pg-kit .pg-alt-hero.pg-ph-plain .pg-hero-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Hub hero: the job's photo fills the field; the copy sits on a glass card over it; the job's object stands on the right. */
@@ -538,17 +570,6 @@
 :root:is([data-skin="graphite"], [data-skin="folio"]) .pg-kit .pg-hero-art img { filter: grayscale(1) drop-shadow(0 24px 28px rgba(0, 0, 0, 0.4)); }
 @media (max-width: 899px) { .pg-kit .pg-hero-art img { max-width: 300px; } .pg-kit .pg-hero-job { min-height: 0; } }
 @media (max-width: 559px) { .pg-kit .pg-hero-art img { max-width: 220px; } }
-
-/* Feature hero: the theme's field (a kit picture where the theme has one) and the product in a frame. */
-.pg-kit .pg-stage { position: relative; margin: 0; min-width: 0; }
-.pg-kit .pg-stage > .pg-still { display: block; width: 100%; height: auto; }
-.pg-kit .pg-frame-art { position: relative; aspect-ratio: 5 / 4; overflow: hidden; border-radius: max(0px, calc(var(--k-r-xl) - var(--k-frame-pad))); background: var(--k-field); }
-.pg-kit .pg-frame-art .pg-art { position: absolute; inset: 8% 7%; margin: 0; aspect-ratio: auto; overflow: hidden; border: 0; border-radius: var(--k-r-lg); background: var(--surface-2); box-shadow: var(--k-card-shadow); animation: none; }
-.pg-kit .pg-chip { position: absolute; left: calc(var(--k-frame-pad) + 12px); bottom: calc(var(--k-frame-pad) + 12px); z-index: 3; display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: var(--k-r-chip); background: var(--k-ink); color: var(--k-page); font: 650 var(--k-fs-xs)/1.2 var(--k-font-label); box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.6); }
-.pg-kit .pg-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--k-ok); box-shadow: 0 0 0 2px color-mix(in srgb, var(--k-page) 40%, transparent); }
-.pg-kit .pg-cut { position: absolute; z-index: 2; right: -3%; top: -12%; width: 26%; max-width: 200px; height: auto; transform: rotate(8deg); }
-@media (max-width: 899px) { .pg-kit .pg-stage { max-width: 640px; } .pg-kit .pg-cut { width: 22%; top: 2%; /* stacked: the trust line is right above */ } }
-@media (max-width: 559px) { .pg-kit .pg-frame-art { aspect-ratio: 1 / 0.86; } }
 
 /* Every tool and any hub without a job photo keep a clean field. */
 .pg-kit .pg-widget { margin-top: clamp(40px, 5vw, 72px); }
@@ -648,26 +669,35 @@
 .pg-kit .pg-end em { color: inherit; opacity: 0.92; }
 .pg-kit .pg-end h2 { color: var(--k-deep-ink); }
 
-/* ---------- Motion (transform and opacity, the kit's ease) ---------- */
+/* ---------- Motion (transform and opacity, the kit's ease) ----------
+   One short rise on load (done inside 600 ms), then a slow drift on the hero picture and its chip. The drift pauses while
+   the picture is off screen (PH_JS sets .is-off) and nothing moves under reduced motion or the site's "Pause motion"
+   (html.lh-still). The picture never fades in, so it paints with the page. */
 @media (prefers-reduced-motion: no-preference) {
-  .pg-kit .pg-hero-copy > * { animation: pg-rise 600ms var(--k-ease) both; }
-  .pg-kit .pg-hero-copy > :nth-child(2) { animation-delay: 50ms; }
-  .pg-kit .pg-hero-copy > :nth-child(3) { animation-delay: 100ms; }
-  .pg-kit .pg-hero-copy > :nth-child(4) { animation-delay: 150ms; }
-  .pg-kit .pg-hero-art img, .pg-kit .pg-stage { animation: pg-lift 800ms var(--k-ease) 80ms both; }
+  .pg-kit .pg-hero-copy > * { animation: pg-rise 400ms var(--k-ease) both; }
+  .pg-kit .pg-hero-copy > :nth-child(2) { animation-delay: 40ms; }
+  .pg-kit .pg-hero-copy > :nth-child(3) { animation-delay: 80ms; }
+  .pg-kit .pg-hero-copy > :nth-child(4) { animation-delay: 120ms; }
+  .pg-kit .pg-hero-copy > :nth-child(n + 5) { animation-delay: 160ms; }
+  .pg-kit .pg-hero-art img, .pg-kit .pg-stage { animation: pg-lift 560ms var(--k-ease) 40ms both; }
+  .pg-kit .pg-ph-art { animation: pg-settle 560ms var(--k-ease) both; }
+  .pg-kit .pg-ph-img { animation: pg-drift 7s ease-in-out 600ms infinite alternate; }
+  .pg-kit .pg-chip { animation: pg-drift 5.5s ease-in-out 900ms infinite alternate-reverse; }
   .pg-kit .pg-cut { animation: pg-bob 4.6s ease-in-out 1s infinite alternate; }
+  .pg-kit .pg-ph-art.is-off :is(.pg-ph-img, .pg-chip, .pg-cut) { animation-play-state: paused; }
+  html.lh-still .pg-kit .pg-ph :is(.pg-hero-copy > *, .pg-ph-art, .pg-ph-img, .pg-chip, .pg-cut) { animation: none; }
 }
-@keyframes pg-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes pg-rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes pg-lift { from { opacity: 0; transform: translateY(22px) scale(0.985); } }
+@keyframes pg-settle { from { transform: translateY(18px) scale(0.975); } }
+@keyframes pg-drift { from { translate: 0 3px; } to { translate: 0 -7px; } }
 @keyframes pg-bob { from { translate: 0 4px; } to { translate: 0 -8px; } }
-@media (prefers-reduced-motion: reduce) { .pg-kit .pg-cut { animation: none; } }
 :root[data-skin="contrast"] .pg-kit * { animation: none !important; }
 
 /* ---------- Phone ---------- */
 @media (max-width: 559px) {
-  .pg-kit .pg-hero { border-radius: var(--k-r-lg); }
-  .pg-kit .pg-hero-grid { padding: var(--k-s-3); }
-  .pg-kit .pg-hero-feat .pg-hero-grid { padding: var(--k-s-5) var(--k-s-4); }
+  .pg-kit .pg-hero-job { border-radius: var(--k-r-lg); }
+  .pg-kit .pg-hero-job .pg-hero-grid { padding: var(--k-s-3); }
   .pg-kit .pg-vault-a { grid-template-columns: minmax(0, 1fr); }
   .pg-kit .pg-vault-a > .pg-link { grid-column: 1; }
   .pg-kit .pg-sec { margin-top: 44px; }
@@ -676,9 +706,7 @@
 
 /* ---------- Mobile readiness (checked by docs/redesign/audit-pages-mobile.js at 360, 390, 768 and 1024 px) ----------
    44 px targets, body copy at 16 px on phones and tablets (15 px from 1200 px), labels never under 13 px. */
-.pg-kit .pg-crumbs a { min-height: 44px; min-width: 44px; justify-content: center; }
 .pg-kit .pg-for, .pg-kit .k-faq details > :not(summary), .pg-kit .pg-tile-t small, .pg-kit .pg-feat-t small, .pg-kit .k-related .k-card p, .pg-kit .pg-dir .hp-tool small { font-size: 1rem; }
-.pg-kit .pg-chip { font-size: 0.8125rem; }
 .pg-kit :is(.k-label, .pg-sub, .pg-label, .pg-dir .hp-dir-label) { font-size: max(var(--k-label-size, 0.8125rem), 0.8125rem); }
 .pg-kit .pg-dir .chip, .pg-kit .hp-chips .chip { min-height: 44px; }
 .pg-kit .pg-widget :is(input, select, textarea, button) { min-height: 44px; }

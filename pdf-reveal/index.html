@@ -37,7 +37,7 @@
 <script>try{var t=localStorage.getItem('le-theme')||localStorage.getItem('it-theme');if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(t!=='dark')t='light';document.documentElement.setAttribute('data-theme',t);var k=localStorage.getItem('le-skin')||'aqua';if(k!=='clear')document.documentElement.setAttribute('data-skin',k)}catch(e){}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://justedit.io/pdf-reveal/","url":"https://justedit.io/pdf-reveal/","name":"See and strip a PDF’s hidden data: author, comments","description":"See the author, software, dates, comments, attachments, hidden text and earlier versions inside a PDF, then remove them. Done on your device.","inLanguage":"en","dateModified":"2026-11-22","isPartOf":{"@type":"WebSite","name":"JustEdit","url":"https://justedit.io/"},"about":{"@id":"https://justedit.io/pdf-reveal/#app"},"speakable":{"@type":"SpeakableSpecification","cssSelector":["#pg-title",".pg-answer"]},"primaryImageOfPage":{"@type":"ImageObject","url":"https://justedit.io/assets/photos/pages/og/pdf-reveal.jpg","width":1200,"height":630}},{"@type":"SoftwareApplication","@id":"https://justedit.io/pdf-reveal/#app","name":"What does this PDF reveal? | JustEdit","url":"https://justedit.io/pdf-reveal/","description":"See the author, software, dates, comments, attachments, hidden text and earlier versions inside a PDF, then remove them. Done on your device.","applicationCategory":"BusinessApplication","operatingSystem":"Any","browserRequirements":"A current version of Chrome, Edge, Safari or Firefox","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Who made it, with what software, and when","Comments, attached files, form answers and links to outside addresses","Text you cannot see: invisible, white on white, off the page, or under a picture or shape","Earlier versions and unused leftovers still inside the file","Page previews, and camera or location details in pictures"]},{"@type":"HowTo","name":"How to use what does this PDF reveal? in JustEdit","description":"Lists what travels with a PDF besides the visible pages, in plain language: who made it and when, comments, attached files, form answers, hidden text, earlier versions and more. Then you can remove it in one step.","tool":{"@type":"HowToTool","name":"A current web browser"},"step":[{"@type":"HowToStep","position":1,"name":"Open the PDF","text":"Open the PDF, choose Protect, then What does this PDF reveal?","url":"https://justedit.io/pdf-reveal/#pg-step-1"},{"@type":"HowToStep","position":2,"name":"Read the report","text":"Read the report, grouped by kind of detail.","url":"https://justedit.io/pdf-reveal/#pg-step-2"},{"@type":"HowToStep","position":3,"name":"Remove what you do not want to send","text":"Remove what you do not want to send, or all of it, and download the cleaned copy.","url":"https://justedit.io/pdf-reveal/#pg-step-3"}]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://justedit.io/"},{"@type":"ListItem","position":2,"name":"PDF and documents","item":"https://justedit.io/pdf/"},{"@type":"ListItem","position":3,"name":"What does this PDF reveal?","item":"https://justedit.io/pdf-reveal/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does removing this change the pages?","acceptedAnswer":{"@type":"Answer","text":"No. It removes data around the pages, not the content you see. The check reads the file as you opened it, not later edits in the studio."}},{"@type":"Question","name":"Is every hidden item found?","acceptedAnswer":{"@type":"Answer","text":"The common ones are. An unusual file may hold something the check does not recognise, so read important files yourself too."}},{"@type":"Question","name":"What about a password-protected PDF?","acceptedAnswer":{"@type":"Answer","text":"The details can be read in some cases, but they can only be removed once the password has been taken off the file."}}]}]}</script>
 </head>
-<body class="le-built pg-body pg-kit" data-cat="pdf">
+<body class="le-built pg-body pg-kit" data-le-section="pdf">
 <a class="skip" href="#main">Skip to content</a>
 <div class="le-app">
   <aside class="le-side" data-fill aria-label="Menu"></aside>
@@ -45,27 +45,30 @@
     <header class="le-top" data-fill></header>
     <main id="main" class="le-content">
       <div class="pg">
-        <nav class="pg-crumbs" aria-label="Breadcrumb"><ol><li><a href="../">Home</a></li><li><a href="../pdf/">PDF and documents</a></li><li aria-current="page">What does this PDF reveal?</li></ol></nav>
-        <section class="pg-hero k-hero k-hue--photo k-texture pg-hero-feat" aria-labelledby="pg-title">
+        <section class="pg-hero pg-ph pg-hero-feat" aria-labelledby="pg-title">
           <div class="pg-hero-grid">
             <div class="pg-hero-copy">
               <p class="k-label pg-eyebrow">What does this PDF reveal?</p>
               <h1 class="k-display" id="pg-title">See what a PDF carries <em>before you send it.</em></h1>
-              <p class="pg-answer">Lists what travels with a PDF besides the visible pages, in plain language: who made it and when, comments, attached files, form answers, hidden text, earlier versions and more. Then you can remove it in one step. It is free, needs no account and runs in your browser, so your files are never uploaded.</p>
+              <p class="pg-lead">Author, comments, attachments and hidden text.</p>
               <div class="k-actions hp-cta">
               <a class="btn btn-gold btn-lg" href="../pdf-studio/?panel=security&job=reveal">Check a PDF<svg data-icon="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            </div>
               
+              <p class="pg-promise"><svg data-icon="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span><b>Free, no account.</b> Works offline. Your bills, IDs, and photos never leave your device.</span></p>
             </div>
-              <ul class="k-trust pg-kicker"><li><svg data-icon="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Free</li><li><svg data-icon="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>No account</li><li><svg data-icon="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Works offline. Your bills, IDs, and photos never leave your device.</li></ul>
-            </div>
-            <figure class="pg-stage k-frame k-frame--tilt">
-              <img class="pg-still" src="../assets/photos/pages/fam/fam-privacy.webp" width="1200" height="900" alt="Photo privacy check showing where, when and what took the photo" decoding="async" fetchpriority="high">
+            <figure class="pg-ph-art pg-ph-art--still" data-ph-art>
+              <img class="pg-ph-img pg-still" src="../assets/photos/pages/fam/fam-privacy.webp" width="1200" height="900" alt="Photo privacy check showing where, when and what took the photo" decoding="async" fetchpriority="high">
               <span class="pg-chip" aria-hidden="true"><i></i>Saved on this device</span>
-              <img class="pg-cut pg-deco" src="../assets/photos/pages/fam/peek-privacy.webp" width="480" height="473" alt="" loading="lazy" decoding="async">
+              <img class="pg-cut" src="../assets/photos/pages/fam/peek-privacy.webp" width="480" height="473" alt="" decoding="async">
             </figure>
           </div>
         </section>
         
+        <section class="pg-sec pg-short" aria-label="In short">
+          <p class="k-label pg-short-k">In short</p>
+          <p class="pg-answer">Lists what travels with a PDF besides the visible pages, in plain language: who made it and when, comments, attached files, form answers, hidden text, earlier versions and more. Then you can remove it in one step. It is free, needs no account and runs in your browser, so your files are never uploaded.</p>
+        </section>
         
         <section class="pg-sec pg-does" aria-labelledby="pg-does-title">
           <div class="k-section-head pg-head">
@@ -193,6 +196,7 @@
 <button class="le-scrim" type="button" data-scrim hidden tabindex="-1" aria-label="Close menu"></button>
 <script src="../assets/js/app.js"></script>
 <script src="../assets/js/le-footer.js" defer></script>
+<script>(function(){var a=document.querySelector('[data-ph-art]');if(!a||!('IntersectionObserver' in window))return;new IntersectionObserver(function(x){a.classList.toggle('is-off',!x[0].isIntersecting)},{threshold:0.05}).observe(a)})();</script>
 <script>(function(){if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;var S='.pg-sec .k-section-head,.pg-sec .k-card,.pg-sec .k-frame,.pg-sec .k-faq,.pg-sec .pg-sample-parts,.pg-group .k-card',vh=innerHeight,els=[].filter.call(document.querySelectorAll(S),function(el){return !el.closest('.pg-hx,.pg-hero,.hp-dir-list')&&!(el.parentElement&&el.parentElement.closest(S))&&el.getBoundingClientRect().top>vh*0.92});if(!els.length)return;var io=new IntersectionObserver(function(x){var k=0;x.forEach(function(i){if(!i.isIntersecting)return;var el=i.target;io.unobserve(el);el.style.transitionDelay=Math.min(k++,6)*50+'ms';el.classList.add('is-in');setTimeout(function(){el.classList.remove('pg-rv','is-in');el.style.transitionDelay=''},1500)})},{threshold:0.1,rootMargin:'0px 0px -6% 0px'});els.forEach(function(el){el.classList.add('pg-rv');io.observe(el)})})();</script>
 </body>
 </html>

@@ -381,7 +381,7 @@ function tail(site, e, clip) {
 </div>
 <button class="le-scrim" type="button" data-scrim hidden tabindex="-1" aria-label="Close menu"></button>
 <script src="../assets/js/app.js"></script>${widgetScripts(e)}${toolScripts(e)}
-<script src="../assets/js/le-footer.js" defer></script>${e.competitor ? (clip ? '\n' + ALT_CLIP_JS : '') + (e.showcase || e.expert ? '\n' + ALT_LZ_JS : '') : (clip ? '\n' + CLIP_JS : '') + (e.kind !== 'feature' ? '\n' + HX_JS : '')}
+<script src="../assets/js/le-footer.js" defer></script>${e.competitor ? (clip ? '\n' + ALT_CLIP_JS : '') + (e.showcase || e.expert ? '\n' + ALT_LZ_JS : '') : (clip ? '\n' + CLIP_JS : '') + (e.kind !== 'feature' ? '\n' + HX_JS : '\n' + PH_JS)}
 ${REVEAL_JS}
 </body>
 </html>
@@ -398,12 +398,6 @@ const REVEAL_JS = `<script>(function(){if(!('IntersectionObserver' in window)||m
 
 const CLIP_JS = `<script>(function(){var v=document.querySelector('[data-pg-video]');if(!v)return;var b=document.querySelector('[data-pg-vbtn]'),f=v.parentNode,io='IntersectionObserver' in window,auto=io&&!!b&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!(navigator.connection&&navigator.connection.saveData),m=auto&&!!v.getAttribute('data-m')&&matchMedia('(max-width: 600px)').matches,p=false,ready=false;function rdy(){f.classList.add('is-ready')}f.classList.add('pg-fade');v.addEventListener('loadeddata',rdy);setTimeout(rdy,3000);function poster(){if(!v.getAttribute('poster')){v.setAttribute('poster',m?v.getAttribute('data-mp'):v.getAttribute('data-poster'));var im=new Image();im.onload=rdy;im.src=v.getAttribute('poster')}if(m)f.classList.add('is-m')}function go(){if(p)return;if(!ready){ready=true;}v.play().catch(function(){})}if(!io){poster();return}new IntersectionObserver(function(x,o){if(x[0].isIntersecting){poster();o.disconnect()}},{rootMargin:'600px 0px'}).observe(v);if(!auto)return;v.removeAttribute('controls');b.hidden=false;function t(){b.setAttribute('aria-pressed',p?'true':'false');b.lastChild.textContent=p?'Play':'Pause';f.classList.toggle('is-paused',p)}b.addEventListener('click',function(){p=!p;if(p)v.pause();else go();t()});new IntersectionObserver(function(x){x.forEach(function(i){if(i.isIntersecting)go();else v.pause()})},{threshold:0.35}).observe(v);t()})();</script>`;
 
-function crumbs(trail) {
-  const items = trail.map((t, i) => i === trail.length - 1
-    ? `<li aria-current="page">${esc(t[0])}</li>`
-    : `<li><a href="${t[1]}">${esc(t[0])}</a></li>`).join('');
-  return `<nav class="pg-crumbs" aria-label="Breadcrumb"><ol>${items}</ol></nav>`;
-}
 function crumbsLD(trail) {
   return { '@type': 'BreadcrumbList', itemListElement: trail.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t[0], item: t[2] })) };
 }
@@ -898,45 +892,95 @@ function showcaseHero(site, e, count) {
       </section>`;
 }
 
-/* The feature hero: the theme's own field (a kit picture where the theme has one), the copy, and the product in a device
-   frame (a still from the media hub, or the HTML composition of the real UI), with the family's cut-out leaning on its edge. */
-function featureHero(site, e, cta, trust) {
-  const cut = cutFor(e);
-  const still = stillFor(e);
-  const cutImg = cut ? `<img class="pg-cut pg-deco" src="../${cut.src}" width="${cut.w}" height="${cut.h}" alt="" loading="lazy" decoding="async">` : '';
-  const inner = still
-    ? `<img class="pg-still" src="../${still.src}" width="${still.w}" height="${still.h}" alt="${esc(still.alt)}" decoding="async" fetchpriority="high">`
-    : `<div class="pg-frame-art" aria-hidden="true">${art(e.art)}</div>`;
-  if (e.tool) {
-    return `<section class="pg-hero k-hero k-hue--photo k-texture pg-hero-feat pg-hero-tool${INLINE_TOOLS[e.tool] && INLINE_TOOLS[e.tool].studioLayout ? ' pg-hero-studio' : ''}" aria-labelledby="pg-title">
+/* ---------- The feature hero (December 2026) ----------
+   An open hero, no card and no breadcrumb (the BreadcrumbList stays in the JSON-LD; body[data-le-section] tells the header
+   which section this is, as the breadcrumb did). Phone first: the name of the tool, a large headline, one short line, one
+   button, the privacy line, then the picture, large. From 900 px the copy is on the left and the picture on the right.
+   The picture is small and pre-made, sized in the markup, and loads with the page (fetchpriority high):
+     1. the page's own hero art, assets/photos/pages/hero/<slug>-640.webp and -1040.webp (scripts/gen-media/hero-art.py);
+     2. else the family's still with the family's cut-out standing large on its edge;
+     3. a page with an inline tool and no art of its own shows the cut-out alone, so the tool stays near the top.
+   The long answer-first paragraph (.pg-answer, the speakable one) sits right under the hero and the tool. Motion is in
+   pages.css: one short rise on load, a slow drift on the picture, none under reduced motion or "Pause motion". */
+const HERO_ART_ALT = {
+  'background-remover': 'A photo of two friends, and the same two friends cut out on a transparent grid',
+  'photo-editor': 'A mountain lake photo in warm colour and in black and white, a skater cut-out and a camera lens',
+  'collage-maker': 'Four photos set in a rounded collage, with a stack of instant photos and a butterfly',
+  'upscale-image': 'A small blocky photo of a mountain lake beside the same photo large and sharp',
+  'photo-enhancer': 'One photo split in two: dark and dull on the left, bright and clear on the right',
+  'object-remover': 'A beach photo before and after a red kayak is removed from the water',
+  'compress-pdf': 'Invoice pages held by a binder clip, with a smaller copy beside them',
+  'compress-pdf-to-100kb': 'A rent receipt page with a small copy of it, a binder clip and a key',
+  'pdf-editor': 'Two business documents with a fountain pen and a rubber stamp',
+  'edit-pdf-text': 'A document page with a pencil and wooden printing letters',
+  'pdf-to-word': 'A PDF page and an editable document, with a folded paper bird',
+  'word-to-pdf': 'Two office documents becoming PDF pages, with a folded paper bird',
+  'resume-maker': 'Three CV designs fanned out, with a fountain pen',
+  'invoice-maker': 'A tax invoice and a proforma invoice beside an old cash register',
+  'qr-code-maker': 'A Wi-Fi sign and an invitation with QR codes, and a girl holding up her phone',
+  'design-templates': 'Four ready-made designs: a sale post, a brunch poster, a snack advert and a magazine cover',
+  'invitation-maker': 'Wedding, birthday and baby shower invitations with pink roses and blossom',
+  'gradient-maker': 'Four soft colour gradients as rounded tiles, with a paint roller',
+};
+/* Which header section a page belongs to (assets/js/app.js SECTION_OF; it used to read this from the breadcrumb). */
+const NAV_SECTION = { photo: 'photo', photographers: 'photo', social: 'photo', sellers: 'photo', expert: 'photo', pdf: 'pdf', office: 'pdf', 'convert-to-pdf': 'convert', 'convert-pdf': 'convert', tools: 'tools', recipes: 'recipes' };
+function navSection(parent) { return parent ? (NAV_SECTION[parent.url.replace(/\/$/, '')] || '') : ''; }
+function withSection(html, parent) { return html.replace(/<body class="([^"]*)"(?![^>]*data-le-section)/, '<body class="$1" data-le-section="' + navSection(parent) + '"'); }
+function heroArtFor(e) {
+  const b = 'assets/photos/pages/hero/' + e.url.replace(/\/$/, '');
+  if (!has(b + '-640.webp') || !has(b + '-1040.webp')) return null;
+  const [w, h] = imgSize(b + '-1040.webp');
+  return { sm: b + '-640.webp', lg: b + '-1040.webp', w, h, alt: HERO_ART_ALT[e.url.replace(/\/$/, '')] || '' };
+}
+/* The hero's one line: the page's own short lead, else the first sentence of its summary, else (when that runs long) its tagline. */
+function heroLead(e) {
+  if (e.toolLead || e.lead) return e.toolLead || e.lead;
+  const first = (e.summary || '').trim().split(/(?<=[.!?])\s/)[0];
+  return first && first.length <= 150 ? first : (e.tagline ? e.tagline.replace(/[.]?$/, '.') : first);
+}
+const PROMISE = (first) => `<p class="pg-promise">${svg('lock')}<span><b>${first}</b> Works offline. Your bills, IDs, and photos never leave your device.</span></p>`;
+function heroPicture(e) {
+  const own = heroArtFor(e);
+  const chip = '<span class="pg-chip" aria-hidden="true"><i></i>Saved on this device</span>';
+  if (own) return `<figure class="pg-ph-art pg-ph-art--own" data-ph-art>
+              <img class="pg-ph-img" src="../${own.lg}" srcset="../${own.sm} 640w, ../${own.lg} 1040w" sizes="(max-width: 599px) 213px, (max-width: 899px) 320px, 520px" width="${own.w}" height="${own.h}" alt="${esc(own.alt)}" decoding="async" fetchpriority="high">
+              ${chip}
+            </figure>`;
+  const cut = cutFor(e), still = stillFor(e);
+  const cutImg = (cls) => cut ? `<img class="${cls}" src="../${cut.src}" width="${cut.w}" height="${cut.h}" alt="" decoding="async"${e.tool || !still ? ' fetchpriority="high"' : ''}>` : '';
+  if (e.tool || !still) return cut ? `<figure class="pg-ph-art pg-ph-art--cut" data-ph-art>
+              ${cutImg('pg-ph-img pg-ph-solo')}
+            </figure>` : '';
+  return `<figure class="pg-ph-art pg-ph-art--still" data-ph-art>
+              <img class="pg-ph-img pg-still" src="../${still.src}" width="${still.w}" height="${still.h}" alt="${esc(still.alt)}" decoding="async" fetchpriority="high">
+              ${chip}
+              ${cutImg('pg-cut')}
+            </figure>`;
+}
+function featureHero(site, e, cta) {
+  const pic = heroPicture(e);
+  return `<section class="pg-hero pg-ph pg-hero-feat${e.tool ? ' pg-hero-tool' : ''}${pic ? '' : ' pg-ph-plain'}${plain(e.headline).length > 44 ? ' pg-ph--long' : ''}" aria-labelledby="pg-title">
           <div class="pg-hero-grid">
             <div class="pg-hero-copy">
               <p class="k-label pg-eyebrow">${esc(e.title)}${e.status === 'beta' ? ' · Beta' : ''}</p>
               <h1 class="k-display" id="pg-title">${headline(e.headline)}</h1>
-              <p class="pg-answer">${esc(e.toolLead || answer(e))}</p>
+              <p class="pg-lead">${esc(heroLead(e))}</p>
               ${cta}
-              ${trust}
+              ${PROMISE('Free, no account.')}
             </div>
-          </div>
-        </section>`;
-  }
-  return `<section class="pg-hero k-hero k-hue--photo k-texture pg-hero-feat" aria-labelledby="pg-title">
-          <div class="pg-hero-grid">
-            <div class="pg-hero-copy">
-              <p class="k-label pg-eyebrow">${esc(e.title)}${e.status === 'beta' ? ' · Beta' : ''}</p>
-              <h1 class="k-display" id="pg-title">${headline(e.headline)}</h1>
-              <p class="pg-answer">${esc(answer(e))}</p>
-              ${cta}
-              ${trust}
-            </div>
-            <figure class="pg-stage k-frame${still ? '' : ' k-frame--device'} k-frame--tilt">
-              ${inner}
-              <span class="pg-chip" aria-hidden="true"><i></i>Saved on this device</span>
-              ${cutImg}
-            </figure>
+            ${pic}
           </div>
         </section>`;
 }
+/* The answer-first paragraph, right under the hero (and under the tool, where the page has one). */
+function answerHTML(e) {
+  return `<section class="pg-sec pg-short" aria-label="In short">
+          <p class="k-label pg-short-k">In short</p>
+          <p class="pg-answer">${esc(answer(e))}</p>
+        </section>`;
+}
+/* The hero picture's slow drift runs only while it is on screen (pages.css pauses it otherwise). */
+const PH_JS = `<script>(function(){var a=document.querySelector('[data-ph-art]');if(!a||!('IntersectionObserver' in window))return;new IntersectionObserver(function(x){a.classList.toggle('is-off',!x[0].isIntersecting)},{threshold:0.05}).observe(a)})();</script>`;
 
 /* ---------- Art: small, honest compositions of the real UI, in HTML and CSS ---------- */
 const IMG = (f, w, h, alt) => `<img src="../assets/img/home/${f}" width="${w}" height="${h}" alt="${alt || ''}" decoding="async">`;
@@ -1020,7 +1064,7 @@ function hubPage(site, e) {
         </section>` : ''}
         ${closeHTML(e, null, e.tagline + '. Free, no account. Works offline. Your bills, IDs, and photos never leave your device.')}` + end;
   }
-  return top + `        ${crumbs(trail) + '\n        ' + hubHero(site, e, cta)}
+  return top + `        ${hubHero(site, e, cta)}
         ${flowHTML(hubSteps(e))}${agentSetupHTML(e)}
         <section class="pg-sec pg-cat${e.directory ? ' pg-cat-dir' : ''}" aria-labelledby="pg-cat-title" data-gg="${HUB_GG[e.id] || 'studios'}">
           ${sectionHead('pg-cat-title', count + ' tools and features', e.directory ? 'Which tool do I need?' : 'What can I do here?', e.directory ? 'Search or filter by kind. Each tool does one job on its own page, offline, on this device.' : 'Grouped by job. Each one opens in your browser and keeps your files on this device.')}
@@ -1539,17 +1583,17 @@ function featurePage(site, e) {
   const related = site.items(e.related);
   const near = siblings(site, e, parent, new Set(related.map((r) => r.id)));
   const hubs = site.items([].concat(e.parents || [], e.audiences || [])).filter((h) => site.hasPage(h));
-  const second = e.secondary ? `<a class="btn btn-ghost btn-lg" href="../${e.secondary.href}">${esc(e.secondary.label)}</a>` : '';
   const clip = clipFor(e);
-  return head(site, e, [page, app, howto, crumbsLD(trail), faqLD(e)].concat(e.showcase ? [showcaseLD(e)] : [])) + `        ${crumbs(trail)}
-        ${featureHero(site, e, e.tool ? `<div class="k-actions hp-cta${INLINE_TOOLS[e.tool].own ? ' hp-cta-own' : ''}">
+  const alt = (el) => el ? `<p class="pg-ph-alt">${el}</p>` : '';
+  return withSection(head(site, e, [page, app, howto, crumbsLD(trail), faqLD(e)].concat(e.showcase ? [showcaseLD(e)] : [])), parent) + `        ${featureHero(site, e, e.tool ? `<div class="k-actions hp-cta">
               ${INLINE_TOOLS[e.tool].own ? `<a class="btn btn-gold btn-lg" href="../${INLINE_TOOLS[e.tool].own.href}">${esc(INLINE_TOOLS[e.tool].own.label)}${svg('arrow')}</a>` : `<a class="btn btn-gold btn-lg" href="#tool">${esc(INLINE_TOOLS[e.tool].cta)}${svg('arrow')}</a>`}
-              ${launchEl(e, 'btn btn-ghost btn-lg', '../', esc(INLINE_TOOLS[e.tool].studio))}
-            </div>` : `<div class="k-actions hp-cta">
+            </div>
+              ${alt(launchEl(e, 'pg-ph-link', '../', esc(INLINE_TOOLS[e.tool].studio) + svg('arrow')))}` : `<div class="k-actions hp-cta">
               ${launchEl(e, 'btn btn-gold btn-lg', '../', esc(e.launchLabel) + svg('arrow'))}
-              ${second}
-            </div>`, `<ul class="k-trust pg-kicker"><li>${svg('check')}Free</li><li>${svg('check')}No account</li><li>${svg('check')}Works offline. Your bills, IDs, and photos never leave your device.</li></ul>`)}
-        ${toolHTML(e)}${widgetHTML(e)}${e.sample ? '\n        ' + sampleHTML(e) : ''}${e.showcase ? '\n        ' + showcaseHTML(e) : ''}${e.sizesTable ? '\n        ' + sizesTableHTML(e) : ''}
+            </div>
+              ${alt(e.secondary ? `<a class="pg-ph-link" href="../${e.secondary.href}">${esc(e.secondary.label)}${svg('arrow')}</a>` : '')}`)}
+        ${toolHTML(e)}${widgetHTML(e)}
+        ${answerHTML(e)}${e.sample ? '\n        ' + sampleHTML(e) : ''}${e.showcase ? '\n        ' + showcaseHTML(e) : ''}${e.sizesTable ? '\n        ' + sizesTableHTML(e) : ''}
         ${listHTML(site, e)}
         <section class="pg-sec pg-does" aria-labelledby="pg-does-title">
           ${sectionHead('pg-does-title', 'What it does', 'What can ' + plain(e.title).replace(/^[A-Z](?![A-Z])/, (c) => c.toLowerCase()) + ' do?', '')}
@@ -1835,7 +1879,7 @@ function comparePage(site, c) {
     step: c.switch.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: stepName(s), text: s, url: url + '#pg-step-' + (i + 1) })),
   };
   const second = c.secondary ? `<a class="btn btn-ghost btn-lg" href="../${c.secondary.href}">${esc(c.secondary.label)}</a>` : '';
-  const hero = `<section class="pg-hero k-hero k-hue--photo k-texture pg-hero-feat pg-alt-hero" aria-labelledby="pg-title">
+  const hero = `<section class="pg-hero pg-ph pg-hero-feat pg-alt-hero" aria-labelledby="pg-title">
           <div class="pg-hero-grid">
             <div class="pg-hero-copy">
               <p class="k-label pg-eyebrow">${esc(c.title)} · Updated <time datetime="${date}">${esc(c.checked)}</time></p>
@@ -1845,7 +1889,7 @@ function comparePage(site, c) {
               ${launchEl(c, 'btn btn-gold btn-lg', '../', esc(c.launchLabel) + svg('arrow'))}
               ${second}
             </div>
-              <ul class="k-trust pg-kicker"><li>${svg('check')}Free</li><li>${svg('check')}No sign-up</li><li>${svg('check')}Works offline. Your bills, IDs, and photos never leave your device.</li></ul>
+              ${PROMISE('Free, no sign-up.')}
             </div>
             ${altClipHTML(c, clip)}
           </div>
@@ -1884,8 +1928,7 @@ function comparePage(site, c) {
           </ul>
           <p class="pg-also pg-alt-tm">${esc(c.trademark)} Product names are used only to describe and compare.</p>
         </section>` : `<p class="pg-also pg-alt-tm">${esc(c.trademark)}</p>`;
-  const html = head(site, c, [page, app, howto, crumbsLD(trail), faqLD(c)]) + `        ${crumbs(trail)}
-        ${hero}
+  const html = withSection(head(site, c, [page, app, howto, crumbsLD(trail), faqLD(c)]), parent) + `        ${hero}
         ${table}
         ${altExpertHTML(site, c)}
         ${altShowcaseHTML(site, c)}

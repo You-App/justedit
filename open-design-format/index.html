@@ -37,7 +37,7 @@
 <script>try{var t=localStorage.getItem('le-theme')||localStorage.getItem('it-theme');if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(t!=='dark')t='light';document.documentElement.setAttribute('data-theme',t);var k=localStorage.getItem('le-skin')||'aqua';if(k!=='clear')document.documentElement.setAttribute('data-skin',k)}catch(e){}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://justedit.io/open-design-format/","url":"https://justedit.io/open-design-format/","name":"An open, readable design file format for people and AI agents","description":"Save a design as one readable JSON file that a person or an AI agent can write, check and open in the studio. Data only, never code.","inLanguage":"en","dateModified":"2026-11-22","isPartOf":{"@type":"WebSite","name":"JustEdit","url":"https://justedit.io/"},"about":{"@id":"https://justedit.io/open-design-format/#app"},"speakable":{"@type":"SpeakableSpecification","cssSelector":["#pg-title",".pg-answer"]},"primaryImageOfPage":{"@type":"ImageObject","url":"https://justedit.io/assets/photos/pages/og/open-design-format.jpg","width":1200,"height":630}},{"@type":"SoftwareApplication","@id":"https://justedit.io/open-design-format/#app","name":"Open design file format | JustEdit","url":"https://justedit.io/open-design-format/","description":"Save a design as one readable JSON file that a person or an AI agent can write, check and open in the studio. Data only, never code.","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"A current version of Chrome, Edge, Safari or Firefox","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Readable JSON with a published schema","Save with the photos inside, or as a template with empty photo slots","Checked on opening: anything that is not plain design data is refused, and problems are listed with where they are","Shorthand for agents, such as \"x\": \"center\" and \"w\": \"90%\"","Every layer has a short readable id, so a request can say “change the title”"]},{"@type":"HowTo","name":"How to use open design file format in JustEdit","description":"A design is one plain file: pages, layers, text and styles as data. A person or an agent can write one, open it in the studio and keep editing, and the studio saves the same format back.","tool":{"@type":"HowToTool","name":"A current web browser"},"step":[{"@type":"HowToStep","position":1,"name":"In the studio","text":"In the studio, choose File, then Save as design file. Or write a .jedesign.json file yourself.","url":"https://justedit.io/open-design-format/#pg-step-1"},{"@type":"HowToStep","position":2,"name":"Open it from File","text":"Open it from File, Open design file, or from the Your designs panel.","url":"https://justedit.io/open-design-format/#pg-step-2"},{"@type":"HowToStep","position":3,"name":"Edit it in the studio and save it back","text":"Edit it in the studio and save it back.","url":"https://justedit.io/open-design-format/#pg-step-3"}]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://justedit.io/"},{"@type":"ListItem","position":2,"name":"For AI agents","item":"https://justedit.io/ai-agents/"},{"@type":"ListItem","position":3,"name":"Open design file format","item":"https://justedit.io/open-design-format/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can a design file contain scripts?","acceptedAnswer":{"@type":"Answer","text":"No. Scripts, HTML and anything else that is not plain design data are refused when you open the file."}},{"@type":"Question","name":"Where is the format described?","acceptedAnswer":{"@type":"Answer","text":"The JSON Schema is published at justedit.io/schema/design-1.json."}},{"@type":"Question","name":"Are my photos kept in the file?","acceptedAnswer":{"@type":"Answer","text":"Your choice. Save with photos for one self-contained file, or as a template, where photos become empty photo slots."}}]}]}</script>
 </head>
-<body class="le-built pg-body pg-kit" data-cat="photo">
+<body class="le-built pg-body pg-kit" data-le-section="">
 <a class="skip" href="#main">Skip to content</a>
 <div class="le-app">
   <aside class="le-side" data-fill aria-label="Menu"></aside>
@@ -45,27 +45,30 @@
     <header class="le-top" data-fill></header>
     <main id="main" class="le-content">
       <div class="pg">
-        <nav class="pg-crumbs" aria-label="Breadcrumb"><ol><li><a href="../">Home</a></li><li><a href="../ai-agents/">For AI agents</a></li><li aria-current="page">Open design file format</li></ol></nav>
-        <section class="pg-hero k-hero k-hue--photo k-texture pg-hero-feat" aria-labelledby="pg-title">
+        <section class="pg-hero pg-ph pg-hero-feat pg-ph--long" aria-labelledby="pg-title">
           <div class="pg-hero-grid">
             <div class="pg-hero-copy">
               <p class="k-label pg-eyebrow">Open design file format</p>
               <h1 class="k-display" id="pg-title">Designs as plain files <em>people and agents can edit.</em></h1>
-              <p class="pg-answer">A design is one plain file: pages, layers, text and styles as data. A person or an agent can write one, open it in the studio and keep editing, and the studio saves the same format back. It is free, needs no account and runs in your browser, so your files are never uploaded.</p>
+              <p class="pg-lead">A design is one plain file: pages, layers, text and styles as data.</p>
               <div class="k-actions hp-cta">
               <a class="btn btn-gold btn-lg" href="../studio/?tool=design-file">See your designs<svg data-icon="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            </div>
               
+              <p class="pg-promise"><svg data-icon="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span><b>Free, no account.</b> Works offline. Your bills, IDs, and photos never leave your device.</span></p>
             </div>
-              <ul class="k-trust pg-kicker"><li><svg data-icon="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Free</li><li><svg data-icon="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>No account</li><li><svg data-icon="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Works offline. Your bills, IDs, and photos never leave your device.</li></ul>
-            </div>
-            <figure class="pg-stage k-frame k-frame--tilt">
-              <img class="pg-still" src="../assets/photos/pages/fam/fam-code.webp" width="1200" height="900" alt="A .jedesign.json file beside the design it renders" decoding="async" fetchpriority="high">
+            <figure class="pg-ph-art pg-ph-art--still" data-ph-art>
+              <img class="pg-ph-img pg-still" src="../assets/photos/pages/fam/fam-code.webp" width="1200" height="900" alt="A .jedesign.json file beside the design it renders" decoding="async" fetchpriority="high">
               <span class="pg-chip" aria-hidden="true"><i></i>Saved on this device</span>
-              <img class="pg-cut pg-deco" src="../assets/photos/pages/fam/peek-code.webp" width="469" height="480" alt="" loading="lazy" decoding="async">
+              <img class="pg-cut" src="../assets/photos/pages/fam/peek-code.webp" width="469" height="480" alt="" decoding="async">
             </figure>
           </div>
         </section>
         
+        <section class="pg-sec pg-short" aria-label="In short">
+          <p class="k-label pg-short-k">In short</p>
+          <p class="pg-answer">A design is one plain file: pages, layers, text and styles as data. A person or an agent can write one, open it in the studio and keep editing, and the studio saves the same format back. It is free, needs no account and runs in your browser, so your files are never uploaded.</p>
+        </section>
         
         <section class="pg-sec pg-does" aria-labelledby="pg-does-title">
           <div class="k-section-head pg-head">
@@ -190,6 +193,7 @@
 <button class="le-scrim" type="button" data-scrim hidden tabindex="-1" aria-label="Close menu"></button>
 <script src="../assets/js/app.js"></script>
 <script src="../assets/js/le-footer.js" defer></script>
+<script>(function(){var a=document.querySelector('[data-ph-art]');if(!a||!('IntersectionObserver' in window))return;new IntersectionObserver(function(x){a.classList.toggle('is-off',!x[0].isIntersecting)},{threshold:0.05}).observe(a)})();</script>
 <script>(function(){if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;var S='.pg-sec .k-section-head,.pg-sec .k-card,.pg-sec .k-frame,.pg-sec .k-faq,.pg-sec .pg-sample-parts,.pg-group .k-card',vh=innerHeight,els=[].filter.call(document.querySelectorAll(S),function(el){return !el.closest('.pg-hx,.pg-hero,.hp-dir-list')&&!(el.parentElement&&el.parentElement.closest(S))&&el.getBoundingClientRect().top>vh*0.92});if(!els.length)return;var io=new IntersectionObserver(function(x){var k=0;x.forEach(function(i){if(!i.isIntersecting)return;var el=i.target;io.unobserve(el);el.style.transitionDelay=Math.min(k++,6)*50+'ms';el.classList.add('is-in');setTimeout(function(){el.classList.remove('pg-rv','is-in');el.style.transitionDelay=''},1500)})},{threshold:0.1,rootMargin:'0px 0px -6% 0px'});els.forEach(function(el){el.classList.add('pg-rv');io.observe(el)})})();</script>
 </body>
 </html>
