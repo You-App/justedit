@@ -1062,7 +1062,7 @@
     n.lastChild.textContent = saveText(state);
     n.setAttribute('aria-label', saveText(state) + '. Private by design: see what this page has sent');
   }
-  function setSave(state) { paintSave(state); }
+  function setSave(state) { held('save', function () { paintSave(state); }); }
 
   /* ---------- Tools: rail (desktop), tab bar + More sheet (phone) ----------
      The list is RAIL, then anything another module registers: PANELS._rail.push({ id, label, icon, order }) or a panel spec with
@@ -5188,9 +5188,39 @@
     S.canUndo = !!e.canUndo || !!(S.pageHist && S.pageHist.canUndo());
     S.canRedo = !!e.canRedo || !!(S.pageHist && S.pageHist.canRedo());
     fire('history', e);
+    held('history', paintHistory);
+  }
+  function paintHistory() {
     var u = E.head.querySelector('[data-cmd="undo"]'), r = E.head.querySelector('[data-cmd="redo"]');
     if (u) u.disabled = !S.canUndo;
     if (r) r.disabled = !S.canRedo;
+  }
+  /* While a finger or the mouse holds a slider, the header (Undo, Redo, the save note) waits for the release: changing it
+     restyles and re-lays out the bar, which held the first move of every slider back by a frame or two on a phone. The
+     state itself (S.canUndo, S.dirty, saving) is current at once; only what the header shows waits. */
+  var HELD = { on: false, fns: {}, t: 0 };
+  function held(key, fn) {
+    if (!HELD || !HELD.on) { fn(); return; }   /* (HELD is set further down: early calls paint at once) */
+    HELD.fns[key] = fn;
+    clearTimeout(HELD.t); HELD.t = setTimeout(letGo, 4000);
+  }
+  function letGo() {
+    HELD.on = false; clearTimeout(HELD.t);
+    var f = HELD.fns; HELD.fns = {};
+    Object.keys(f).forEach(function (k) { f[k](); });
+  }
+  if (root) {
+    root.addEventListener('pointerdown', function (e) { if (e.target && e.target.type === 'range') HELD.on = true; }, true);
+    ['pointerup', 'pointercancel', 'change'].forEach(function (k) { window.addEventListener(k, function () { if (HELD.on) letGo(); }, true); });
+  }
+  /* .sx-cta: the open panel shows its own enabled filled button (studio-shell.css: Download steps back to grey). */
+  function panelCta() {
+    var on = !!E.panelBody.querySelector(':is(.btn-gold, .btn-primary):not([hidden]):not(:disabled)');
+    if (root.classList.contains('sx-cta') !== on) root.classList.toggle('sx-cta', on);
+  }
+  if (root && E.panelBody && 'MutationObserver' in window) {
+    new MutationObserver(panelCta).observe(E.panelBody, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'class'] });
+    panelCta();
   }
   function onZoom(e) {
     S.view = { zoom: e.zoom, panX: e.panX, panY: e.panY };

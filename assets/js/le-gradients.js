@@ -771,25 +771,47 @@
     return JSON.stringify(k);
   }
   /* The colour field as RGBA bytes (fw × fh), with ordered dithering so smooth areas never band. Warp bends the space
-     for every shape; the vignette darkens the edges. */
-  function pixels(spec, fw, fh, out) {
+     for every shape; the vignette darkens the edges. y0, y1 (optional): only rows y0 to y1 - 1, the same bytes those rows
+     have in the whole field (the worker pool draws one picture in bands). */
+  function pixels(spec, fw, fh, out, y0, y1) {
     var s = normSpec(spec);
     fw = Math.max(2, Math.round(fw)); fh = Math.max(2, Math.round(fh));
+    y0 = Math.max(0, Math.min(fh, y0 | 0)); y1 = y1 == null ? fh : Math.max(y0, Math.min(fh, y1 | 0));
     var K = context(s, fw, fh), fn = (FIELDS[s.type] || FIELDS.mesh)(K);
-    var data = out || new Uint8ClampedArray(fw * fh * 4), o = new Float64Array(3), i = 0;
-    var wa = s.warp * 0.3, nz = K.nz, vg = s.vignette, rm = K.rmax;
-    for (var y = 0; y < fh; y++) {
+    var data = out || new Uint8ClampedArray(fw * (y1 - y0) * 4), o = new Float64Array(3), i = 0;
+    var wa = s.warp * 0.3, nz = K.nz, vg = s.vignette, rm = K.rmax, W = wa > 0 ? warpGrid(K, wa, fw, fh, y0, y1) : null;
+    for (var y = y0; y < y1; y++) {
       var v = (y + 0.5) / fh, Y = (v - 0.5) * K.ay;
+      if (W) { var gy = Math.floor(y / W.S) - W.g0, ty = (y % W.S) / W.S, r0 = gy * W.cols, r1 = r0 + W.cols; }
       for (var x = 0; x < fw; x++, i += 4) {
         var u = (x + 0.5) / fw, X = (u - 0.5) * K.ax;
-        if (wa > 0) fn(X + wa * nz.fbm(X * 1.4 + 5.2, Y * 1.4 - 1.3, 2), Y + wa * nz.fbm(X * 1.4 - 3.7, Y * 1.4 + 8.1, 2), u, v, o);
-        else fn(X, Y, u, v, o);
+        if (W) {
+          /* The warp is smooth (two slow octaves): sampled every S pixels and blended between, it costs a sixteenth as much. */
+          var gx = Math.floor(x / W.S), tx = (x % W.S) / W.S, a = r0 + gx, b = r1 + gx;
+          var dx = (W.dx[a] * (1 - tx) + W.dx[a + 1] * tx) * (1 - ty) + (W.dx[b] * (1 - tx) + W.dx[b + 1] * tx) * ty;
+          var dy = (W.dy[a] * (1 - tx) + W.dy[a + 1] * tx) * (1 - ty) + (W.dy[b] * (1 - tx) + W.dy[b + 1] * tx) * ty;
+          fn(X + dx, Y + dy, u, v, o);
+        } else fn(X, Y, u, v, o);
         if (vg > 0) { var rr = Math.sqrt(X * X + Y * Y) / rm, k = 1 - vg * 0.8 * sstep(0.3, 1.08, rr); o[0] *= k; o[1] *= 0.5 + 0.5 * k; o[2] *= 0.5 + 0.5 * k; }
         var L = o[0] < 0 ? 0 : o[0] > 1 ? 1 : o[0];
         put(data, i, L, o[1], o[2], BAYER[(y & 7) * 8 + (x & 7)]);
       }
     }
     return data;
+  }
+  /* The warp's offsets on a grid every S pixels, anchored to the whole field so bands match. S = 1 (exact) on small fields. */
+  function warpGrid(K, wa, fw, fh, y0, y1) {
+    var FS = Math.sqrt(fw * fh), S = FS >= 560 ? 4 : FS >= 280 ? 2 : 1, nz = K.nz;
+    var g0 = Math.floor(y0 / S), g1 = Math.floor((y1 - 1) / S) + 1, cols = Math.floor((fw - 1) / S) + 2, rows = g1 - g0 + 1;
+    var dx = new Float64Array(cols * rows), dy = new Float64Array(cols * rows), n = 0;
+    for (var gy = g0; gy <= g1; gy++) {
+      var Y = ((gy * S + 0.5) / fh - 0.5) * K.ay;
+      for (var gx = 0; gx < cols; gx++, n++) {
+        var X = ((gx * S + 0.5) / fw - 0.5) * K.ax;
+        dx[n] = wa * nz.fbm(X * 1.4 + 5.2, Y * 1.4 - 1.3, 2); dy[n] = wa * nz.fbm(X * 1.4 - 3.7, Y * 1.4 + 8.1, 2);
+      }
+    }
+    return { S: S, g0: g0, cols: cols, dx: dx, dy: dy };
   }
   var BAYER = (function () {
     var m = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21];
@@ -804,7 +826,9 @@
     var r = rng(seed * 977 + 5), N = 64 * 64, nt = opts.color ? 3 : 1, tile = new Float32Array(N * nt), k;
     for (k = 0; k < N * nt; k++) tile[k] = (r() + r() + r() - 1.5) * 1.15;
     var amp = amount * 150, ca = Math.cos(angle || 0), sa = Math.sin(angle || 0), i = 0, gs = clamp(num(opts.size, 1), 0.5, 4), inv = 1 / gs;
-    for (var y = 0; y < h; y++) {
+    /* opts.y0: these bytes are rows from y0 on of a taller picture (a band), so the grain lines up with its neighbours. */
+    var oy = opts.y0 | 0;
+    for (var y = oy; y < oy + h; y++) {
       for (var x = 0; x < w; x++, i += 4) {
         var tx = gs === 1 ? x : Math.floor(x * inv), ty = gs === 1 ? y : Math.floor(y * inv);
         if (aniso) { var rx = x * ca + y * sa, ry = -x * sa + y * ca; tx = Math.floor(rx / 9); ty = Math.floor(ry); }
@@ -837,9 +861,10 @@
   }
   var STATS = { renders: 0, ms: 0, last: 0, worker: 0 };
   function fieldKey(spec, fw, fh, grained) { return keyOf(spec) + '|' + fw + 'x' + fh + (grained ? '|g' : ''); }
-  function bake(data, spec, fw, fh) {
+  function bake(data, spec, fw, fh, y0, y1) {
     var s = normSpec(spec), g = grainAmount(spec || {});
-    grainPixels(data, fw, fh, g * Math.min(1, Math.sqrt(fw * fh) / 700 + 0.35), s.seed, s.type === 'metal', s.angle * Math.PI / 180, { size: s.grainSize * Math.max(1, Math.sqrt(fw * fh) / 1400), color: s.noise === 'color' });
+    y0 = y0 | 0; y1 = y1 == null ? fh : y1;
+    grainPixels(data, fw, y1 - y0, g * Math.min(1, Math.sqrt(fw * fh) / 700 + 0.35), s.seed, s.type === 'metal', s.angle * Math.PI / 180, { size: s.grainSize * Math.max(1, Math.sqrt(fw * fh) / 1400), color: s.noise === 'color', y0: y0 });
   }
   function toCanvas(k, data, fw, fh) {
     var cv = mkCanvas(fw, fh);
@@ -862,42 +887,72 @@
   /* The same field computed off the main thread (this file as a worker), so a full-size render never blocks a frame.
      Without workers it runs a moment later on the main thread. */
   var SRC = (function () { try { return document.currentScript && document.currentScript.src; } catch (e) { return ''; } })() || (LE.gradBoot && LE.gradBoot.src) || '';
-  var WK = null, WKdead = false, WKjobs = {}, WKseq = 0, INFLIGHT = {};
+  /* A small pool of workers (two or three on a phone): a picture someone is looking at is split into bands, one per
+     worker, so a full-quality preview arrives in a fraction of the time; gallery tiles take one worker each. */
+  var CORES = (global.navigator && global.navigator.hardwareConcurrency) || 4;
+  var POOL = Math.max(2, Math.min(COARSE ? 3 : 4, CORES - 1));
+  var WKS = [], WKdead = false, WKjobs = {}, WKseq = 0, INFLIGHT = {};
   function worker() {
-    if (WK || WKdead) return WK;
-    try { WK = new Worker(SRC); } catch (e) { WKdead = true; return null; }
-    WK.onmessage = function (e) {
+    if (WKdead) return null;
+    if (WKS.length) return WKS;
+    for (var n = 0; n < POOL; n++) {
+      var w;
+      try { w = new Worker(SRC); } catch (e) { break; }
+      w.onmessage = took(w); w.onerror = dead; w.busy = 0;
+      /* A first small picture with a warp, so the first real one (often a slider just let go) runs warmed-up code. */
+      try { w.postMessage({ warm: 1 }); } catch (e) {}
+      WKS.push(w);
+    }
+    if (!WKS.length) { WKdead = true; return null; }
+    return WKS;
+  }
+  function took(w) {
+    return function (e) {
       var d = e.data || {}, j = WKjobs[d.id];
       delete WKjobs[d.id];
+      w.busy = 0;
       pump();
       if (!j) return;
       if (!d.buf) { j.fail(); return; }
-      STATS.worker++;
-      var px = new Uint8ClampedArray(d.buf);
-      j.done(j.raw ? px : toCanvas(j.k, px, j.fw, j.fh));
+      j.got(new Uint8ClampedArray(d.buf));
     };
-    WK.onerror = function () {
-      WKdead = true;
-      var all = Object.keys(WKjobs).map(function (id) { return WKjobs[id]; }).concat(WKq[0], WKq[1]);
-      WKjobs = {}; WKq = [[], []];
-      try { WK.terminate(); } catch (e) {}
-      WK = null;
-      all.forEach(function (j) { j.fail(); });
-    };
-    return WK;
   }
-  /* One worker, two lines: a picture asked for by a page or a layer (0) goes before every gallery tile (1), so a tap on a
-     gradient never waits for tiles still being drawn. A tile whose turn comes after it scrolled away is skipped. */
-  var WKq = [[], []], WKmax = COARSE ? 1 : 2;
-  function ask(job, line) { WKq[line].push(job); pump(); }
+  function dead() {
+    WKdead = true;
+    var all = Object.keys(WKjobs).map(function (id) { return WKjobs[id]; }).concat(WKq[0], WKq[1]);
+    WKjobs = {}; WKq = [[], []];
+    WKS.forEach(function (w) { try { w.terminate(); } catch (e) {} });
+    WKS = [];
+    all.forEach(function (j) { j.fail(); });
+  }
+  /* Two lines: a picture asked for by a page or a layer (0) goes before every gallery tile (1), so a tap on a gradient
+     never waits for tiles still being drawn. A tile whose turn comes after it scrolled away is skipped. */
+  var WKq = [[], []];
+  function finish(j) { return function (px) { STATS.worker++; j.done(j.raw ? px : toCanvas(j.k, px, j.fw, j.fh)); }; }
+  function ask(job, line) {
+    var nb = line === 0 && job.fw * job.fh >= 60000 ? Math.min(WKS.length, Math.floor(job.fh / 16)) : 1;
+    if (nb < 2) { job.got = finish(job); WKq[line].push(job); pump(); return; }
+    var buf = new Uint8ClampedArray(job.fw * job.fh * 4), left = nb, failed = false, done = finish(job);
+    for (var b = 0; b < nb; b++) {
+      (function (y0, y1) {
+        WKq[line].push({ spec: job.spec, fw: job.fw, fh: job.fh, grained: job.grained, y0: y0, y1: y1,
+          got: function (px) { if (failed) return; buf.set(px, y0 * job.fw * 4); if (--left === 0) done(buf); },
+          fail: function () { if (!failed) { failed = true; job.fail(); } } });
+      })(Math.round(b * job.fh / nb), Math.round((b + 1) * job.fh / nb));
+    }
+    pump();
+  }
   function pump() {
-    while (WK && Object.keys(WKjobs).length < WKmax) {
-      var j = WKq[0].shift() || WKq[1].shift();
-      if (!j) return;
-      if (j.wanted && !j.wanted()) { j.skip(); continue; }
-      var id = ++WKseq;
-      WKjobs[id] = j;
-      try { WK.postMessage({ id: id, spec: j.spec, fw: j.fw, fh: j.fh, grained: j.grained }); } catch (e) { delete WKjobs[id]; j.fail(); }
+    for (var n = 0; n < WKS.length; n++) {
+      var w = WKS[n];
+      while (!w.busy) {
+        var j = WKq[0].shift() || WKq[1].shift();
+        if (!j) return;
+        if (j.wanted && !j.wanted()) { j.skip(); continue; }
+        var id = ++WKseq;
+        WKjobs[id] = j; w.busy = id;
+        try { w.postMessage({ id: id, spec: j.spec, fw: j.fw, fh: j.fh, grained: j.grained, y0: j.y0, y1: j.y1 }); } catch (e) { delete WKjobs[id]; w.busy = 0; j.fail(); }
+      }
     }
   }
   function fieldAsync(spec, fw, fh, grained) {
@@ -995,8 +1050,13 @@
   /* Progressive preview: a quick draft now (or the last good picture of the same gradient), the full preview from the
      worker a moment after things stop changing. */
   var upTimer = 0, upJobs = {}, DRAG = { on: false }, LASTGOOD = {};
-  function schedule(spec, fw, fh, scene, grained) {
-    upJobs[fieldKey(spec, fw, fh, grained)] = { spec: JSON.parse(JSON.stringify(spec)), fw: fw, fh: fh, scene: scene, grained: !!grained };
+  /* One waiting job per place on screen (slot) and size: a slider dragged through forty values used to leave forty full-size
+     pictures queued, drawn one after another once it was let go, so the value it stopped on showed last (seconds on a
+     phone). A slot without a name of its own ('bg:', 'fill:') keeps one job per gradient, as before. */
+  function schedule(spec, fw, fh, scene, grained, slot) {
+    var k = slot && !/:$/.test(slot) ? 'slot|' + slot + '|' + fw + 'x' + fh + (grained ? '|g' : '') : fieldKey(spec, fw, fh, grained);
+    delete upJobs[k];
+    upJobs[k] = { spec: JSON.parse(JSON.stringify(spec)), fw: fw, fh: fh, scene: scene, grained: !!grained };
     clearTimeout(upTimer);
     upTimer = setTimeout(flushJobs, 70);
   }
@@ -1038,7 +1098,7 @@
     var lg = LASTGOOD[slot];
     if (!DRAG.on && lg && lg.k === keyOf(spec)) cv = lg.cv;
     else cv = draft(spec, pw, ph, grained);
-    schedule(spec, want[0], want[1], scene, grained);
+    schedule(spec, want[0], want[1], scene, grained, slot);
     return { cv: cv, full: false };
   }
   function paint(ctx, spec, w, h, opts) {
@@ -1582,7 +1642,7 @@
     key: keyOf, lab: lab, hex: function (c) { return hexOf(c[0], c[1], c[2]); }, mixLab: mixLab,
     /* While a control is being dragged: drafts only (the full render follows the release). */
     drag: function (on) { DRAG.on = !!on; if (!on) { clearTimeout(upTimer); upTimer = setTimeout(flushJobs, 40); } },
-    stats: function () { return { renders: STATS.renders, ms: STATS.ms, last: STATS.last, worker: STATS.worker, workerOk: !!WK && !WKdead, cached: CACHE.length, px: CACHE_PX }; },
+    stats: function () { return { renders: STATS.renders, ms: STATS.ms, last: STATS.last, worker: STATS.worker, workerOk: WKS.length > 0 && !WKdead, workers: WKS.length, cached: CACHE.length, px: CACHE_PX }; },
     flush: function () { CACHE = []; CACHE_PX = 0; LASTGOOD = {}; },
     caps: CAP,
     /* Gradient Studio (round 3): its nine shapes, 47 grainy looks, taste-led shuffles, CSS, full-size pictures. */
@@ -1597,9 +1657,10 @@
   if (typeof document === 'undefined' && typeof importScripts === 'function' && typeof postMessage === 'function') {
     global.onmessage = function (e) {
       var d = e.data || {};
+      if (d.warm) { try { ['orbs', 'mesh', 'blobs', 'aurora'].forEach(function (t) { pixels({ type: t, colors: ['#0C1A4A', '#4F79D9', '#C7D6FF'], warp: 0.4, vignette: 0.2 }, 96, 96); }); } catch (err) {} return; }
       try {
-        var px = pixels(d.spec, d.fw, d.fh);
-        if (d.grained) bake(px, d.spec, d.fw, d.fh);
+        var px = pixels(d.spec, d.fw, d.fh, null, d.y0, d.y1);
+        if (d.grained) bake(px, d.spec, d.fw, d.fh, d.y0, d.y1);
         global.postMessage({ id: d.id, buf: px.buffer }, [px.buffer]);
       } catch (err) { global.postMessage({ id: d.id, buf: null }); }
     };

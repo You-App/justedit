@@ -96,12 +96,14 @@
 #sx-head .sx-download { padding: 0 14px !important; }
 
 /* One filled button per view (spec §2 #5): while the open panel shows its own filled button, the header's Download steps
-   back to the grey secondary, exactly like Share. (Export already had this rule in app.css.) */
-.sx:not([data-panel="draw"]):has(#sx-panel-body :is(.btn-gold, .btn-primary):not([hidden]):not(:disabled)) #sx-head .sx-download.btn {
+   back to the grey secondary, exactly like Share. (Export already had this rule in app.css.) .sx-cta is set by le-studio.js
+   (panelCta): as a :has() over the panel this rule made every button enabled or disabled anywhere in the studio restyle
+   the whole studio, which held the first move of a slider (Undo turns on) for a frame. */
+.sx:not([data-panel="draw"]).sx-cta #sx-head .sx-download.btn {
   background: color-mix(in srgb, var(--side-strong) 7%, transparent) !important; background-image: none !important;
   color: var(--side-strong) !important; border-color: transparent !important; box-shadow: none !important;
 }
-.sx:not([data-panel="draw"]):has(#sx-panel-body :is(.btn-gold, .btn-primary):not([hidden]):not(:disabled)) #sx-head .sx-download.btn .sx-ic { color: var(--side-strong) !important; }
+.sx:not([data-panel="draw"]).sx-cta #sx-head .sx-download.btn .sx-ic { color: var(--side-strong) !important; }
 /* Draw: Done lives in the toolbar only (spec §7.7); the panel's own "Done drawing" block button is not shown. */
 .sx[data-panel="draw"] #sx-panel-body > .btn-gold.sx-block { display: none; }
 /* Before a design exists (the home), the header shows no editing actions and no Download. */

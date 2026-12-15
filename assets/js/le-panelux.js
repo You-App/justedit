@@ -443,7 +443,7 @@
          at a time (about 1.7 MB in all, so the page's own files still get room on a slow link), then shown together. */
       var FIRST = ['core.json', 'shell.json'];
       var first = Promise.all(FIRST.filter(function (f) { return files.indexOf(f) >= 0; }).map(function (f) { return get(HELP + f).then(add, function () {}); }))
-        .then(function () { scan(d.body); });
+        .then(function () { calm(function () { scan(d.body); }); });
       files = files.filter(function (f) { return FIRST.indexOf(f) < 0; });
       var at = 0;
       var lane = function () {
@@ -452,9 +452,14 @@
         return get(HELP + f).then(add, function () { /* not shipped yet: skipped */ }).then(lane);
       };
       return first.then(function () { return Promise.all([lane(), lane(), lane(), lane(), lane(), lane()]); });
-    }).catch(function () {}).then(function () { scan(d.body); return DATA; });
+    }).catch(function () {}).then(function () { calm(function () { scan(d.body); }); return DATA; });
     return loaded;
   }
+  /* While a slider is held, the "i" marks wait for the release: adding them restyles and re-lays out the whole panel, which
+     stalled a drag for a frame or two on a phone (the first touch on a slider is what starts loading them). */
+  var holding = false, waiting = [];
+  function calm(f) { if (holding) waiting.push(f); else f(); }
+  function release() { if (!holding) return; holding = false; var w = waiting; waiting = []; w.forEach(function (f) { f(); }); }
   var BAD = { __proto__: 1, constructor: 1, prototype: 1 };
   function str(v, max) { return typeof v === 'string' ? v.slice(0, max) : ''; }
   function add(obj) {
@@ -1154,6 +1159,10 @@
     d.addEventListener('pointerover', onOver, true);
     d.addEventListener('pointerout', onOut, true);
     d.addEventListener('pointerdown', onDown, true);
+    d.addEventListener('pointerdown', function (e) { holding = !!(e.target && e.target.type === 'range'); }, true);
+    d.addEventListener('pointerup', release, true);
+    d.addEventListener('pointercancel', release, true);
+    d.addEventListener('change', release, true);
     d.addEventListener('mousedown', onDown, true);
     d.addEventListener('touchstart', onDown, { capture: true, passive: true });
     d.addEventListener('click', onClick, true);
