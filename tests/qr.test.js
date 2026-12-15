@@ -316,6 +316,8 @@ cases['tool page: content types, looks and downloads (PNG sizes, SVG, PDF) with 
 
 cases['tool page: a code that fails the check cannot be downloaded without "Download anyway"; the fix clears it'] = async ({ browser, base, h }) => {
   const page = await tool(browser, base, h);
+  /* the page opens in the Midnight look (leaf corners); this case starts from plain square corners, Ink on paper */
+  await page.click('.qr-preset[data-preset="ink"]');
   await page.evaluate(() => { document.querySelectorAll('[data-sec="style"], [data-sec="style"] details').forEach((d) => { d.open = true; }); });
   await setValue(page, 'input[data-k="dots"]', '#f2d9a0');
   await setValue(page, 'input[data-k="background"]', '#fff7e0');
