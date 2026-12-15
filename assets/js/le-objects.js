@@ -4291,6 +4291,8 @@
       var layer = layers[i];
       if (layer.type === 'group' || layer.type === 'adjust' || layer.visible === false || this._hidden(layer) || this._locked(layer)) continue;
       if (this._hits(layer, x, y)) {
+        /* the subject's copy over words put behind it (le-studio-textfx.js): where it is cut away, the pointer means what shows there */
+        if (!raw && layer.type === 'image' && layer.cutout && String(layer.name || '').indexOf('Subject (in front') === 0 && this._clearAt(layer, x, y)) continue;
         if (!raw && this._bigDecor(layer)) {
           for (var j = i - 1; j >= 0; j--) {
             var t = layers[j];

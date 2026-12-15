@@ -8,8 +8,10 @@
    Put text behind subject: one tap. It copies the photo under the text, cuts the subject out of the copy with the studio's
    background remover (le-studio-cutout.js, on this device) and places the copy above the text, so the headline reads
    behind the person or product. The original photo is untouched; delete the copy to undo the look.
-   The Text behind subject dialog (openDialog, below) is the way in from the studio: preview, words, font, size, weight,
-   spacing, colour, position, then Insert. textBehind stays for agents and the one-tap path. */
+   The Text behind subject dialog (openDialog, below) is the way in from the studio: a preview drawn by the page's own
+   painter from the real object (a text with all of its design, word art, a text layout), words, style, font, size, weight,
+   spacing, colour, position, then Insert. New words are in view at once: sized to the photo, in ink that reads on it.
+   textBehind stays for agents and the one-tap path; with { text } or { auto } it makes the headline too. */
 (function () {
   'use strict';
   var LE = window.LE;
@@ -248,97 +250,123 @@
   function overlap(a, b) {
     return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   }
-  /* The photo under a text: the top-most image layer below it that it overlaps (a cut-out copy already there counts too). */
+  var SUBJECT = 'Subject (in front of the text)';
+  function isSubjectCopy(l) { return !!(l && l.type === 'image' && l.cutout && (l.name || '').indexOf('Subject (in front') === 0); }
+  /* A picture the Word art studio made (its settings are kept on this device, le-studio-wordartlab.js). */
+  function isWordArt(l) {
+    try { return !!(l && l.type === 'image' && P._wordartIds && P._wordartIds()[l.id]); } catch (e) { return false; }
+  }
+  /* What can go behind a subject: live text, a text layout (a group) and word art. Anything else only when asked for by id. */
+  function isTextLike(l) { return !!l && (l.type === 'text' || l.type === 'group' || isWordArt(l)); }
+  function byId(ls, id) { for (var i = 0; i < ls.length; i++) if (ls[i].id === id) return ls[i]; return null; }
+  /* The outermost group a layer belongs to (the layer itself when it is in none). */
+  function rootOf(ls, l) {
+    var g = l, n = 0;
+    while (g && g.groupId && n++ < 20) { var p = byId(ls, g.groupId); if (!p) break; g = p; }
+    return g;
+  }
+  /* An object and everything in it: its layers (a group's members too), and where they sit in the stack. */
+  function span(ls, root) {
+    var ids = {}, grew = root.type === 'group', lo = -1, hi = -1, list = [];
+    ids[root.id] = 1;
+    while (grew) { grew = false; ls.forEach(function (x) { if (x.groupId && ids[x.groupId] && !ids[x.id]) { ids[x.id] = 1; grew = true; } }); }
+    ls.forEach(function (x, i) { if (ids[x.id]) { if (lo < 0) lo = i; hi = i; list.push(x); } });
+    return { root: root, list: list, lo: lo, hi: hi };
+  }
+  /* The photo under an object: the top-most image layer below it that it overlaps (a cut-out copy already there counts too). */
   function photoUnder(c, t) {
     if (!t) return null;
-    var ls = c.scene.layers(), i = ls.findIndex(function (x) { return x.id === t.id; });
-    for (var j = i - 1; j >= 0; j--) {
+    var ls = c.scene.layers(), me = byId(ls, t.id);
+    if (!me) return null;
+    var sp = span(ls, rootOf(ls, me));
+    for (var j = sp.lo - 1; j >= 0; j--) {
       var l = ls[j];
-      if (l.type === 'image' && l.src && !l.model3d && overlap(l, t)) return l;
+      if (l.type === 'image' && l.src && !l.model3d && !isWordArt(l) && overlap(l, sp.root)) return l;
     }
-    /* behind the whole page: a page-size photo at the bottom */
     return null;
   }
+  /* The words and word art over a photo, lowest first. */
   function textsOver(c, img) {
-    var ls = c.scene.layers(), i = ls.findIndex(function (x) { return x.id === img.id; });
-    return ls.slice(i + 1).filter(function (x) { return x.type === 'text' && overlap(x, img); });
-  }
-  function textBehind(c, id, opts) {
-    opts = opts || {};
-    c = c || window.LEStudio;
-    var sel = id ? c.L(id) : c.one();
-    var img = null, text = null;
-    if (sel && sel.type === 'text') { text = sel; img = photoUnder(c, sel); }
-    else if (sel && sel.type === 'image') { img = sel; text = textsOver(c, sel).pop() || null; }
-    if (!img) { c.toast('Put a photo under the text first, then try again.'); return Promise.resolve(null); }
-    if (!text) { c.toast('Add a headline over the photo, then try again.'); return Promise.resolve(null); }
-    var over = textsOver(c, img);
-    var top = over[over.length - 1] || text;
-    var spec = clone(img);
-    delete spec.id; delete spec.slot; delete spec.cutout; delete spec.groupId;
-    spec.name = 'Subject (in front of the text)';
-    var copyId;
-    c.batch(function () {
-      copyId = c.scene.add(spec);
-      var idx = c.scene.layers().findIndex(function (x) { return x.id === top.id; });
-      c.scene.order(copyId, idx + 1);
+    var ls = c.scene.layers(), i = ls.findIndex(function (x) { return x.id === img.id; }), seen = {}, out = [];
+    ls.slice(i + 1).forEach(function (x) {
+      if (isSubjectCopy(x) || !(x.type === 'text' || isWordArt(x))) return;
+      var r = rootOf(ls, x);
+      if (seen[r.id] || !overlap(r, img)) return;
+      seen[r.id] = 1; out.push(r);
     });
-    var M = LE.modules;
-    var need = window.LEStudioCutout ? Promise.resolve() : (M && M.need ? M.need('cutout') : Promise.reject(new Error('no cut-out')));
-    return need.then(function () {
-      return window.LEStudioCutout.run(copyId, opts.model ? { quiet: true, model: opts.model } : { quiet: true });
-    }).then(function (res) {
-      if (!res) { c.scene.remove([copyId]); return null; }
-      c.scene.select([text.id]);
-      c.toast('The headline now sits behind the subject. Move the text freely; delete “Subject” to undo the look.');
-      return { copy: copyId, text: text.id, photo: img.id };
-    }, function (err) {
-      try { c.scene.remove([copyId]); } catch (e) { /* gone */ }
-      c.toast('The subject could not be cut out' + (err && err.message ? ': ' + err.message : '.'));
-      return null;
-    });
+    return out;
   }
-  CMDS.textBehind = function (c, id) { return textBehind(c, id); };
-
-  /* ---------- The Text behind subject dialog ----------
-     One place to make or change the look: a live preview of the photo with the words and the subject cut out in front,
-     the words, font, size, weight, letter spacing, colour, capitals and position (presets or drag), then Insert.
-     The subject is found on this device while the person types; the model download (when it is not here yet) shows its
-     size and progress. Insert makes one undo step: a normal text layer above the photo and a cut-out copy of the photo
-     above the text. Selecting that text later offers "Edit text behind", which opens this dialog again. */
-  var SUBJECT = 'Subject (in front of the text)';
-  var TB_FONTS = ['Anton', 'Bebas Neue', 'Archivo Black', 'Oswald', 'Playfair Display', 'Pacifico'];
-  var TB_COLORS = [['#FFFFFF', 'White'], ['#111111', 'Black'], ['#F2CF86', 'Gold'], ['#FF4F5E', 'Coral'], ['#2F6BFF', 'Blue'], ['#19C3A6', 'Mint']];
-  var TB_MIN = 120;   /* smallest photo side, in pixels, the subject finder works on */
-  var MASKS = {};     /* photo src → { mask, model, asset } found this session, so reopening is instant */
-  function isSubjectCopy(l) { return !!(l && l.type === 'image' && l.cutout && (l.name || '').indexOf('Subject (in front') === 0); }
-  /* A text already behind a subject: the cut-out copy above it, and the photo under it. */
+  /* An object already behind a subject: the cut-out copy above it, and the photo under it. */
   function behindPair(c, t) {
-    if (!t || t.type !== 'text') return null;
-    var ls = c.scene.layers(), i = ls.findIndex(function (x) { return x.id === t.id; });
-    for (var j = i + 1; j < ls.length; j++) {
-      if (isSubjectCopy(ls[j]) && overlap(ls[j], t)) {
-        for (var k = i - 1; k >= 0; k--) if (ls[k].type === 'image' && ls[k].src === ls[j].src && !isSubjectCopy(ls[k])) return { copy: ls[j], photo: ls[k], text: t };
-        return { copy: ls[j], photo: null, text: t };
+    if (!t) return null;
+    var ls = c.scene.layers(), me = byId(ls, t.id);
+    if (!me || isSubjectCopy(me)) return null;
+    var sp = span(ls, rootOf(ls, me));
+    for (var j = sp.hi + 1; j < ls.length; j++) {
+      if (!isSubjectCopy(ls[j]) || !overlap(ls[j], sp.root)) continue;
+      for (var k = sp.lo - 1; k >= 0; k--) if (ls[k].type === 'image' && ls[k].src === ls[j].src && !isSubjectCopy(ls[k])) return { copy: ls[j], photo: ls[k], text: sp.root, item: sp.root };
+      return sp.root.type === 'text' ? { copy: ls[j], photo: null, text: sp.root, item: sp.root } : null;
+    }
+    return null;
+  }
+  /* The objects between a photo and its cut-out copy, lowest first. */
+  function behindItems(c, photo) {
+    var ls = c.scene.layers(), i = ls.findIndex(function (x) { return x.id === photo.id; }), out = [], seen = {}, copy = null;
+    for (var j = i + 1; j < ls.length; j++) if (isSubjectCopy(ls[j]) && ls[j].src === photo.src) copy = j;
+    if (copy == null) return { copy: null, items: [] };
+    for (j = i + 1; j < copy; j++) {
+      var r = rootOf(ls, ls[j]);
+      if (seen[r.id] || isSubjectCopy(r) || !overlap(r, photo)) continue;
+      seen[r.id] = 1; out.push(r);
+    }
+    return { copy: ls[copy], items: out };
+  }
+  /* What the dialog works on, from an id or the selection: { photo, item, copy } (any may be null). item is the object
+     that goes behind: a text, a text layout (group) or a picture such as word art. o.item and o.photo name them outright. */
+  function tbTarget(c, id, o) {
+    o = o || {};
+    var ls = c.scene.layers(), l = id ? c.L(id) : c.one(), pr, bi;
+    if (o.item && c.L(o.item)) {
+      var it = rootOf(ls, c.L(o.item));
+      pr = behindPair(c, it);
+      var ph = (pr && pr.photo) || (o.photo && c.L(o.photo)) || photoUnder(c, it);
+      if (ph && !pr) { bi = behindItems(c, ph); return { photo: ph, item: it, copy: bi.copy }; }
+      return { photo: ph, item: it, copy: pr ? pr.copy : null };
+    }
+    if (l && l.groupId) l = rootOf(ls, l);
+    if (isSubjectCopy(l)) {
+      var i = ls.findIndex(function (x) { return x.id === l.id; });
+      for (var j = i - 1; j >= 0; j--) {
+        if (isSubjectCopy(ls[j]) || !overlap(ls[j], l)) continue;
+        pr = behindPair(c, ls[j]);
+        if (pr && pr.copy.id === l.id) return { photo: pr.photo || l, item: pr.item, copy: l };
       }
     }
-    return null;
-  }
-  /* What the dialog works on, from an id or the selection: { photo, text, copy } (any may be null). */
-  function tbTarget(c, id) {
-    var l = id ? c.L(id) : c.one();
-    if (l && l.type === 'text') {
-      var pr = behindPair(c, l);
-      if (pr) return { photo: pr.photo || pr.copy, text: l, copy: pr.copy };
-      return { photo: photoUnder(c, l), text: l, copy: null };
+    if (l && isTextLike(l)) {
+      pr = behindPair(c, l);
+      if (pr) return { photo: pr.photo || pr.copy, item: pr.item, copy: pr.copy };
+      var under = photoUnder(c, l);
+      if (under || l.type !== 'image') return { photo: under, item: l, copy: under ? behindItems(c, under).copy : null };
     }
-    if (isSubjectCopy(l)) {
-      var ls = c.scene.layers(), i = ls.findIndex(function (x) { return x.id === l.id; });
-      for (var j = i - 1; j >= 0; j--) if (ls[j].type === 'text' && overlap(ls[j], l)) { var p2 = behindPair(c, ls[j]); if (p2) return { photo: p2.photo || l, text: ls[j], copy: l }; }
+    if (l && l.type !== 'image' && l.type) {   /* a shape or a drawing over a photo: it can go behind too */
+      pr = behindPair(c, l);
+      if (pr) return { photo: pr.photo, item: pr.item, copy: pr.copy };
     }
-    if (l && l.type === 'image' && l.src && !l.model3d) return { photo: l, text: null, copy: null };
-    var t = c.targetImage && c.targetImage();
-    return { photo: t && t.type === 'image' && t.src ? t : null, text: null, copy: null };
+    var photo = l && l.type === 'image' && l.src && !l.model3d ? l : null;
+    if (photo) {
+      pr = !isSubjectCopy(photo) ? behindPair(c, photo) : null;   /* a picture that already sits behind a subject */
+      if (pr && pr.photo) return { photo: pr.photo, item: pr.item, copy: pr.copy };
+    } else {
+      var t = c.targetImage && c.targetImage();
+      photo = t && t.type === 'image' && t.src ? t : null;
+    }
+    if (photo && !isSubjectCopy(photo)) {
+      /* The photo of a look that is already made: open on the words that are behind it, not on a second headline. */
+      bi = behindItems(c, photo);
+      var mine = bi.items.filter(function (x) { return x.type === 'text'; }).pop() || bi.items[bi.items.length - 1];
+      if (mine) return { photo: photo, item: mine, copy: bi.copy };
+    }
+    return { photo: photo, item: null, copy: null };
   }
   /* A canvas whose alpha is the mask (opaque greyscale masks are turned into alpha). */
   function alphaMask(src) {
@@ -364,6 +392,285 @@
     }
     return null;
   }
+
+  /* ---- Where the words go by themselves, and in which colour ----
+     The photo and the subject are read once on a small grid (GN x GN over the visible part of the photo): how light the
+     picture is in each cell, and how much of the cell the subject covers. From that: a place where the words are partly
+     behind the subject and mostly in view, near the head, and black or white ink, whichever reads on what is behind them. */
+  var GN = 48;
+  function small(src, crop, smooth) {
+    var cv = document.createElement('canvas');
+    cv.width = GN; cv.height = GN;
+    var x = cv.getContext('2d');
+    x.imageSmoothingEnabled = smooth !== false;
+    x.drawImage(src, crop.x * src.width, crop.y * src.height, Math.max(1, crop.w * src.width), Math.max(1, crop.h * src.height), 0, 0, GN, GN);
+    return x.getImageData(0, 0, GN, GN).data;
+  }
+  function gridOf(photoCanvas, mask, crop) {
+    var g = { lum: null, cov: null, sat: null, box: null, headX: 0.5 }, i, x, y;
+    try {
+      if (photoCanvas) {
+        var p = small(photoCanvas, crop);
+        g.lum = new Float32Array(GN * GN);
+        for (i = 0; i < GN * GN; i++) {
+          var r = p[i * 4] / 255, gg = p[i * 4 + 1] / 255, b = p[i * 4 + 2] / 255;
+          g.lum[i] = 0.2126 * Math.pow(r, 2.2) + 0.7152 * Math.pow(gg, 2.2) + 0.0722 * Math.pow(b, 2.2);
+        }
+      }
+      if (mask) {
+        var m = small(mask, crop);
+        g.cov = new Float32Array(GN * GN);
+        var x0 = GN, x1 = -1, y0 = GN, y1 = -1;
+        for (y = 0; y < GN; y++) for (x = 0; x < GN; x++) {
+          var a = m[(y * GN + x) * 4 + 3] / 255;
+          g.cov[y * GN + x] = a;
+          if (a > 0.5) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        }
+        if (x1 >= 0) {
+          g.box = { x0: x0 / GN, x1: (x1 + 1) / GN, y0: y0 / GN, y1: (y1 + 1) / GN };
+          /* the head: the middle of the subject across its top fifth */
+          var sx = 0, sn = 0, yb = Math.min(GN - 1, y0 + Math.max(1, Math.round((y1 - y0 + 1) * 0.2)));
+          for (y = y0; y <= yb; y++) for (x = 0; x < GN; x++) if (g.cov[y * GN + x] > 0.5) { sx += x + 0.5; sn++; }
+          if (sn) g.headX = sx / sn / GN;
+        }
+      }
+    } catch (e) { /* a picture that cannot be read: the plain defaults stand */ }
+    return g;
+  }
+  /* How much of a box (all 0…1 of the visible photo) the subject covers, and how light the picture is in the rest of it. */
+  function gridRead(g, cx, cy, w, h) {
+    var x0 = Math.max(0, Math.floor((cx - w / 2) * GN)), x1 = Math.min(GN, Math.ceil((cx + w / 2) * GN));
+    var y0 = Math.max(0, Math.floor((cy - h / 2) * GN)), y1 = Math.min(GN, Math.ceil((cy + h / 2) * GN));
+    var cov = 0, n = 0, lum = 0, ln = 0, all = 0;
+    for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) {
+      var a = g.cov ? g.cov[y * GN + x] : 0;
+      cov += a; n++;
+      if (g.lum) { all += g.lum[y * GN + x]; if (a < 0.5) { lum += g.lum[y * GN + x]; ln++; } }
+    }
+    return { cover: n ? cov / n : 0, lum: !g.lum || !n ? null : ln ? lum / ln : all / n };
+  }
+  /* The middle of the words, 0…1 down the photo. inkH and boxH are the height of the letters and of their box. */
+  function smartSpot(g, inkW, inkH, boxH) {
+    var lo = Math.min(0.5, Math.max(boxH / 2, inkH / 2) + 0.04), hi = Math.max(0.5, 1 - lo);   /* never against the edge: tall letters reach past their box */
+    if (!g || !g.cov || !g.box) return { ty: Math.min(hi, Math.max(lo, 0.05 + boxH / 2)), found: false };
+    var want = g.box.y0 + inkH * 0.3, best = null;
+    for (var i = 0; i <= 48; i++) {
+      var ty = lo + (hi - lo) * i / 48, cv = gridRead(g, 0.5, ty, inkW, inkH).cover;
+      /* about a third behind the subject and near its head; mostly hidden, or not behind it at all, loses */
+      var score = -Math.abs(cv - 0.3) - 0.55 * Math.abs(ty - want) - (cv > 0.6 ? 1 : 0) - (cv < 0.06 ? 0.45 : 0);
+      if (!best || score > best.score) best = { ty: ty, score: score, cover: cv };
+    }
+    return { ty: best.ty, found: true, cover: best.cover };
+  }
+  /* Black or white, whichever can be read on the picture behind the words. */
+  function inkOn(g, cx, cy, w, h) {
+    var r = g ? gridRead(g, cx, cy, w, h) : null;
+    if (!r || r.lum == null) return '#FFFFFF';
+    return r.lum > 0.36 ? '#111111' : '#FFFFFF';
+  }
+  var MEAS = null;
+  function meas() { return MEAS || (MEAS = document.createElement('canvas').getContext('2d')); }
+  function shownText(l) { return l.uppercase ? String(l.text || '').toUpperCase() : String(l.text || ''); }
+  function fontOf(c, l, size) { return (l.italic ? 'italic ' : '') + (l.weight || 400) + ' ' + size + 'px ' + c.fontCss(l.font); }
+  /* The widest line of a text at its size, without wrapping, in page pixels. */
+  function widest(c, l) {
+    var x = meas(), w = 0;
+    x.font = fontOf(c, l, 100);
+    shownText(l).split('\n').forEach(function (ln) { var m = x.measureText(ln).width * (l.size || 48) / 100 + (l.letterSpacing || 0) * Math.max(0, ln.length - 1); if (m > w) w = m; });
+    return w;
+  }
+  /* How many lines a text takes in its box (word wrap, as the page draws it), and its widest single word. */
+  function wrapCount(c, l) {
+    var x = meas(), n = 0, word = 0, ls = l.letterSpacing || 0;
+    x.font = fontOf(c, l, l.size || 48);
+    var wd = function (s) { return x.measureText(s).width + ls * Math.max(0, s.length - 1); };
+    shownText(l).split('\n').forEach(function (para) {
+      var cur = '', lines = 1;
+      para.split(' ').forEach(function (w) {
+        var ww = wd(w);
+        if (ww > word) word = ww;
+        var next = cur ? cur + ' ' + w : w;
+        if (cur && wd(next) > l.w) { lines++; cur = w; } else cur = next;
+      });
+      n += lines;
+    });
+    return { lines: Math.max(1, n), word: word };
+  }
+  /* A headline sized to the photo: the widest line across nine tenths of it, never taller than 42% of it. */
+  function fitHeadline(c, l, photo) {
+    var lines = shownText(l).split('\n'), x = meas(), wide = 1, gaps = 0;
+    x.font = fontOf(c, l, 100);
+    lines.forEach(function (ln) { var mw = x.measureText(ln).width; if (mw > wide) { wide = mw; gaps = Math.max(0, ln.length - 1); } });
+    var lsK = l.size ? (l.letterSpacing || 0) / l.size : 0;   /* letter spacing follows the size */
+    var s = photo.w * 0.9 / (wide / 100 + lsK * gaps);
+    s = Math.max(12, Math.round(Math.min(s, photo.h * 0.42 / Math.max(1, lines.length))));
+    var cx = l.x + l.w / 2, cy = l.y + l.h / 2;
+    l.letterSpacing = Math.round(lsK * s * 10) / 10;
+    l.size = s;
+    l.w = Math.round(photo.w * 0.96);
+    l.h = Math.round(s * (l.lineHeight || 1) * 1.05 * Math.max(1, lines.length));
+    l.x = cx - l.w / 2; l.y = cy - l.h / 2;
+    return l;
+  }
+  /* Everything about an object that has a length grows with it: the letters, their spacing, outline, shadow and highlight. */
+  function scaleLook(l, f) {
+    if (l.type === 'text') {
+      l.size = Math.max(1, Math.round((l.size || 48) * f * 10) / 10);
+      if (l.letterSpacing) l.letterSpacing = Math.round(l.letterSpacing * f * 10) / 10;
+      if (l.stroke && l.stroke.width) l.stroke.width = l.stroke.width * f;
+      if (l.background && typeof l.background === 'object') ['padding', 'padY', 'soft'].forEach(function (k) { if (l.background[k]) l.background[k] *= f; });
+      if (l.background && typeof l.background === 'object' && l.background.radius && l.background.radius < 999) l.background.radius *= f;
+    } else if (l.type === 'shape' || l.type === 'path' || l.type === 'svg') {
+      if (l.strokeWidth) l.strokeWidth *= f;
+      if (l.stroke && l.stroke.width) l.stroke.width *= f;
+      if (l.width && l.type === 'path') l.width *= f;
+    }
+    if (l.radius && l.radius < 999) l.radius *= f;
+    if (l.border && l.border.width) l.border.width *= f;
+    if (l.shadow) ['blur', 'x', 'y'].forEach(function (k) { if (l.shadow[k]) l.shadow[k] *= f; });
+  }
+  function scaleBox(l, f, cx, cy) {
+    var mx = l.x + l.w / 2, my = l.y + l.h / 2;
+    l.w = Math.max(1, l.w * f); l.h = Math.max(1, l.h * f);
+    l.x = cx + (mx - cx) * f - l.w / 2; l.y = cy + (my - cy) * f - l.h / 2;
+  }
+  /* A plain text (no poster type, no curve) is drawn line by line from its box: the box follows the words. */
+  function boxDriven(l) { return !!(l.tfx || l.curve); }
+  function reflow(c, l) {
+    if (l.type !== 'text' || boxDriven(l)) return;
+    var cx = l.x + l.w / 2, cy = l.y + l.h / 2, wc = wrapCount(c, l);
+    if (wc.word > l.w) { l.w = Math.ceil(wc.word * 1.04); wc = wrapCount(c, l); }
+    var lh = l.lineHeight || 1.2;
+    l.h = Math.ceil(wc.lines * (l.size || 48) * lh * (lh < 1.1 ? 1.05 : 1.02));
+    l.x = cx - l.w / 2; l.y = cy - l.h / 2;
+  }
+  function newHeadline(text) {
+    return { type: 'text', name: 'Text behind', text: text || 'HELLO', font: 'Anton', weight: 400, color: '#FFFFFF', size: 100, letterSpacing: 0, uppercase: false, align: 'center', lineHeight: 1, x: 0, y: 0, w: 100, h: 100 };
+  }
+  /* A new headline for a photo, placed and coloured by itself. g is gridOf(...) (the subject may still be unknown). */
+  function autoHeadline(c, photo, g, text) {
+    var l = fitHeadline(c, newHeadline(text), photo);
+    var inkW = Math.min(1, widest(c, l) / photo.w), inkH = Math.min(1, l.size * 0.74 * shownText(l).split('\n').length / photo.h);
+    var sp = smartSpot(g, inkW, inkH, l.h / photo.h);
+    l.x = Math.round(photo.x + photo.w / 2 - l.w / 2);
+    l.y = Math.round(photo.y + sp.ty * photo.h - l.h / 2);
+    l.color = inkOn(g, 0.5, sp.ty, inkW, inkH);
+    return l;
+  }
+
+  function textBehind(c, id, opts) {
+    opts = opts || {};
+    c = c || window.LEStudio;
+    var ls = c.scene.layers(), sel = id ? c.L(id) : c.one();
+    if (sel && sel.groupId) sel = rootOf(ls, sel);
+    var img = null, text = null;
+    if (sel && isTextLike(sel) && (sel.type !== 'image' || photoUnder(c, sel))) { text = sel; img = photoUnder(c, sel); }
+    else if (sel && sel.type === 'image') { img = sel; text = textsOver(c, sel).pop() || null; }
+    if (!img) { c.toast('Put a photo under the text first, then try again.'); return Promise.resolve(null); }
+    /* No words over the photo yet: a headline is made once the subject is known, placed and coloured so it shows. */
+    var make = !text && (opts.text != null || opts.auto);
+    if (!text && !make) { c.toast('Add a headline over the photo, then try again.'); return Promise.resolve(null); }
+    var over = textsOver(c, img);
+    var top = over[over.length - 1] || text || img;
+    var spec = clone(img);
+    delete spec.id; delete spec.slot; delete spec.cutout; delete spec.groupId;
+    spec.name = SUBJECT;
+    var copyId;
+    c.batch(function () {
+      copyId = c.scene.add(spec);
+      var idx = span(c.scene.layers(), byId(c.scene.layers(), top.id)).hi;
+      c.scene.order(copyId, idx + 1);
+    });
+    var M = LE.modules;
+    var need = window.LEStudioCutout ? Promise.resolve() : (M && M.need ? M.need('cutout') : Promise.reject(new Error('no cut-out')));
+    return need.then(function () {
+      return window.LEStudioCutout.run(copyId, opts.model ? { quiet: true, model: opts.model } : { quiet: true });
+    }).then(function (res) {
+      if (!res) { c.scene.remove([copyId]); return null; }
+      var textId = text ? text.id : null;
+      if (make) {
+        var cp = c.L(copyId), mk = cp && cp.cutout && c.mem[cp.cutout.asset] && c.mem[cp.cutout.asset].canvas;
+        var crop = img.crop || { x: 0, y: 0, w: 1, h: 1 }, mem = c.mem[img.src];
+        var g = gridOf(mem && mem.canvas, mk ? alphaMask(mk) : null, crop);
+        var head = autoHeadline(c, img, g, typeof opts.text === 'string' && opts.text ? opts.text : 'HELLO');
+        c.batch(function () {
+          textId = c.scene.add(head);
+          var ci = c.scene.layers().findIndex(function (x) { return x.id === copyId; });
+          c.scene.order(textId, ci);
+        });
+      }
+      c.scene.select([textId]);
+      c.toast('The headline now sits behind the subject. Move the text freely; delete “Subject” to undo the look.');
+      return { copy: copyId, text: textId, photo: img.id };
+    }, function (err) {
+      try { c.scene.remove([copyId]); } catch (e) { /* gone */ }
+      c.toast('The subject could not be cut out' + (err && err.message ? ': ' + err.message : '.'));
+      return null;
+    });
+  }
+  CMDS.textBehind = function (c, id) { return textBehind(c, id); };
+
+  /* ---------- The Text behind subject dialog ----------
+     One place to make or change the look: a live preview of the photo with the words and the subject cut out in front,
+     then Insert. The preview is drawn by the page's own painter (a small hidden scene), from the real object: a text
+     keeps its font, layout, outline, shadow, fill, highlight, curve, poster type, turn, opacity and blend; word art and
+     text layouts are drawn as they are. Each control changes only its own property of that object, and Insert writes
+     back only what was changed, so nothing of a design is rebuilt from a few fields.
+     New words are in view from the first frame: sized to the photo, in black or white ink that reads on it, at the top
+     until the subject is found and then partly behind it. The subject is found on this device while the person types;
+     the model download (when it is not here yet) shows its size and progress. Insert makes one undo step: the object
+     above the photo and a cut-out copy of the photo above the object. Selecting it later offers "Edit text behind". */
+  var TB_FONTS = ['Anton', 'Bebas Neue', 'Archivo Black', 'Oswald', 'Playfair Display', 'Pacifico'];
+  var TB_COLORS = [['#FFFFFF', 'White'], ['#111111', 'Black'], ['#F2CF86', 'Gold'], ['#FF4F5E', 'Coral'], ['#2F6BFF', 'Blue'], ['#19C3A6', 'Mint']];
+  var TB_MIN = 120;   /* smallest photo side, in pixels, the subject finder works on */
+  var MASKS = {};     /* photo src → { mask, model, asset } found this session, so reopening is instant */
+  function clear(col) { return /^rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0(\.0+)?\s*\)$|^transparent$/i.test(String(col || '')); }
+  function tfxEdit(l, fn) { var f = clone(l.tfx) || {}; fn(f); l.tfx = Object.keys(f).length ? f : null; }
+  /* Looks for the words: each one sets or clears its own part of the text, so they combine and the rest stays. */
+  var TB_LOOKS = [
+    { id: 'outline', name: 'Outline', css: '-webkit-text-stroke:2px #17131F;paint-order:stroke fill;color:#F2CF86',
+      on: function (l) { return !!(l.stroke && l.stroke.width) && !clear(l.color); },
+      set: function (l, on) { if (on) { if (clear(l.color)) l.color = (l.stroke && l.stroke.color) || '#FFFFFF'; l.stroke = { width: Math.max(2, l.size * 0.06), color: String(l.color).toUpperCase() === '#111111' ? '#FFFFFF' : '#111111' }; } else l.stroke = null; } },
+    { id: 'hollow', name: 'Hollow', css: '-webkit-text-stroke:1.4px #6E56CF;color:transparent',
+      on: function (l) { return !!(l.stroke && l.stroke.width) && clear(l.color) && !l.fill; },
+      set: function (l, on) {
+        if (on) { var ink = clear(l.color) ? ((l.stroke && l.stroke.color) || '#FFFFFF') : l.color; l.stroke = { width: Math.max(2, l.size * 0.03), color: ink }; l.color = 'rgba(0,0,0,0)'; l.fill = null; }
+        else { l.color = (l.stroke && l.stroke.color) || '#FFFFFF'; l.stroke = null; }
+      } },
+    { id: 'shadow', name: 'Soft shadow', css: 'text-shadow:0 3px 6px rgba(0,0,0,.55)',
+      on: function (l) { return !!(l.shadow && l.shadow.blur > 0 && (l.shadow.x || l.shadow.y)); },
+      set: function (l, on) { l.shadow = on ? { color: 'rgba(0,0,0,.45)', blur: l.size * 0.12, x: 0, y: l.size * 0.05 } : null; } },
+    { id: 'retro', name: 'Hard shadow', css: 'text-shadow:3px 3px 0 #17131F;color:#F2CF86',
+      on: function (l) { return !!(l.shadow && !l.shadow.blur && (l.shadow.x || l.shadow.y)); },
+      set: function (l, on) { l.shadow = on ? { color: 'rgba(23,19,31,1)', blur: 0, x: l.size * 0.05, y: l.size * 0.05 } : null; } },
+    { id: 'glow', name: 'Glow', css: 'color:#fff;text-shadow:0 0 6px #E0668E,0 0 12px #E0668E', dark: true,
+      on: function (l) { return !!(l.shadow && l.shadow.blur > 0 && !l.shadow.x && !l.shadow.y); },
+      set: function (l, on) { l.shadow = on ? { color: 'rgba(224,102,142,1)', blur: l.size * 0.22, x: 0, y: 0 } : null; } },
+    { id: 'gradient', name: 'Gradient', css: 'background:linear-gradient(180deg,#FFD84D,#FF4F8B);-webkit-background-clip:text;background-clip:text;color:transparent',
+      on: function (l) { return !!l.fill; },
+      set: function (l, on) { if (on) { if (clear(l.color)) l.color = '#FFD84D'; l.fill = { type: 'linear', colors: ['#FFD84D', '#FF4F8B'], angle: 90 }; } else l.fill = null; } },
+    { id: 'label', name: 'Label', css: 'background:#F2D594;color:#2C220F;padding:2px 8px;border-radius:999px;font-size:15px',
+      on: function (l) { return !!l.background && !l.tfx; },
+      set: function (l, on) { l.background = on ? { color: '#F2D594', radius: 999, padding: l.size * 0.3 } : null; if (on) { l.tfx = null; if (!clear(l.color) && !l.fill) l.color = '#2C220F'; } } },
+    { id: 'arch', name: 'Arch', tfx: true, thumb: 'arch',
+      on: function (l) { return !!(l.tfx && l.tfx.warp && l.tfx.warp.kind === 'arch'); },
+      set: function (l, on) { tfxEdit(l, function (f) { if (on) f.warp = { kind: 'arch', amount: 0.5, waves: 1.5, phase: 0 }; else delete f.warp; }); } },
+    { id: 'wave', name: 'Wave', tfx: true, thumb: 'wave',
+      on: function (l) { return !!(l.tfx && l.tfx.warp && l.tfx.warp.kind === 'wave'); },
+      set: function (l, on) { tfxEdit(l, function (f) { if (on) f.warp = { kind: 'wave', amount: 0.5, waves: 2, phase: 0 }; else delete f.warp; }); } },
+    { id: 'stack', name: 'Stacked', tfx: true, thumb: 'stack',
+      on: function (l) { return !!(l.tfx && l.tfx.stack); },
+      set: function (l, on, c) {
+        tfxEdit(l, function (f) { if (on) f.stack = true; else delete f.stack; });
+        if (on && LE.textFx && LE.textFx.stackHeight) { var hh = LE.textFx.stackHeight(l, c.fontCss(l.font)); if (hh > 0) { l.y += (l.h - hh) / 2; l.h = hh; } }
+      } },
+    { id: 'echo', name: 'Echo', tfx: true, thumb: 'echo',
+      on: function (l) { return !!(l.tfx && l.tfx.echo); },
+      set: function (l, on) { tfxEdit(l, function (f) { if (on) f.echo = { count: 3, dx: 0, dy: -0.18, outline: true, fade: true }; else delete f.echo; }); } },
+    { id: 'skew', name: 'Lean', tfx: true, thumb: 'skew',
+      on: function (l) { return !!(l.tfx && l.tfx.skew); },
+      set: function (l, on) { tfxEdit(l, function (f) { if (on) f.skew = -12; else delete f.skew; }); } }
+  ];
   function mb(bytes) { return Math.max(1, Math.round(bytes / 1048576)); }
   function remover() {
     if (LE.bgRemove) return Promise.resolve(LE.bgRemove);
@@ -373,41 +680,111 @@
       return LE.bgRemove;
     });
   }
+  /* What changed between two copies of a layer, written back as patches: a part that is an object is replaced whole
+     (the scene merges patches), so a look that was switched off does not come back. Untouched parts are never written. */
+  function writeDiff(c, id, a, b) {
+    var off = {}, on = {}, n = 0, m = 0, seen = {};
+    Object.keys(a).concat(Object.keys(b)).forEach(function (k) {
+      if (seen[k] || k === 'id' || k === 'type' || k === 'groupId') return;
+      seen[k] = 1;
+      if (JSON.stringify(a[k]) === JSON.stringify(b[k])) return;
+      var v = b[k];
+      if (v === undefined || v === null) { if (a[k] != null) { off[k] = null; n++; } return; }
+      if (typeof v === 'object') { if (a[k] != null) { off[k] = null; n++; } on[k] = clone(v); m++; return; }
+      on[k] = v; m++;
+    });
+    if (n) c.patch(id, off);
+    if (m) c.patch(id, on);
+    return n + m;
+  }
 
-  function openDialog(c, id) {
+  function openDialog(c, id, opts) {
     c = c || window.LEStudio;
-    var tg = tbTarget(c, id);
+    opts = opts || {};
+    var tg = tbTarget(c, id, opts);
     if (!tg.photo) return pickPhoto(c);
     var photo = tg.photo, mem = c.mem[photo.src];
     var crop = photo.crop || { x: 0, y: 0, w: 1, h: 1 };
-    var editing = !!tg.copy, t0 = tg.text;
-    var st = {
-      text: t0 ? t0.text : 'HELLO', font: t0 ? t0.font : 'Anton', weight: t0 ? (t0.weight || 400) : 400, color: t0 ? (t0.color || '#FFFFFF') : '#FFFFFF',
-      ls: t0 ? (t0.letterSpacing || 0) : 0, upper: t0 ? !!t0.uppercase : false, size: t0 ? t0.size : 0, auto: !t0,
-      tx: t0 ? (t0.x + t0.w / 2 - photo.x) / photo.w : 0.5, ty: t0 ? (t0.y + t0.h / 2 - photo.y) / photo.h : 0.3, pos: t0 ? null : 'auto'
-    };
-    var job = { state: 'idle', mask: null, model: null, asset: null, top: null, ac: null };
-    var root = c.h('<div class="sxtb">' +
+    var ls0 = c.scene.layers();
+    var sp0 = tg.item ? span(ls0, tg.item) : null;
+    var orig = sp0 ? clone(sp0.root) : null;
+    var kind = !orig ? 'text' : orig.type === 'text' ? 'text' : orig.type === 'group' ? 'group' : 'art';
+    var art = kind === 'art' && isWordArt(orig);
+    var editing = !!(orig && tg.copy && behindPair(c, orig));
+    /* wk is the object being worked on: a faithful copy of the layer, or a new headline. kids are a group's members. */
+    var wk = orig ? clone(orig) : newHeadline('HELLO');
+    var kids0 = kind === 'group' ? sp0.list.filter(function (x) { return x.id !== orig.id && x.type !== 'group'; }).map(clone) : [];
+    var kids = kids0.map(clone);
+    var st = { auto: !orig, pos: !orig || opts.fresh ? 'auto' : null, ink: !orig };
+    var job = { state: 'idle', mask: null, model: null, asset: null, top: null, ac: null, grid: gridOf(mem && mem.canvas, null, crop) };
+    var noun = kind === 'text' ? 'words' : art ? 'word art' : kind === 'group' ? 'text layout' : 'picture';
+    var root = c.h('<div class="sxtb is-' + kind + '">' +
       '<div class="sxtb-view"><div class="sxtb-stage"><canvas class="sxtb-photo" aria-hidden="true"></canvas>' +
-      '<div class="sxtb-text" tabindex="0" role="button" aria-label="Your words. Drag them, or use the arrow keys, to move them."></div>' +
+      '<canvas class="sxtb-item" aria-hidden="true"></canvas>' +
       '<canvas class="sxtb-subject" aria-hidden="true"></canvas><i class="sxtb-guide" aria-hidden="true"></i>' +
+      '<div class="sxtb-text" tabindex="0" role="button" aria-label="Your ' + noun + '. Drag, or use the arrow keys, to move."></div>' +
       '<div class="sxtb-busy" role="status" aria-live="polite"><span class="sxtb-spin" aria-hidden="true"></span><p class="sxtb-msg"></p><div class="sxtb-bar"><i></i></div><div class="sxtb-acts"></div></div>' +
-      '</div><p class="sxtb-hint">Drag the words to place them. The subject stays in front.</p></div>' +
+      '</div><p class="sxtb-hint">Drag the ' + noun + ' to place ' + (kind === 'text' ? 'them' : 'it') + '. The subject stays in front.</p></div>' +
       '<div class="sxtb-form"></div></div>');
-    var stage = root.querySelector('.sxtb-stage'), pc = root.querySelector('.sxtb-photo'), sc = root.querySelector('.sxtb-subject');
+    var stage = root.querySelector('.sxtb-stage'), pc = root.querySelector('.sxtb-photo'), sc = root.querySelector('.sxtb-subject'), tc = root.querySelector('.sxtb-item');
     var tx = root.querySelector('.sxtb-text'), busy = root.querySelector('.sxtb-busy'), guide = root.querySelector('.sxtb-guide');
     var form = root.querySelector('.sxtb-form'), spin = root.querySelector('.sxtb-spin');
     if (LE.fb && LE.fb.think) { spin.style.cssText = 'border:0;animation:none'; LE.fb.think(spin.appendChild(document.createElement('span')), '', 18); }   /* the thinking orb */
     stage.style.aspectRatio = photo.w + ' / ' + photo.h;
     stage.style.setProperty('--ar', String(photo.w / photo.h));
-    c.openModal(editing ? 'Edit text <em>behind</em>' : 'Text behind <em>subject</em>', root, { big: true });
+    c.openModal(editing ? 'Edit ' + (kind === 'text' ? 'text' : noun) + ' <em>behind</em>' : (kind === 'text' ? 'Text' : art ? 'Word art' : kind === 'group' ? 'Text layout' : 'Picture') + ' behind <em>subject</em>', root, { big: true });
     var foot = c.modalFoot();
     var note = c.h('<p class="sx-note sxtb-note" aria-live="polite"></p>');
     var cancel = c.h('<button type="button" class="btn">Cancel</button>');
-    var go = c.h('<button type="button" class="btn btn-primary sxtb-go">' + (editing ? 'Save changes' : 'Insert') + '</button>');
-    if (foot) { foot.innerHTML = ''; foot.appendChild(note); foot.appendChild(cancel); foot.appendChild(go); }
+    var go = c.h('<button type="button" class="btn btn-primary sxtb-go">' + (editing ? 'Save changes' : orig ? 'Put behind subject' : 'Insert') + '</button>');
+    if (foot) { foot.innerHTML = ''; foot.classList.add('sxtb-foot'); foot.appendChild(note); foot.appendChild(cancel); foot.appendChild(go); }
     cancel.onclick = function () { c.closeModal(); };
-    c.S.onModalClose = function () { if (job.ac) job.ac.abort(); job.closed = true; if (job.shim) { job.shim.stop(); job.shim = null; } };
+    var mini = null, miniHost = null;
+    c.S.onModalClose = function () {
+      if (job.ac) job.ac.abort();
+      job.closed = true;
+      if (job.shim) { job.shim.stop(); job.shim = null; }
+      if (mini) { try { mini.destroy(); } catch (e) { /* gone */ } mini = null; }
+      if (miniHost) { miniHost.remove(); miniHost = null; }
+    };
+
+    /* ---- geometry: the object's middle as 0…1 of the photo ---- */
+    function midX() { return (wk.x + wk.w / 2 - photo.x) / photo.w; }
+    function midY() { return (wk.y + wk.h / 2 - photo.y) / photo.h; }
+    function moveTo(fx, fy) {
+      var dx = photo.x + fx * photo.w - wk.w / 2 - wk.x, dy = photo.y + fy * photo.h - wk.h / 2 - wk.y;
+      wk.x += dx; wk.y += dy;
+      kids.forEach(function (k) { k.x += dx; k.y += dy; });
+    }
+    function scaleAll(f) {
+      if (!(f > 0) || Math.abs(f - 1) < 0.0005) return;
+      var cx = wk.x + wk.w / 2, cy = wk.y + wk.h / 2;
+      scaleBox(wk, f, cx, cy); scaleLook(wk, f);
+      kids.forEach(function (k) { scaleBox(k, f, cx, cy); scaleLook(k, f); });
+    }
+    /* the letters themselves (narrower than their box when a short word sits in a wide one), 0…1 of the photo */
+    function ink() {
+      if (kind === 'text' && !boxDriven(wk)) {
+        var wc = wrapCount(c, wk);
+        return { w: Math.min(1, Math.min(wk.w, widest(c, wk)) / photo.w), h: Math.min(1, wk.size * 0.74 * wc.lines / photo.h) };
+      }
+      return { w: Math.min(1, wk.w / photo.w), h: Math.min(1, wk.h * 0.8 / photo.h) };
+    }
+    function place(p) {
+      var hh = wk.h / photo.h, k = ink(), ty, fx = 0.5;
+      if (p === 'top') ty = 0.05 + hh / 2;
+      else if (p === 'centre') ty = 0.5;
+      else if (p === 'bottom') ty = 0.95 - hh / 2;
+      else { ty = smartSpot(job.grid, k.w, k.h, hh).ty; if (job.grid.box && k.w < 0.6) fx = Math.max(k.w / 2, Math.min(1 - k.w / 2, job.grid.headX)); }
+      ty = Math.max(Math.min(0.5, hh / 2), Math.min(Math.max(0.5, 1 - hh / 2), ty));
+      moveTo(fx, ty);
+    }
+    /* What follows by itself until the person sets it: the size (new words), the place, and black or white ink. */
+    function settle() {
+      if (st.auto && kind === 'text') fitHeadline(c, wk, photo);
+      if (st.pos) place(st.pos === 'auto' ? (job.mask ? 'head' : 'top') : st.pos);
+      if (st.ink && kind === 'text') { var k = ink(); wk.color = inkOn(job.grid, midX(), midY(), k.w, k.h); }
+    }
 
     /* ---- preview ---- */
     function paintPhoto() {
@@ -428,67 +805,112 @@
       }
       stage.classList.toggle('has-subject', !!job.mask);
     }
-    function words() { return st.upper ? st.text.toUpperCase() : st.text; }
-    function fitSize() {
-      var cx = document.createElement('canvas').getContext('2d'), lines = words().split('\n'), widest = 1;
-      cx.font = st.weight + ' 100px ' + c.fontCss(st.font);
-      var gaps = 0;
-      lines.forEach(function (ln) { var mw = cx.measureText(ln).width; if (mw > widest) { widest = mw; gaps = Math.max(0, ln.length - 1); } });
-      var s = 100 * Math.max(photo.w * 0.3, photo.w * 0.9 - st.ls * gaps) / widest;
-      return Math.max(12, Math.round(Math.min(s, photo.h * 0.42 / Math.max(1, lines.length))));
+    /* The object as the page draws it, on a clear sheet the size of the photo. */
+    function miniLayers() {
+      var list = kind === 'group' ? kids : [wk];
+      return list.map(function (l, i) {
+        var o = clone(l);
+        o.id = 'tb-' + i; delete o.groupId; delete o.anim; delete o.link; delete o.locked;
+        o.visible = true;
+        o.x = l.x - photo.x; o.y = l.y - photo.y;
+        return o;
+      });
     }
-    function boxH() { return Math.round(st.size * 1.05 * Math.max(1, words().split('\n').length)); }
-    function place(p) {
-      var hh = boxH() / photo.h;
-      if (p === 'top') st.ty = 0.05 + hh / 2;
-      else if (p === 'centre') st.ty = 0.5;
-      else if (p === 'bottom') st.ty = 0.95 - hh / 2;
-      else if (p === 'head') st.ty = job.top != null ? job.top + hh * 0.3 : 0.05 + hh / 2;
-      st.tx = 0.5;
-      st.ty = Math.max(Math.min(0.5, hh / 2), Math.min(Math.max(0.5, 1 - hh / 2), st.ty));
+    function miniScene() {
+      if (mini) return mini;
+      miniHost = document.createElement('div');
+      miniHost.style.cssText = 'position:fixed;left:-10000px;top:0;width:96px;height:96px;pointer-events:none;';
+      miniHost.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(miniHost);
+      mini = new LE.Scene({ el: miniHost, width: photo.w, height: photo.h });
+      Object.keys(c.mem).forEach(function (key) { var m = c.mem[key]; if (m && m.canvas) mini.addAsset(key, m.canvas); });
+      return mini;
     }
-    function paintText() {
-      if (st.auto) st.size = fitSize();
-      if (st.pos) place(st.pos === 'auto' ? (job.top != null ? 'head' : 'top') : st.pos);
-      var k = stage.clientWidth / photo.w;
-      tx.textContent = words() || ' ';
-      tx.style.fontFamily = c.fontCss(st.font);
-      tx.style.fontWeight = st.weight;
-      tx.style.color = st.color;
-      tx.style.fontSize = (st.size * k) + 'px';
-      tx.style.letterSpacing = (st.ls * k) + 'px';
-      tx.style.width = (photo.w * 0.96 * k) + 'px';
-      tx.style.left = (st.tx * 100) + '%';
-      tx.style.top = (st.ty * 100) + '%';
-      if (sizeSl) sizeSl.set(Math.round(st.size));
-      posSync();
+    var rend = { busy: false, dirty: false, x: null, y: null, n: 0 };
+    /* cheap, every frame: the grab box over the object, and the drawn sheet slid to where the object now is */
+    function layout() {
+      tx.style.left = ((wk.x - photo.x) / photo.w * 100) + '%';
+      tx.style.top = ((wk.y - photo.y) / photo.h * 100) + '%';
+      tx.style.width = (wk.w / photo.w * 100) + '%';
+      tx.style.height = (wk.h / photo.h * 100) + '%';
+      tx.style.transform = wk.rotation ? 'rotate(' + wk.rotation + 'deg)' : '';
+      var dx = rend.x == null ? 0 : (wk.x - rend.x) / photo.w * 100, dy = rend.y == null ? 0 : (wk.y - rend.y) / photo.h * 100;
+      tc.style.transform = dx || dy ? 'translate(' + dx + '%,' + dy + '%)' : '';
+      var bl = wk.blend && wk.blend !== 'source-over' && wk.blend !== 'normal' ? wk.blend : '';
+      if (tc.style.mixBlendMode !== bl) tc.style.mixBlendMode = bl;
     }
+    function draw() {
+      if (job.closed) return;
+      layout();
+      if (rend.busy) { rend.dirty = true; return; }
+      var W = stage.clientWidth;
+      if (!W) return;
+      rend.busy = true; rend.dirty = false;
+      var at = { x: wk.x, y: wk.y }, k = Math.min(1600, W * Math.min(2, window.devicePixelRatio || 1)) / photo.w;
+      var done = function () { rend.busy = false; if (rend.dirty && !job.closed) draw(); };
+      var p;
+      try {
+        var s = miniScene();
+        s.load({ width: photo.w, height: photo.h, background: { type: 'color', color: '#ffffff' }, layers: miniLayers() });
+        p = s.render(k, { includeBackground: false });
+      } catch (e) { p = Promise.reject(e); }
+      p.then(function (cv) {
+        if (job.closed) return;
+        if (tc.width !== cv.width || tc.height !== cv.height) { tc.width = cv.width; tc.height = cv.height; }
+        var x = tc.getContext('2d');
+        x.clearRect(0, 0, tc.width, tc.height);
+        x.drawImage(cv, 0, 0);
+        rend.x = at.x; rend.y = at.y; rend.n++;
+        stage.classList.add('has-item');
+        layout();
+      }).catch(function (err) { if (window.console) console.error(err); }).then(done);
+    }
+    var sizeSl = null, posSync = function () {};
+    function sizeNow() { return kind === 'text' ? Math.round(wk.size) : Math.round(wk.w / photo.w * 100); }
+    function sync() { if (sizeSl) sizeSl.set(sizeNow()); posSync(); }
+    function redraw() { settle(); draw(); sync(); }
     function loadFont() {
       var F = LE.fonts;
-      if (F && F.load) F.load(st.font, { weights: [st.weight], text: words() }).catch(function () {}).then(function () { if (!job.closed) paintText(); });
+      if (kind !== 'text' || !F || !F.load) return;
+      F.load(wk.font, { weights: [wk.weight || 400], text: shownText(wk) }).catch(function () {}).then(function () { if (!job.closed) redraw(); });
     }
-    function redraw() { paintText(); }
 
     /* ---- drag and keys ---- */
-    var drag = null;
+    var drag = null, raf = 0;
+    function dragFrame() {
+      raf = 0;
+      if (!drag || !drag.to) return;
+      var r = stage.getBoundingClientRect();
+      var fx = Math.max(0, Math.min(1, drag.fx + (drag.to.x - drag.x) / r.width)), fy = Math.max(0, Math.min(1, drag.fy + (drag.to.y - drag.y) / r.height));
+      var snap = Math.abs(fx - 0.5) < 0.02;
+      if (snap) fx = 0.5;
+      guide.classList.toggle('is-on', snap);
+      moveTo(fx, fy);
+      layout();
+    }
     tx.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
       e.preventDefault();
-      tx.setPointerCapture && tx.setPointerCapture(e.pointerId);
-      drag = { x: e.clientX, y: e.clientY, tx: st.tx, ty: st.ty };
+      if (tx.setPointerCapture) try { tx.setPointerCapture(e.pointerId); } catch (er) { /* a pointer that already left */ }
+      drag = { x: e.clientX, y: e.clientY, fx: midX(), fy: midY(), to: null, moved: false };
       tx.classList.add('is-drag');
     });
     tx.addEventListener('pointermove', function (e) {
       if (!drag) return;
-      var r = stage.getBoundingClientRect();
+      if (!drag.moved && Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 3) return;
+      drag.moved = true;
       st.pos = null;
-      st.tx = Math.max(0, Math.min(1, drag.tx + (e.clientX - drag.x) / r.width));
-      st.ty = Math.max(0, Math.min(1, drag.ty + (e.clientY - drag.y) / r.height));
-      var snap = Math.abs(st.tx - 0.5) < 0.02;
-      if (snap) st.tx = 0.5;
-      guide.classList.toggle('is-on', snap);
-      paintText();
+      drag.to = { x: e.clientX, y: e.clientY };
+      if (!raf) raf = requestAnimationFrame(dragFrame);   /* one move a frame: the sheet slides, nothing is drawn again until the finger lifts */
     });
-    function endDrag() { drag = null; tx.classList.remove('is-drag'); guide.classList.remove('is-on'); }
+    function endDrag() {
+      if (!drag) return;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      dragFrame();
+      var moved = drag.moved;
+      drag = null; tx.classList.remove('is-drag'); guide.classList.remove('is-on');
+      if (moved) redraw();
+    }
     tx.addEventListener('pointerup', endDrag);
     tx.addEventListener('pointercancel', endDrag);
     tx.addEventListener('keydown', function (e) {
@@ -496,104 +918,189 @@
       if (!m) return;
       e.preventDefault();
       st.pos = null;
-      st.tx = Math.max(0, Math.min(1, st.tx + m[0]));
-      st.ty = Math.max(0, Math.min(1, st.ty + m[1]));
-      paintText();
+      moveTo(Math.max(0, Math.min(1, midX() + m[0])), Math.max(0, Math.min(1, midY() + m[1])));
+      redraw();
     });
 
     /* ---- form ---- */
     function field(label, node, cls) {
       var f = c.h('<div class="sxtb-field' + (cls ? ' ' + cls : '') + '"><span class="sxtb-label">' + c.esc(label) + '</span></div>');
-      f.appendChild(node);
+      if (node) f.appendChild(node);
       form.appendChild(f);
       return f;
     }
-    var ta = c.h('<textarea class="sxtb-words" rows="2" maxlength="80" aria-label="Your words" spellcheck="false"></textarea>');
-    ta.value = st.text;
-    ta.addEventListener('input', function () { st.text = ta.value; paintText(); loadFont(); });
-    field('Your words', ta);
-    ta.insertAdjacentHTML('afterend', '<small class="sxtb-tip">Short and bold works best: one or two words.</small>');
-
-    var fonts = c.h('<div class="sxtb-fonts" role="group" aria-label="Font"></div>');
-    var list = TB_FONTS.indexOf(st.font) < 0 ? [st.font].concat(TB_FONTS.slice(0, 5)) : TB_FONTS.slice();
-    function drawFonts() {
-      fonts.innerHTML = '';
-      list.forEach(function (fam) {
-        var b = c.h('<button type="button" class="sxtb-font" aria-pressed="' + (fam === st.font) + '"><span>' + c.esc(fam) + '</span></button>');
-        b.firstChild.style.fontFamily = c.fontCss(fam);
-        b.onclick = function () { st.font = fam; drawFonts(); paintText(); loadFont(); };
-        fonts.appendChild(b);
-        if (LE.fonts && LE.fonts.load) LE.fonts.load(fam, { weights: [400], text: fam }).catch(function () {});
-      });
-      var more = c.h('<button type="button" class="sxtb-font is-more" aria-expanded="false">' + c.ic('search') + '<span>More fonts</span></button>');
-      more.onclick = function () {
-        var M = LE.modules;
-        var host = form.querySelector('.sxtb-morefonts');
-        if (host) { host.remove(); more.setAttribute('aria-expanded', 'false'); return; }
-        host = c.h('<div class="sxtb-morefonts"><span class="skel skel-row"></span></div>');
-        fonts.parentNode.appendChild(host);
-        more.setAttribute('aria-expanded', 'true');
-        Promise.resolve(LE.lab || (M && M.need ? M.need('studiolab') : null)).then(function () {
-          host.innerHTML = '';
-          if (!LE.lab) { host.textContent = 'More fonts could not open. Try again.'; return; }
-          var pk = LE.lab.fontPicker(host, { value: st.font, sample: (words() || 'Aa').split('\n')[0].slice(0, 12), onChange: function (fam) {
-            st.font = fam; if (list.indexOf(fam) < 0) list = [fam].concat(list.slice(0, 5)); drawFonts(); paintText(); loadFont();
-          } });
-          var btn = pk.el.querySelector('.sx-lab-font'); if (btn) btn.click();
-        }, function () { host.textContent = 'More fonts could not open. Try again.'; });
-      };
-      fonts.appendChild(more);
+    /* a change to the letters: new words keep fitting the photo; other text keeps its box unless the words outgrow it */
+    function relaid() { if (!st.auto) reflow(c, wk); redraw(); }
+    /* The Word art studio, then back here with the picture it made (or changed) as the object that goes behind. */
+    function wordArtLab(o) {
+      var M = LE.modules, pid = photo.id;
+      job.closed = true; if (job.ac) job.ac.abort();
+      c.closeModal();
+      Promise.resolve(P._wordartlab || (M && M.need ? M.need('wordartlab') : null)).then(function () {
+        if (!P._wordartlab) throw new Error('no word art');
+        P._wordartlab.open(c, Object.assign({ after: function (aid) { LIVE = openDialog(c, null, { item: aid, photo: pid, fresh: !o.replace }); } }, o));
+      }).catch(function () { c.toast('The Word art studio did not load. Check your connection and try again.'); });
     }
-    drawFonts();
-    field('Font', fonts);
+    var drawColors = null, drawLooks = null;
 
-    var sizeSl = c.ui.slider({ label: 'Size', min: 12, max: Math.max(60, Math.round(photo.h * 0.8)), value: Math.round(st.size || 100), reset: null,
-      onInput: function (v) { st.auto = false; st.size = v; paintText(); } });
-    var sizeF = field('Size', sizeSl, 'is-slider');
-    var fit = c.h('<button type="button" class="btn btn-sm sxtb-fit">' + c.ic('fit') + '<span>Fit to width</span></button>');
-    fit.onclick = function () { st.auto = true; paintText(); };
-    sizeF.appendChild(fit);
-
-    field('Weight', c.ui.seg([[400, 'Regular'], [700, 'Bold'], [900, 'Black']], st.weight >= 800 ? 900 : st.weight >= 600 ? 700 : 400, function (v) { st.weight = v; paintText(); loadFont(); }));
-    field('Letter spacing', c.ui.slider({ label: 'Letter spacing', min: -20, max: 60, value: Math.round(st.ls / Math.max(1, st.size || 100) * 100), reset: 0, fmt: function (v) { return v + '%'; },
-      onInput: function (v) { st.lsPct = v; st.ls = Math.round(v / 100 * (st.size || 100) * 10) / 10; paintText(); } }), 'is-slider');
-
-    var cols = c.h('<div class="sxtb-colors" role="group" aria-label="Colour"></div>');
-    function drawColors() {
-      cols.innerHTML = '';
-      var known = TB_COLORS.some(function (x) { return x[0].toLowerCase() === String(st.color).toLowerCase(); });
-      TB_COLORS.forEach(function (cl) {
-        var b = c.h('<button type="button" class="sxtb-color" aria-label="' + cl[1] + '" title="' + cl[1] + '" aria-pressed="' + (cl[0].toLowerCase() === String(st.color).toLowerCase()) + '"><i></i></button>');
-        b.firstChild.style.background = cl[0];
-        b.onclick = function () { st.color = cl[0]; drawColors(); paintText(); };
-        cols.appendChild(b);
-      });
-      var own = c.ui.swatchBtn(st.color, known ? 'Other colour' : 'Your colour', function (btn) {
-        c.colorPop(btn, { value: st.color, title: 'Text colour', onChange: function (v) { st.color = v; btn.querySelector('i').style.background = v; paintText(); } });
-      });
-      own.classList.add('sxtb-own');
-      if (!known) own.setAttribute('aria-pressed', 'true');
-      cols.appendChild(own);
+    if (kind === 'text') {
+      var ta = c.h('<textarea class="sxtb-words" rows="2" maxlength="' + (orig ? 8000 : 80) + '" aria-label="Your words" spellcheck="false" enterkeyhint="done"></textarea>');
+      ta.value = wk.text;
+      ta.addEventListener('input', function () { wk.text = ta.value || ' '; relaid(); loadFont(); });
+      field('Your words', ta);
+      ta.insertAdjacentHTML('afterend', '<small class="sxtb-tip">' + (orig ? 'Your text keeps its design. Change only what you want.' : 'Short and bold works best: one or two words.') + '</small>');
+    } else {
+      var about = c.h('<div class="sxtb-about"><p>' + (art ? 'Your word art goes behind the subject as it is.' : kind === 'group' ? 'Your text layout goes behind the subject as it is, every part of it. To change its words, close this and edit them on the page.' : 'This picture goes behind the subject as it is.') + '</p></div>');
+      if (art) {
+        var ed = c.h('<button type="button" class="btn btn-sm sxtb-artedit">' + c.ic('pen') + '<span>Edit word art</span></button>');
+        ed.onclick = function () { var m = P._wordartIds()[orig.id]; wordArtLab({ replace: orig.id, initial: m && m.d }); };
+        about.appendChild(ed);
+      }
+      field(art ? 'Your word art' : kind === 'group' ? 'Your text layout' : 'Your picture', about);
     }
-    drawColors();
-    field('Colour', cols);
-    field('Capitals', c.ui.toggle('All capitals', st.upper, function (on) { st.upper = !!on; paintText(); loadFont(); }), 'is-toggle');
 
     var posBox = c.h('<div class="sxtb-pos" role="group" aria-label="Position"></div>');
     var POS = [['top', 'Top'], ['centre', 'Centre'], ['bottom', 'Bottom'], ['head', 'Behind the head']];
     POS.forEach(function (p) {
       var b = c.h('<button type="button" class="sxtb-posbtn" data-pos="' + p[0] + '" aria-pressed="false"><i class="sxtb-posart is-' + p[0] + '" aria-hidden="true"></i><span>' + p[1] + '</span></button>');
-      b.onclick = function () { st.pos = p[0]; paintText(); };
+      b.onclick = function () { st.pos = p[0]; redraw(); };
       posBox.appendChild(b);
     });
-    function posSync() {
-      var cur = st.pos === 'auto' ? (job.top != null ? 'head' : 'top') : st.pos;
+    posSync = function () {
+      var cur = st.pos === 'auto' ? (job.mask ? 'head' : 'top') : st.pos;
       posBox.querySelectorAll('button').forEach(function (b) {
         b.setAttribute('aria-pressed', String(b.dataset.pos === cur));
-        if (b.dataset.pos === 'head') { b.disabled = job.top == null; b.title = job.top == null ? 'Ready once the subject is found' : ''; }
+        if (b.dataset.pos === 'head') { b.disabled = !job.mask; b.title = !job.mask ? 'Ready once the subject is found' : ''; }
       });
-    }
+    };
     field('Position', posBox);
+
+    if (kind === 'text') {
+      /* Style: looks that switch on and off, each drawn in the preview by the page's own painter */
+      var looks = c.h('<div class="sxtb-looks" role="group" aria-label="Style"></div>');
+      drawLooks = function () {
+        looks.innerHTML = '';
+        TB_LOOKS.forEach(function (lk) {
+          var b = c.h('<button type="button" class="sxtb-look' + (lk.dark ? ' is-dark' : '') + '" data-look="' + lk.id + '" aria-pressed="' + lk.on(wk) + '"><span class="sxtb-look-art" aria-hidden="true"></span><span class="sxtb-look-n">' + lk.name + '</span></button>');
+          var a = b.firstChild, u = lk.thumb ? thumb(lk.thumb) : '';
+          if (u) { var im = new Image(); im.alt = ''; im.draggable = false; im.src = u; a.appendChild(im); }
+          else { var s = document.createElement('b'); s.textContent = 'Aa'; s.style.cssText = lk.css || ''; a.appendChild(s); }
+          b.onclick = function () {
+            lk.set(wk, !lk.on(wk), c);
+            if (wk.tfx && LE.Scene && LE.Scene.tfxOf) wk.tfx = LE.Scene.tfxOf(wk.tfx) || null;
+            if (lk.id === 'outline' || lk.id === 'hollow' || lk.id === 'gradient' || lk.id === 'label') st.ink = false;
+            if (lk.id === 'stack') st.auto = false;
+            drawLooks(); drawColors(); redraw();
+          };
+          looks.appendChild(b);
+        });
+      };
+      var styleF = field('Style', looks);
+      var wa = c.h('<button type="button" class="btn btn-sm sxtb-wa">' + c.ic('sparkle') + '<span>Use word art</span></button>');
+      wa.title = 'Brush, neon, 3D, foil and more, behind the subject';
+      wa.onclick = function () { wordArtLab({ words: String(wk.text || '').trim() }); };
+      styleF.appendChild(wa);
+      styleF.insertAdjacentHTML('beforeend', '<small class="sxtb-tip">Styles combine. Word art opens its own studio with your words, then comes back here.</small>');
+
+      var fonts = c.h('<div class="sxtb-fonts" role="group" aria-label="Font"></div>');
+      var list = TB_FONTS.indexOf(wk.font) < 0 ? [wk.font].concat(TB_FONTS.slice(0, 5)) : TB_FONTS.slice();
+      var drawFonts = null;
+      var setFont = function (fam) { wk.font = fam; if (list.indexOf(fam) < 0) list = [fam].concat(list.slice(0, 5)); drawFonts(); relaid(); loadFont(); };
+      drawFonts = function () {
+        fonts.innerHTML = '';
+        list.forEach(function (fam) {
+          var b = c.h('<button type="button" class="sxtb-font" aria-pressed="' + (fam === wk.font) + '"><span>' + c.esc(fam) + '</span></button>');
+          b.firstChild.style.fontFamily = c.fontCss(fam);
+          b.onclick = function () { setFont(fam); };
+          fonts.appendChild(b);
+          if (LE.fonts && LE.fonts.load) LE.fonts.load(fam, { weights: [400], text: fam }).catch(function () {});
+        });
+        var more = c.h('<button type="button" class="sxtb-font is-more" aria-expanded="false">' + c.ic('search') + '<span>More fonts</span></button>');
+        more.onclick = function () {
+          var M = LE.modules;
+          var host = form.querySelector('.sxtb-morefonts');
+          if (host) { host.remove(); more.setAttribute('aria-expanded', 'false'); return; }
+          host = c.h('<div class="sxtb-morefonts"><span class="skel skel-row"></span></div>');
+          fonts.parentNode.appendChild(host);
+          more.setAttribute('aria-expanded', 'true');
+          Promise.resolve(LE.lab || (M && M.need ? M.need('studiolab') : null)).then(function () {
+            host.innerHTML = '';
+            if (!LE.lab) { host.textContent = 'More fonts could not open. Try again.'; return; }
+            var pk = LE.lab.fontPicker(host, { value: wk.font, sample: (shownText(wk) || 'Aa').split('\n')[0].slice(0, 12), onChange: setFont });
+            var btn = pk.el.querySelector('.sx-lab-font'); if (btn) btn.click();
+          }, function () { host.textContent = 'More fonts could not open. Try again.'; });
+        };
+        fonts.appendChild(more);
+      };
+      drawFonts();
+      field('Font', fonts);
+    }
+
+    /* Size: the whole object grows, with everything that belongs to it (spacing, outline, shadow), about its middle */
+    var sizeMax = kind === 'text' ? Math.max(60, Math.round(photo.h * 0.8), Math.round(wk.size * 1.5)) : 250;
+    sizeSl = c.ui.slider({ label: 'Size', min: kind === 'text' ? 12 : 5, max: sizeMax, value: sizeNow(), reset: null, fmt: kind === 'text' ? null : function (v) { return v + '%'; },
+      onInput: function (v) {
+        st.auto = false;
+        var cur = kind === 'text' ? wk.size : wk.w / photo.w * 100;
+        if (kind === 'text' && !boxDriven(wk)) { scaleLook(wk, v / cur); wk.size = v; reflow(c, wk); }
+        else scaleAll(v / cur);
+        settle(); draw(); posSync();
+      } });
+    var sizeF = field('Size', sizeSl, 'is-slider');
+    var fit = c.h('<button type="button" class="btn btn-sm sxtb-fit">' + c.ic('fit') + '<span>Fit to width</span></button>');
+    fit.onclick = function () {
+      if (kind === 'text' && !boxDriven(wk)) { var s0 = wk.size; fitHeadline(c, wk, photo); var s1 = wk.size; wk.size = s0; var ls1 = wk.letterSpacing; scaleLook(wk, s1 / s0); wk.size = s1; wk.letterSpacing = ls1; st.auto = !orig; }
+      else scaleAll(photo.w * 0.9 / wk.w);
+      moveTo(0.5, midY());
+      redraw();
+    };
+    sizeF.appendChild(fit);
+
+    if (kind === 'text') {
+      field('Weight', c.ui.seg([[400, 'Regular'], [700, 'Bold'], [900, 'Black']], wk.weight === 'bold' ? 700 : wk.weight === 'normal' ? 400 : (wk.weight || 400), function (v) { wk.weight = v; relaid(); loadFont(); }));
+      field('Letter spacing', c.ui.slider({ label: 'Letter spacing', min: -20, max: 60, value: Math.round((wk.letterSpacing || 0) / Math.max(1, wk.size || 100) * 100), reset: 0, fmt: function (v) { return v + '%'; },
+        onInput: function (v) { wk.letterSpacing = Math.round(v / 100 * (wk.size || 100) * 10) / 10; relaid(); } }), 'is-slider');
+      field('Line spacing', c.ui.slider({ label: 'Line spacing', min: 70, max: 250, value: Math.round((wk.lineHeight || 1.2) * 100), reset: 100, fmt: function (v) { return (v / 100).toFixed(2); },
+        onInput: function (v) { wk.lineHeight = v / 100; relaid(); } }), 'is-slider');
+      field('Align', c.ui.seg([['left', 'Left'], ['center', 'Centre'], ['right', 'Right']], wk.align || 'left', function (v) { wk.align = v; redraw(); }));
+
+      var cols = c.h('<div class="sxtb-colors" role="group" aria-label="Colour"></div>');
+      drawColors = function () {
+        cols.innerHTML = '';
+        var cur = String(wk.color || '').toLowerCase(), special = !!wk.fill || clear(wk.color);
+        var known = !special && TB_COLORS.some(function (x) { return x[0].toLowerCase() === cur; });
+        var pick = function (v) {
+          st.ink = false;
+          if (clear(wk.color) && wk.stroke) wk.stroke = Object.assign({}, wk.stroke, { color: v });   /* hollow letters: the outline is their colour */
+          else { wk.color = v; if (wk.fill) wk.fill = null; }
+        };
+        TB_COLORS.forEach(function (cl) {
+          var b = c.h('<button type="button" class="sxtb-color" aria-label="' + cl[1] + '" title="' + cl[1] + '" aria-pressed="' + (!special && cl[0].toLowerCase() === cur) + '"><i></i></button>');
+          b.firstChild.style.background = cl[0];
+          b.onclick = function () { pick(cl[0]); drawColors(); drawLooks(); redraw(); };
+          cols.appendChild(b);
+        });
+        var shown = special ? ((wk.fill && wk.fill.colors && wk.fill.colors[0]) || (wk.stroke && wk.stroke.color) || '#FFFFFF') : (wk.color || '#FFFFFF');
+        var own = c.ui.swatchBtn(shown, special ? (wk.fill ? 'Gradient or texture' : 'Hollow letters') : known ? 'Other colour' : 'Your colour', function (btn) {
+          c.colorPop(btn, { value: shown, title: 'Text colour', onChange: function (v) { pick(v); btn.querySelector('i').style.background = v; redraw(); } });
+        });
+        own.classList.add('sxtb-own');
+        if (!known) own.setAttribute('aria-pressed', 'true');
+        cols.appendChild(own);
+      };
+      drawColors();
+      field('Colour', cols);
+      field('Capitals', c.ui.toggle('All capitals', !!wk.uppercase, function (on) { wk.uppercase = !!on; relaid(); loadFont(); }), 'is-toggle');
+      drawLooks();
+    } else {
+      field('See-through', c.ui.slider({ label: 'See-through', min: 10, max: 100, value: Math.round((wk.opacity == null ? 1 : wk.opacity) * 100), reset: 100, fmt: function (v) { return v + '%'; },
+        onInput: function (v) {
+          var f = v / 100 / ((wk.opacity == null ? 1 : wk.opacity) || 1);
+          wk.opacity = v / 100;
+          kids.forEach(function (k) { k.opacity = Math.max(0, Math.min(1, (k.opacity == null ? 1 : k.opacity) * f)); });
+          draw();
+        } }), 'is-slider');
+    }
     form.insertAdjacentHTML('beforeend', '<p class="sxtb-privacy">Your photo never leaves this device.</p>');
 
     /* ---- subject: found on this device ---- */
@@ -620,14 +1127,15 @@
         ac.appendChild(b);
       });
       go.disabled = state !== 'ready';
-      note.textContent = state === 'ready' ? 'Found on this device.' : state === 'error' ? '' : state === 'ask' ? '' : 'Insert is ready once the subject is found.';
+      note.textContent = state === 'ready' ? 'Found on this device.' : state === 'error' ? '' : state === 'ask' ? '' : (editing ? 'Save changes' : orig ? 'Put behind subject' : 'Insert') + ' is ready once the subject is found.';
     }
     function ready(mask, model, asset) {
       job.mask = alphaMask(mask); job.model = model; job.asset = asset || null;
       job.top = subjectTop(job.mask, crop);
+      job.grid = gridOf(mem && mem.canvas, job.mask, crop);
       MASKS[photo.src] = { mask: job.mask, model: model, asset: job.asset };
       show('ready');
-      paintPhoto(); paintText();
+      paintPhoto(); redraw();
     }
     function fail(code, extra) {
       var acts = [{ label: 'Pick another photo', fn: function () { job.closed = true; if (job.ac) job.ac.abort(); pickPhoto(c); } }];
@@ -649,7 +1157,11 @@
       var have = MASKS[photo.src];
       if (have) return ready(have.mask, have.model, have.asset);
       if (tg.copy && tg.copy.cutout && c.mem[tg.copy.cutout.asset] && c.mem[tg.copy.cutout.asset].canvas) return ready(c.mem[tg.copy.cutout.asset].canvas, tg.copy.cutout.model, tg.copy.cutout.asset);
-      if (!mem || !mem.canvas) { show('busy', 'Loading the photo...'); setTimeout(function () { mem = c.mem[photo.src]; if (mem && mem.canvas) paintPhoto(); detect(confirmed); }, 400); return; }
+      if (!mem || !mem.canvas) {
+        show('busy', 'Loading the photo...');
+        setTimeout(function () { mem = c.mem[photo.src]; if (mem && mem.canvas && !job.closed) { job.grid = gridOf(mem.canvas, null, crop); paintPhoto(); redraw(); } detect(confirmed); }, 400);
+        return;
+      }
       if (Math.min(mem.canvas.width, mem.canvas.height) < TB_MIN) return fail('small');
       show('busy', 'Finding the subject on this device...');
       var M = LE.modules, bg, model;
@@ -704,61 +1216,81 @@
       });
     }
 
-    /* ---- insert ---- */
+    /* ---- insert: one undo step, and only what was changed is written ---- */
+    /* was is the layer as it was: a number that did not move is written back to the digit, never rounded */
+    function tidy(l, was) {
+      ['x', 'y', 'w', 'h'].forEach(function (k) { if (was && Math.abs(l[k] - was[k]) < 0.005) l[k] = was[k]; else l[k] = Math.round(l[k] * 100) / 100; });
+      if (l.type === 'text') { l.text = l.text || ' '; if (l.letterSpacing && !(was && was.letterSpacing === l.letterSpacing)) l.letterSpacing = Math.round(l.letterSpacing * 10) / 10; }
+      return l;
+    }
     go.onclick = function () {
       if (job.state !== 'ready' || go.disabled) return;
       go.disabled = true;
       go.classList.add('is-busy');
-      var hgt = boxH(), w = Math.round(photo.w * 0.96);
-      var props = { text: st.text || ' ', font: st.font, weight: st.weight, color: st.color, size: Math.round(st.size), letterSpacing: st.ls, uppercase: st.upper,
-        align: 'center', lineHeight: 1, w: w, h: hgt, x: Math.round(photo.x + st.tx * photo.w - w / 2), y: Math.round(photo.y + st.ty * photo.h - hgt / 2) };
       var asset = job.asset ? Promise.resolve(job.asset) : window.LEStudioCutout.storeMask(job.mask);
       asset.then(function (aid) {
         job.asset = aid;
         if (MASKS[photo.src]) MASKS[photo.src].asset = aid;
-        var textId = t0 ? t0.id : null, copy = tg.copy;
+        var itemId = orig ? orig.id : null, copy = tg.copy && c.L(tg.copy.id) ? tg.copy : null;
+        tidy(wk, orig); kids.forEach(function (k, i) { tidy(k, kids0[i]); });
         c.batch(function () {
-          if (textId) c.patch(textId, props);
-          else {
-            textId = c.scene.add(Object.assign({ type: 'text', name: 'Text behind' }, props));
-            var pi = c.scene.layers().findIndex(function (x) { return x.id === photo.id; });
-            c.scene.order(textId, pi + 1);
+          var ls, pi, sp;
+          if (!itemId) {
+            itemId = c.scene.add(clone(wk));
+            pi = c.scene.layers().findIndex(function (x) { return x.id === photo.id; });
+            c.scene.order(itemId, pi + 1);
+          } else if (kind === 'group') {
+            kids.forEach(function (k, i) { writeDiff(c, k.id, kids0[i], k); });   /* the group's own box follows its members */
+          } else writeDiff(c, itemId, orig, wk);
+          ls = c.scene.layers(); sp = span(ls, byId(ls, itemId));
+          pi = ls.findIndex(function (x) { return x.id === photo.id; });
+          if (pi >= 0 && sp.lo < pi) {   /* the object was under the photo: it comes to the front, in its own order */
+            sp.list.forEach(function (x) { c.scene.order(x.id, 'front'); });
+            ls = c.scene.layers(); sp = span(ls, byId(ls, itemId));
           }
-          if (!copy || !c.L(copy.id)) {
+          if (!copy) {
             var spec = clone(photo);
-            delete spec.id; delete spec.slot; delete spec.groupId;
+            delete spec.id; delete spec.slot; delete spec.groupId; delete spec.anim; delete spec.link;
             spec.name = SUBJECT;
             spec.cutout = { asset: aid, enabled: true, model: job.model || '', feather: 0, refine: 'guided', version: 1, outline: null };
             var cid = c.scene.add(spec);
-            var ti = c.scene.layers().findIndex(function (x) { return x.id === textId; });
-            c.scene.order(cid, ti + 1);
+            ls = c.scene.layers(); sp = span(ls, byId(ls, itemId));
+            c.scene.order(cid, sp.hi + 1);
+          } else {
+            var ci = ls.findIndex(function (x) { return x.id === copy.id; });
+            if (ci < sp.hi) c.scene.order(copy.id, sp.hi);   /* the subject's copy goes above an object that was put on top of it */
           }
         });
         c.closeModal();
-        c.scene.select([textId]);
+        c.scene.select([itemId]);
         if (c.markDirty) c.markDirty();
-        c.toast(editing ? 'Text behind updated.' : 'Your words now sit behind the subject. Select them any time to edit.', { action: { label: 'Undo', fn: function () { c.scene.undo(); } } });
-      }).catch(function () {
+        c.toast(editing ? 'Text behind updated.' : 'Your ' + noun + ' now sit' + (kind === 'text' ? '' : 's') + ' behind the subject. Select ' + (kind === 'text' ? 'them' : 'it') + ' any time to edit.', { action: { label: 'Undo', fn: function () { c.scene.undo(); } } });
+      }).catch(function (err) {
+        if (window.console) console.error(err);
         go.disabled = false; go.classList.remove('is-busy');
         note.textContent = 'This could not be saved on this device. Try again.';
       });
     };
 
-    requestAnimationFrame(function () { paintPhoto(); paintText(); loadFont(); });
-    if (window.ResizeObserver) { var ro = new ResizeObserver(function () { if (job.closed || !stage.isConnected) { ro.disconnect(); return; } paintPhoto(); paintText(); }); ro.observe(stage); }
+    if (opts.fresh && kind !== 'text') scaleAll(Math.min(photo.w * 0.86 / wk.w, photo.h * 0.6 / wk.h));
+    settle(); layout(); sync();   /* the place, size and ink are known before the first frame */
+    requestAnimationFrame(function () { paintPhoto(); draw(); loadFont(); });
+    if (window.ResizeObserver) { var ro = new ResizeObserver(function () { if (job.closed || !stage.isConnected) { ro.disconnect(); return; } paintPhoto(); draw(); }); ro.observe(stage); }
     detect();
-    return { state: function () { return job.state; } };
+    /* mask(canvas): a subject mask the caller already has (white or opaque where the subject is), in place of the finder */
+    return { state: function () { return job.state; }, layer: function () { return clone(wk); }, drawn: function () { return rend.n; }, kind: kind,
+      mask: function (cv, model) { if (job.closed || !cv || !cv.getContext) return false; if (job.ac) job.ac.abort(); ready(cv, model || 'own', null); return true; } };
   }
   /* No photo yet: the photos on this page to choose from, or add one. */
   function pickPhoto(c) {
-    var ls = c.scene.layers().filter(function (l) { return l.type === 'image' && l.src && !l.model3d && !isSubjectCopy(l); });
+    var ls = c.scene.layers().filter(function (l) { return l.type === 'image' && l.src && !l.model3d && !isSubjectCopy(l) && !isWordArt(l); });
     var box = c.h('<div class="sxtb-pick"><p class="sxtb-pick-lead">Pick a photo first. The words go behind the person, pet or object in it.</p><div class="sxtb-pick-grid" role="group" aria-label="Photos on this page"></div><p class="sxtb-privacy">Your photo never leaves this device.</p></div>');
     var grid = box.querySelector('.sxtb-pick-grid');
     ls.slice().reverse().slice(0, 12).forEach(function (l, i) {
       var b = c.h('<button type="button" class="sxtb-pick-item"><canvas aria-hidden="true"></canvas><span>' + c.esc(l.name || ('Photo ' + (i + 1))) + '</span></button>');
       var m = c.mem[l.src], cv = b.firstChild;
       if (m && m.canvas) { var s = 160 / Math.max(m.canvas.width, m.canvas.height); cv.width = Math.max(1, Math.round(m.canvas.width * s)); cv.height = Math.max(1, Math.round(m.canvas.height * s)); cv.getContext('2d').drawImage(m.canvas, 0, 0, cv.width, cv.height); }
-      b.onclick = function () { c.scene.select([l.id]); openDialog(c, l.id); };
+      b.onclick = function () { c.scene.select([l.id]); LIVE = openDialog(c, l.id); };
       grid.appendChild(b);
     });
     if (!ls.length) grid.outerHTML = '<p class="sxtb-pick-none">There is no photo on this page yet.</p>';
@@ -774,10 +1306,12 @@
     }
     return null;
   }
-  CMDS.textBehindOpen = function (c, id) { return openDialog(c, typeof id === 'string' && id ? id : null); };
+  var LIVE = null;   /* the open dialog, for tests and agents: state(), layer() (the object as it would be written), drawn() */
+  CMDS.textBehindOpen = function (c, id) { return (LIVE = openDialog(c, typeof id === 'string' && id ? id : null)); };
 
   (H.textEffects = H.textEffects || []).push(function (c, body, ids, l) { posterType(c, body, ids, l); });
-  P._textFx = { posterType: posterType, textBehind: textBehind, photoUnder: photoUnder, openDialog: openDialog, behindPair: behindPair };
+  P._textFx = { posterType: posterType, textBehind: textBehind, photoUnder: photoUnder, openDialog: function (c, id, o) { return (LIVE = openDialog(c, id, o)); }, behindPair: behindPair };
   LE.studioTextFx = { textBehind: function (id, opts) { return textBehind(window.LEStudio, id, opts); }, photoUnder: function (id) { var c = window.LEStudio; return photoUnder(c, c.L(id)); },
-    open: function (id) { return openDialog(window.LEStudio, id || null); }, behindPair: function (id) { var c = window.LEStudio; var p = behindPair(c, c.L(id)); return p ? { copy: p.copy.id, photo: p.photo && p.photo.id, text: p.text.id } : null; } };
+    open: function (id, opts) { return (LIVE = openDialog(window.LEStudio, id || null, opts)); }, live: function () { return LIVE; },
+    behindPair: function (id) { var c = window.LEStudio; var p = behindPair(c, c.L(id)); return p ? { copy: p.copy.id, photo: p.photo && p.photo.id, text: p.text.id } : null; } };
 })();

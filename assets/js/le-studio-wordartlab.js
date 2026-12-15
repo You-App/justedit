@@ -3,6 +3,8 @@
                             on the style used last; with a text layer selected it starts from that layer's words.
    - cmd wordArt:<style>    opens it on one style (rebus, water, brush, cutout, quote, shapefit, neon, block3d, foil, sticker).
    - cmd wordArt:edit       with a picture the studio made selected: reopens it with its settings and replaces it in place.
+   - open(c, { words, after })  for another tool: starts from its words, and hands the picture's layer id to after(id)
+                            in place of the toast (le-studio-textfx.js: word art behind a subject).
    - studio/?tool=word-art and ?tool=word-art-<style> open it from a link.
    - Elements › Word art: a tile per style; a tap opens the studio on it.
    "Add to design" puts the picture on the page as a photo layer with a clear background. The settings behind each picture are
@@ -95,7 +97,7 @@
     if (rebus && !o.replace && window.matchMedia('(min-width: 761px) and (max-width: 900px)').matches) shell.openLib(true);
     if (live && live.destroy) live.destroy();
     live = window.LEWordArtStudio.mount(shell, {
-      style: o.style || null, initial: o.initial || null, addLabel: addLabel, words: o.replace ? '' : selectedWords(c),
+      style: o.style || null, initial: o.initial || null, addLabel: addLabel, words: o.replace ? '' : (typeof o.words === 'string' && o.words ? o.words.slice(0, 600) : selectedWords(c)),
       designPhotos: function () { return designPhotos(c); },
       /* the promise goes back to the studio: it keeps "Adding" on the button until the picture is on the page, and says so
          on the stage, with Try again, when it could not be added */
@@ -104,6 +106,8 @@
           if (!id) throw new Error('That could not be added. Try again.');
           c.closeModal();
           shown(c, id);
+          /* o.after(id): a caller that goes on with the picture (Text behind subject puts it behind the subject) says so itself */
+          if (typeof o.after === 'function') { try { o.after(id); } catch (e) { if (window.console) console.error(e); } return id; }
           c.toast(o.replace ? 'Word art replaced' : hadDesign ? 'Word art added. Edit word art changes it any time.' : 'Your word art is ready to edit');
           return id;
         }, function (err) { throw new Error((err && typeof err.message === 'string' && err.message) || 'That could not be added. Try again.'); });
