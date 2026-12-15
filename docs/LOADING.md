@@ -11,6 +11,8 @@ changes: the worker still keeps every file of the installed app (see "Offline" b
 - Before a page is ready, its scripts and styles together stay under **4 MB** (raw, uncompressed). `tests/loading.test.js` enforces it per page.
 - The whole editor (code, data, fonts and other media) may be up to **40 MB**, raster images excluded; under that it downloads whole on the first visit (`scripts/build.js` `WHOLE_EDITOR_LIMIT`, docs/DOWNLOADS.md).
 - The older per-KB first-load budgets below are history: deferring modules is still good practice, but no longer a gate.
+- On phones the studios hold editing until the files for the basic edits are in; that held set counts toward the same 4 MB
+  ("Phones: the basic edits first" at the end).
 
 ## Budgets (`tests/loading.test.js`)
 
@@ -567,3 +569,110 @@ Blocking time on the phone, flyer: 11.7 s → 2.1 s cold, 10.0 s → 0.2 s warm 
 On a phone cold, a maker is still slow to appear: its code, fonts and sample photo come first over Slow 4G (about 15 s).
 Templates on a phone load the 400 px picture as before (the screen is sharp), so the gain there is the colour at first
 paint and the first cards' priority; a 1x screen fetches 60% fewer bytes.
+
+## Phones: the basic edits first (15 Dec 2026)
+
+Owner, 15 December 2026: "Mobile version should at least download all the required files for the basic edits before
+allowing the users to do the edits, add a fun loader (gif of our pets racing for this) but download the necessary elements
+first." The example was a lag on an iPhone while moving Contrast in the recipe studio's Adjust tab (see "Recipe studio
+sliders" below for that one; it was not a download).
+
+**Which devices.** A phone is a device whose main pointer is coarse (`(pointer: coarse)`) and whose screen's short side is
+under 600 CSS px (`Math.min(screen.width, screen.height) < 600`; a phone held sideways is still a phone, a tablet is not).
+`window.LE_PHONE_GATE = true` or `false` decides instead. Under automation (`navigator.webdriver`: the test suite, the agent
+CLI's headless studio) it is off unless `LE_PHONE_GATE = true`, so nothing else in the suite changed; `tests/phone-preload.test.js`
+turns it on. **Desktops and tablets are unchanged**: they download nothing new (the decision is a few inline bytes in each
+studio's head; only phones then fetch `assets/js/le-phone-gate.js`), and their idle warm-up still brings the next modules.
+A desktop's processor and connection make the on-demand path fast enough; the problem was phones, where the warm-up is also
+skipped on cellular and data-saver connections.
+
+**The pages.** `studio/`, `pdf-studio/`, `recipes/studio/`, and the lab-shell studios `mockup-generator/studio/`,
+`gradient-maker/studio/`, `svg-shape-generator/studio/`. Each has one inline script right after the theme script that
+adds `le-phone-gate.js` (async, `data-studio="design" | "pdf" | "recipes" | "lab"`) on a phone.
+
+**What "basic edits" means, and what each studio holds editing for** (`STUDIOS` in `le-phone-gate.js`):
+
+| Studio | Basic edits | Held for (besides the page's own files) | After editing starts (background) |
+|---|---|---|---|
+| Design Studio | open or drop a photo, adjust, filters, crop, text, shapes, undo, download (crop and undo are in the page) | modules `color`, `tools`, `ctxmenu`, `pages`, `photo`, `lookslib`, `looks`, `fontlib`, `fontorig`, `textlayouts`, `assets`, `elements`, `export`, `share`; the effect renderer (`fx/`, the Filters previews and looks; warmed, not essential); the default text face (Plus Jakarta Sans 700; not essential) | what the first selection asks for anyway: `collage`, `background`, `shapefill`, `variables`, `privacy`, `cutout` |
+| PDF Studio | open, view, edit text, sign, pages, download (sign and pages are in the page) | pdf.js (`LE.pdf.readyView`), its worker (`pdf.worker.min.js`, fetched so the reader's own request is a cache hit where the HTTP cache keeps it; not essential), modules `inspector`, `edittext`, `editable` | pdf-lib and fontkit (`LE.pdf.ready`): 1.3 MB that do not fit beside the reader under the 4 MB rule |
+| Recipe studio | load a photo, apply a look, Adjust, download | `le-recipes-export.js` (download), the effect renderer (Expert looks), `le-looks.js` and `le-ai-shimmer.js` (not essential) | nothing |
+| Mockup, gradient and shape studios | the default preset and its controls | the page's own files (all `defer`), the load event and the UI fonts (not essential, at most 8 s and 4 s), and the mockup studio's first scene (`LEMockupLab.ready`) | nothing |
+
+"Not essential" means: if it fails or takes over its cap, editing starts without it (the studio's own on-demand path
+still asks for it later). If an essential file fails, the loader says which part did not download and offers **Try again**
+(asks the network again; a failed download is never cached) and **Start editing anyway**. An essential part that takes
+over 45 s counts as failed.
+
+**Size.** The 4 MB rule above holds on phones for what is held: each studio's own scripts and styles plus its held set,
+raw, not counting what a page loads on its own once idle (as `tests/loading.test.js` does). Measured 15 Dec 2026:
+Design Studio 3.98 MB, PDF Studio 3.66 MB, recipe studio 1.87 MB, mockup 0.65 MB, gradient 0.75 MB, shape 0.78 MB
+(`tests/phone-preload.test.js` "size rule"). The Design Studio is close to the line: a module that grows the core or the
+held set has to give something back, or move a held module to the "after" lane. Everything held is part of the whole
+editor already, so the 40 MB rule is unchanged. The loader is one file, 24 KB raw (about 8 KB gzip), with its styles and
+pets inline; it is in the core app part, so it is kept offline with either studio.
+
+**When the race shows.** On a first visit (the page is not served by the offline worker) it shows 120 ms after the gate
+starts if the files are not in yet. On a page the worker serves, the files come from the device, so it shows only if they
+are still not in after 700 ms, which normally never happens: repeat visits and the installed app see no loader.
+Nothing waits on purpose: editing opens the moment the last held file is in, and the pets cross the line while the loader
+fades (160 ms, nothing under it waits for that). While it shows, `document.body.inert` is set and the loader covers the
+screen, so no tap or key reaches the page. In WebKit nothing at all is painted until the page's own stylesheets are in;
+the race appears with the first paint after that.
+
+**How it looks.** Full screen, the site's tinted neutral (`#F6F6F4`, dark `#0F0F10`), safe-area padding on every side.
+A line naming the studio ("Getting the Design Studio ready", "Getting the PDF Studio ready", "Getting the recipe studio
+ready", "Getting the studio ready"), a short note ("Downloading what your first edits need. Next time it opens at once,
+even offline."), a card with four lanes and a chequered finish line where Miso the cat, Biscuit the corgi, Mochi the
+bunny and Kit the fox (the studio dock's body plan from `le-studio-pets.js`, drawn as small inline SVG facing the line)
+hop along with a coloured trail, a progress bar (`role=progressbar`) and "12 of 31 files, 38%" in tabular numbers. The
+pets' places are the real progress, each with a small lead or lag that closes to nothing at 100 %, so they meet at the
+line together. Under `prefers-reduced-motion` the pets stand still at the start and only the bar moves. Dark mode follows
+`data-theme`.
+
+**Progress is real.** The loader counts files: every script and stylesheet the page and the held modules put on the page
+(seen as they are added, done on their load or error, or from the Resource Timing entry when they finished first), plus
+the parts that are not tags (the fetched PDF worker, the font face, the mockup's first scene). Work that arrives as tags
+it cannot see yet (the effect renderer's twelve files) holds its expected count until it is in, so the total does not jump.
+
+API: `LE.phoneGate.state()` → `{ phase: 'loading' | 'error' | 'done', done, total, shown, controlled, at, failed, essentials,
+after }`; `LE.phoneGate.done` resolves `{ shown, skipped, failed }` when editing starts.
+
+### Recipe studio sliders (the iPhone Contrast lag)
+
+The cause was not a download. Each move of an Adjust slider restarted a 50 ms timer (`renderSoon`), so a steady drag drew
+nothing until the finger paused; then the whole recipe ran again at the 1600 px preview size on the main thread: every
+step of the look (Amber Glow has eight) read and wrote every pixel (`getImageData`, a JavaScript pass, `putImageData`), then
+the Adjust step did the same. On a phone that is a quarter of a second to several seconds with the slider stuck.
+
+Now (`le-recipes-ui.js`):
+
+- a slider render waits for the one in flight and draws the newest value once per frame (`requestAnimationFrame`);
+- while a slider moves, it draws from a copy of the photo the size it is shown (up to 2 device pixels per CSS pixel,
+  480 px at least; the photo itself when zoomed in), stretched over the full-size canvas so the compare stays lined up;
+  letting go (`change`) draws it at full preview size;
+- the look's own steps are drawn once per picture and size and kept (`kept.full`, `kept.draft`); a slider move runs only
+  the `my-adjust` step on the kept picture, then the Expert look's effects as before;
+- the after canvas keeps its size between draws instead of being reallocated.
+
+And in `le-engine.js` `adjust()` (shared with the Design Studio, batch and the tool pages): the leading steps that read one
+channel alone (levels, exposure, brightness, contrast, then warmth, tint, red/green/blue, curves and fade while nothing that
+mixes the channels or reads the position comes first) are computed once for the 256 values of each channel and looked up
+per pixel; same numbers in the same order, so the picture is identical to the bit (`tests/phone-preload.test.js` compares
+240 random settings with `LE._adjustLut = false`). Contrast alone on 1600 x 1200: 86 → 34 ms here.
+
+Measured 15 Dec 2026 on this machine (busy with other test runs), Playwright, recipe studio, Adjust → Contrast dragged
+120 steps; latency is from an input to the first frame that shows it:
+
+| Case | Before: p50 / p90 / max ms, draws during the drag | After |
+|---|---|---|
+| WebKit, iPhone 13 profile, 12 MP photo | 748 / 1244 / 1347, 2 draws in 3.9 s | 58 / 72 / 121, 57 draws |
+| WebKit, 12 MP, Amber Glow | 2423 / 2922 / 3080, 2 draws; frames held up to 1.8 s | 48 / 69 / 201, 56 draws |
+| Chromium 390 x 844, CPU 4x, 12 MP | 878 / 1780 / 2142, 8 draws | 33 / 38 / 134, 119 draws |
+| Chromium, CPU 4x, 4 MP, Amber Glow | 2423 / 3059 / 5173; long tasks up to 2.9 s | 34 / 39 / 448; longest task 0.49 s (the full-size draw on release) |
+| Chromium, CPU 4x, 12 MP, Expert look (x-teal-orange) | 584 / 1146 / 1580 | 90 / 103 / 243 |
+
+Not done: the Design Studio's own Adjust drag on a 12 MP photo still holds frames for 0.3 to 0.5 s in WebKit on this machine
+(and 0.6 to 0.9 s at CPU 4x), with or without the gate; the engine's adjust is no longer the main cost there (2.5 s → 0.7 s
+of a 60-move drag), the rest is the scene's own drawing. The gate removes the download in front of it (Adjust opened in
+5.5 s → 1.8 s on a throttled first visit), not that cost.
