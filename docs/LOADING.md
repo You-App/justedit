@@ -613,8 +613,10 @@ editor already, so the 40 MB rule is unchanged. The loader is one file, 24 KB ra
 pets inline; it is in the core app part, so it is kept offline with either studio.
 
 **When the race shows.** On a first visit (the page is not served by the offline worker) it shows 120 ms after the gate
-starts if the files are not in yet. On a page the worker serves, the files come from the device, so it shows only if they
-are still not in after 700 ms, which normally never happens: repeat visits and the installed app see no loader.
+starts if the files are not in yet. On a page the worker serves, the gate first looks the held files up in the worker's
+caches: when every one is kept (repeat visits, the installed app) the race never shows and editing is not held, even on a
+slow phone where running them takes a while; the set still runs in the background. If one is missing it shows after
+700 ms, only if the files are not in by then.
 Nothing waits on purpose: editing opens the moment the last held file is in, and the pets cross the line while the loader
 fades (160 ms, nothing under it waits for that). While it shows, `document.body.inert` is set and the loader covers the
 screen, so no tap or key reaches the page. In WebKit nothing at all is painted until the page's own stylesheets are in;

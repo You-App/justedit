@@ -35,7 +35,7 @@
       expect: 40,
       now: function () {
         return mods(['color', 'tools', 'ctxmenu', 'pages', 'photo', 'lookslib', 'looks', 'fontlib', 'fontorig', 'textlayouts', 'assets', 'elements', 'export', 'share'])
-          .concat([{ label: 'effects', files: 12, tags: true, run: function () { return LE.fxBoot && LE.fxBoot.load(); }, essential: false },
+          .concat([{ label: 'effects', files: 12, tags: true, url: JS + 'fx/le-fx-gl.js', run: function () { return LE.fxBoot && LE.fxBoot.load(); }, essential: false },
             { label: 'text font', files: 2, run: function () { return LE.fonts && LE.fonts.load && LE.fonts.load('Plus Jakarta Sans', { weight: 700 }); }, essential: false }]);
       },
       /* The rest of what the first selection asks for (collages, backgrounds, template fields, privacy, cut-out). */
@@ -47,7 +47,7 @@
       expect: 8,
       now: function () {
         var P = LE.pdf;
-        return [{ label: 'PDF reader', files: 1, tags: true, run: function () { return P && P.readyView && P.readyView(); } },
+        return [{ label: 'PDF reader', files: 1, tags: true, url: JS.replace(/js\/$/, 'vendor/pdf.min.js'), run: function () { return P && P.readyView && P.readyView(); } },
           { label: 'PDF reader worker', files: 1, run: function () { return warmFetch(JS.replace(/js\/$/, 'vendor/pdf.worker.min.js')); }, essential: false }]
           .concat(mods(['inspector', 'edittext', 'editable']));
       },
@@ -61,7 +61,7 @@
       expect: 15,
       now: function () {
         return [script('le-recipes-export.js', 'download'), script('le-looks.js', 'looks', false), script('le-ai-shimmer.js', 'working overlay', false),
-          { label: 'effects', files: 12, tags: true, run: function () { return LE.fxBoot && LE.fxBoot.load(); } }];
+          { label: 'effects', files: 12, tags: true, url: JS + 'fx/le-fx-gl.js', run: function () { return LE.fxBoot && LE.fxBoot.load(); } }];
       },
       after: function () { return []; }
     },
@@ -126,7 +126,7 @@
     return fetch(url, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); });
   }
   function script(name, label, essential) {
-    return { label: label, files: 1, tags: true, essential: essential !== false, run: function () { var u = JS + name; return LE.lazy ? LE.lazy(u) : addScript(u); } };
+    return { label: label, files: 1, tags: true, url: JS + name, essential: essential !== false, run: function () { var u = JS + name; return LE.lazy ? LE.lazy(u) : addScript(u); } };
   }
   function addScript(u) {
     return new Promise(function (ok, no) { var s = d.createElement('script'); s.src = u; s.async = true; s.onload = ok; s.onerror = function () { s.remove(); no(new Error(u)); }; d.head.appendChild(s); });
@@ -312,20 +312,40 @@
     try { after = (S.after() || []).filter(Boolean); } catch (e) { after = []; }
     jobs.forEach(function (j) { j.essential = j.essential !== false; });
     started = true;
+    if (controlled) {
+      var M = LE.modules, urls = [];
+      jobs.forEach(function (j) {
+        var info = j.mod && M && M.has && M.has(j.mod) ? M.list().filter(function (x) { return x.id === j.mod; })[0] : null;
+        if (info) { urls.push(abs(info.src)); if (info.css) urls.push(abs(info.css)); }
+        if (j.url) urls.push(abs(j.url));
+      });
+      keptLocally(urls);
+    }
     go();
   }
   /* First visit: show from the first frame the body exists (a short grace so a fast connection does not flash it).
-     Served by the offline worker: show only if the files are still not in after 700 ms. */
-  var grace = controlled ? 700 : 120;
-  setTimeout(function () {
-    if (finished) return;
+     Served by the offline worker: the held files are looked up in the worker's caches first. All there: the race never
+     shows (the files are on the device; what is left is running them, which the person does not wait on), editing is
+     not held, and the set is still run in the background. Something missing: shown after 700 ms if not in by then. */
+  var local = controlled ? null : false;
+  function keptLocally(urls) {
+    if (!w.caches || !caches.match || !urls.length) { local = false; return; }
+    Promise.all(urls.map(function (u) { return caches.match(u, { ignoreSearch: true }).then(function (r) { return !!r; }, function () { return false; }); }))
+      .then(function (a) { local = a.every(Boolean); if (local && !shown) quiet = true; }, function () { local = false; });
+  }
+  var quiet = false;
+  function later() {
+    if (finished || quiet) return;
+    if (local === null) { setTimeout(later, 150); return; }
+    if (local) { quiet = true; return; }
     if (d.body) show();
     else d.addEventListener('DOMContentLoaded', show);
-  }, grace);
+  }
+  setTimeout(later, controlled ? 700 : 120);
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
 
   LE.phoneGate = {
     done: donePromise,
-    state: function () { var c = counts(); return { phase: phase, done: c.done, total: c.total, shown: shown, at: doneAt, controlled: controlled, kind: KIND, failed: jobs.concat(after).filter(function (j) { return j.err; }).map(function (j) { return j.label || j.mod; }), essentials: jobs.map(function (j) { return j.mod || j.label; }), after: after.map(function (j) { return j.mod || j.label; }) }; }
+    state: function () { var c = counts(); return { phase: phase, done: c.done, total: c.total, shown: shown, at: doneAt, controlled: controlled, local: local, kind: KIND, failed: jobs.concat(after).filter(function (j) { return j.err; }).map(function (j) { return j.label || j.mod; }), essentials: jobs.map(function (j) { return j.mod || j.label; }), after: after.map(function (j) { return j.mod || j.label; }) }; }
   };
 })();

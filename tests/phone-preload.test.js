@@ -148,6 +148,24 @@ cases['phone, served by the offline worker: no loader when the files come at onc
     h.assert(!st.shown && (await page.evaluate(() => window.__gate.added)) === 0, url + ': the race never went on the page: ' + JSON.stringify(st));
     await page.context().close();
   }
+  /* Kept by the worker but slow to arrive (a slow phone running them): the race still never shows and editing is not held. */
+  const page = await phone(browser, base, '/studio/', { controlled: true });
+  await waitGate(page);
+  await page.evaluate(async () => {
+    const urls = [];
+    window.LE.modules.list().filter((m) => window.LE.phoneGate.state().essentials.indexOf(m.id) >= 0).forEach((m) => { urls.push(new URL(m.src, location.href).href); if (m.css) urls.push(new URL(m.css, location.href).href); });
+    urls.push(new URL('../assets/js/fx/le-fx-gl.js', location.href).href);
+    const c = await caches.open('phone-preload-test');
+    await Promise.all(urls.map((u) => c.put(u, new Response('/* kept */'))));
+  });
+  const p2 = await page.context().newPage();
+  await p2.route(/\.(js|css)(\?.*)?$/, async (r) => { if (!/le-phone-gate\.js/.test(r.request().url())) await new Promise((ok) => setTimeout(ok, 500)); r.continue().catch(() => {}); });
+  await p2.goto(base + '/studio/', { waitUntil: 'commit' });
+  await waitGate(p2);
+  const s2 = await gateState(p2);
+  h.assert(s2.local === true && !s2.shown && (await p2.evaluate(() => window.__gate.added)) === 0, 'every held file kept: no race even when running them is slow: ' + JSON.stringify(s2));
+  await p2.evaluate(() => caches.delete('phone-preload-test'));
+  await page.context().close();
 };
 
 cases['phone: reduced motion is a still frame and a progress bar; dark mode; safe areas'] = async ({ browser, base, h }) => {
