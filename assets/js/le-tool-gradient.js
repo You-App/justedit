@@ -39,37 +39,95 @@
   }
   var S = { spec: start(), size: SIZES[0].slice(0, 2), busy: false };
 
-  /* ---------- Layout ---------- */
+  /* ---------- Layout: a studio ----------
+     The picture is the focus, the controls follow the order of the decisions (style, colours, adjust, download) and the
+     download stays in reach. Wide screens: the picture and its download bar stay in view on the left while the four groups
+     scroll on the right. Narrow screens (under 960 px): the picture stays under the header, one group shows at a time
+     behind four tabs, and the download bar sits at the bottom of the screen. The size boxes and Download SVG live in the
+     download bar on wide screens and in the Download tab on narrow ones (applyMode moves them). */
+  var PANELS = [['style', 'Style', 'Choose a shape, or start from a ready-made gradient.'], ['colours', 'Colours', 'Tap the bar to add a colour, then choose what it is.'],
+    ['adjust', 'Adjust', 'Direction, softness, grain and vignette.'], ['download', 'Download', 'Copy the CSS into a website, or keep designing in the studio.']];
+  function panel(i, body) {
+    var p = PANELS[i];
+    return '<section class="gs-panel tw-sec" id="gs-panel-' + p[0] + '" data-gs-panel="' + p[0] + '" aria-labelledby="gs-h-' + p[0] + '">' +
+      '<div class="gs-h"><span class="gs-n" aria-hidden="true">' + (i + 1) + '</span><h3 class="tw-sec-h" id="gs-h-' + p[0] + '">' + (i === 3 ? 'Use it elsewhere' : p[1]) + '</h3><p class="gs-sub">' + p[2] + '</p></div>' + body + '</section>';
+  }
   app.innerHTML = '';
-  var ui = h('<div class="tw-grad">' +
-    '<div class="tw-stage-col">' +
-      '<div class="tw-stage" data-tw-stage><canvas class="tw-canvas" role="img" aria-label="Your gradient"></canvas><div class="tw-points" data-tw-points></div></div>' +
-      '<div class="tw-stage-bar"><span class="tw-size-l" data-tw-size-l></span><button type="button" class="tw-chip" data-tw-shuffle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 4.8C14.3 16 15.5 17 17.5 17H21M3 17h3.5c1.4 0 2.4-.5 3.3-1.4M14.2 8.4C15 7.5 16 7 17.5 7H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Surprise me</span></button></div>' +
-      '<div data-tw-read></div>' +
+  var ui = h('<div class="tw-grad gs">' +
+    '<div class="gs-top">' +
+      '<div class="gs-bar"><p class="gs-bar-l"><b>Preview</b><span class="tw-size-l" data-tw-size-l></span></p><button type="button" class="tw-chip gs-shuffle" data-tw-shuffle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 4.8C14.3 16 15.5 17 17.5 17H21M3 17h3.5c1.4 0 2.4-.5 3.3-1.4M14.2 8.4C15 7.5 16 7 17.5 7H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Surprise me</span></button></div>' +
+      '<div class="gs-ground" data-gs-ground><div class="tw-stage" data-tw-stage><canvas class="tw-canvas" role="img" aria-label="Your gradient"></canvas><div class="tw-points" data-tw-points></div></div></div>' +
+      '<div class="gs-tabs" role="tablist" aria-label="Gradient controls">' + PANELS.map(function (p, i) {
+        return '<button type="button" class="gs-tab" role="tab" id="gs-tab-' + p[0] + '" data-gs-tab="' + p[0] + '" aria-controls="gs-panel-' + p[0] + '" aria-selected="' + (i === 0) + '" tabindex="' + (i === 0 ? 0 : -1) + '">' + p[1] + '</button>';
+      }).join('') + '</div>' +
     '</div>' +
-    '<div class="tw-side">' +
-      '<div class="tw-sec"><h3 class="tw-sec-h">Type</h3><div data-tw-types></div>' +
-        '<details class="tw-shapes" data-tw-shapes><summary><span>All shapes</span><span class="tw-count" data-tw-count></span><span class="tw-shapes-hint">Grainy, wavy, glass and more</span><span class="tw-shapes-now" data-tw-shape-now></span></summary><div class="tw-shape-groups" data-tw-shapelist></div></details></div>' +
-      '<div class="tw-sec"><h3 class="tw-sec-h">Colours</h3><div data-tw-stops></div><div data-tw-sw></div><div class="tw-mesh" data-tw-mesh hidden></div></div>' +
-      '<div class="tw-sec" data-tw-anglesec><h3 class="tw-sec-h tw-vh">Direction</h3><div data-tw-angle></div></div>' +
-      '<details class="tw-sec tw-fold"><summary>More controls</summary><div class="tw-sliders" data-tw-sliders></div><h4 class="tw-sub-h">Finish</h4><div class="tw-sliders" data-tw-finish></div></details>' +
-      '<div class="tw-sec"><h3 class="tw-sec-h">Ready-made</h3><div class="tw-presets" data-tw-presets role="list"></div></div>' +
-      '<div class="tw-sec tw-out"><h3 class="tw-sec-h">Size and download</h3>' +
-        '<div class="tw-size"><label class="tw-select"><span class="tw-vh">Picture size</span><select data-tw-size aria-label="Picture size"></select></label>' +
-        '<label class="tw-num"><span>Width</span><input type="number" min="16" max="8000" step="1" data-tw-w inputmode="numeric"></label><label class="tw-num"><span>Height</span><input type="number" min="16" max="8000" step="1" data-tw-h inputmode="numeric"></label></div>' +
-        '<div class="tw-actions">' +
-          '<button type="button" class="btn btn-gold tw-dl" data-tw-png>Download PNG</button>' +
-          '<button type="button" class="btn tw-dl" data-tw-svg>Download SVG</button>' +
-          '<button type="button" class="btn tw-dl" data-tw-css>Copy CSS</button>' +
-        '</div>' +
-        '<p class="tw-status" data-tw-status role="status" aria-live="polite"></p>' +
-        '<pre class="tw-code" data-tw-code tabindex="0" aria-label="CSS for this gradient"></pre>' +
-        '<div class="tw-studio"><button type="button" class="btn btn-lg tw-open" data-tw-studio><span>Open in Design Studio</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><p>Keep editing it as a page background, add text, photos and shapes, or use it as a fill.</p></div>' +
+    '<div class="tw-side gs-side">' +
+      panel(0, '<div data-tw-types></div>' +
+        '<details class="tw-shapes" data-tw-shapes><summary><span>All shapes</span><span class="tw-count" data-tw-count></span><span class="tw-shapes-hint">Grainy, wavy, glass and more</span><span class="tw-shapes-now" data-tw-shape-now></span></summary><div class="tw-shape-groups" data-tw-shapelist></div></details>' +
+        '<div class="gs-group"><h4 class="tw-sub-h">Ready-made</h4><div class="tw-presets" data-tw-presets role="list"></div>' +
+        '<button type="button" class="tw-chip gs-more" data-gs-more aria-expanded="false"></button></div>') +
+      panel(1, '<div data-tw-stops></div><div data-tw-sw></div><div class="tw-mesh" data-tw-mesh hidden></div><div data-tw-read></div>') +
+      panel(2, '<div class="gs-group" data-tw-anglesec><h4 class="tw-sub-h tw-vh">Direction</h4><div data-tw-angle></div></div>' +
+        '<div class="gs-group" data-gs-shapectl><h4 class="tw-sub-h">Shape</h4><div class="tw-sliders" data-tw-sliders></div></div>' +
+        '<div class="gs-group"><h4 class="tw-sub-h">Finish</h4><div class="tw-sliders" data-tw-finish></div></div>') +
+      panel(3, '<div class="gs-slot" data-gs-slot></div>' +
+        '<div class="gs-group"><h4 class="tw-sub-h">CSS code</h4><pre class="tw-code" data-tw-code tabindex="0" aria-label="CSS for this gradient"></pre></div>' +
+        '<div class="tw-studio"><button type="button" class="btn btn-lg tw-open" data-tw-studio><span>Open in Design Studio</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><p>Keep editing it as a page background, add text, photos and shapes, or use it as a fill.</p></div>') +
+    '</div>' +
+    '<div class="gs-dock tw-out" data-gs-dock role="group" aria-label="Size and download">' +
+      '<div class="tw-size" data-gs-size><label class="tw-select"><span>Picture size</span><select data-tw-size aria-label="Picture size"></select></label>' +
+      '<label class="tw-num"><span>Width</span><input type="number" min="16" max="8000" step="1" data-tw-w inputmode="numeric"></label><label class="tw-num"><span>Height</span><input type="number" min="16" max="8000" step="1" data-tw-h inputmode="numeric"></label></div>' +
+      '<div class="tw-actions" data-gs-actions>' +
+        '<button type="button" class="btn btn-gold tw-dl gs-png" data-tw-png><span>Download PNG</span><small data-tw-size-s aria-hidden="true"></small></button>' +
+        '<button type="button" class="btn tw-dl" data-tw-svg>Download SVG</button>' +
+        '<button type="button" class="btn tw-dl" data-tw-css>Copy CSS</button>' +
       '</div>' +
+      '<p class="tw-status" data-tw-status role="status" aria-live="polite"></p>' +
     '</div></div>');
   app.appendChild(ui);
   function q(s) { return ui.querySelector(s); }
-  var stage = q('[data-tw-stage]'), canvas = q('.tw-canvas'), ptsBox = q('[data-tw-points]'), status = q('[data-tw-status]'), code = q('[data-tw-code]');
+  var stage = q('[data-tw-stage]'), ground = q('[data-gs-ground]'), canvas = q('.tw-canvas'), ptsBox = q('[data-tw-points]'), status = q('[data-tw-status]'), code = q('[data-tw-code]');
+
+  /* ---------- Tabs (narrow screens) and where the size boxes live ---------- */
+  var tabBtns = [].slice.call(ui.querySelectorAll('.gs-tab')), panelEls = [].slice.call(ui.querySelectorAll('.gs-panel'));
+  var narrow = window.matchMedia ? window.matchMedia('(max-width: 959px)') : { matches: false }, tabNow = 'style';
+  function showTab(id, focus) {
+    tabNow = id;
+    var tabs = ui.classList.contains('is-tabs');
+    /* Pinned under the header with the group scrolled: the next group starts at its top, not part of the way down. */
+    var gr = ui.getBoundingClientRect(), tr = q('.gs-top').getBoundingClientRect(), pinned = tabs && gr.top < tr.top - 1;
+    tabBtns.forEach(function (b) {
+      var on = b.getAttribute('data-gs-tab') === id;
+      b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
+      if (on && focus) b.focus();
+    });
+    panelEls.forEach(function (p) {
+      var on = p.getAttribute('data-gs-panel') === id;
+      p.hidden = tabs && !on;
+      p.classList.toggle('is-on', tabs && on);
+      if (tabs) { p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', 'gs-tab-' + p.getAttribute('data-gs-panel')); }
+      else { p.removeAttribute('role'); p.setAttribute('aria-labelledby', 'gs-h-' + p.getAttribute('data-gs-panel')); }
+    });
+    if (pinned) window.scrollTo(0, (window.pageYOffset || 0) + gr.top - tr.top);
+    if (id === 'style') paintShapes();
+  }
+  tabBtns.forEach(function (b, i) {
+    b.addEventListener('click', function () { showTab(b.getAttribute('data-gs-tab')); });
+    b.addEventListener('keydown', function (e) {
+      var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabBtns.length - 1 : null;
+      if (j == null) return;
+      e.preventDefault();
+      showTab(tabBtns[(j + tabBtns.length) % tabBtns.length].getAttribute('data-gs-tab'), true);
+    });
+  });
+  function applyMode() {
+    var tabs = !!narrow.matches, sizeBox = q('[data-gs-size]'), svg = q('[data-tw-svg]'), slot = q('[data-gs-slot]'), acts = q('[data-gs-actions]');
+    ui.classList.toggle('is-tabs', tabs);
+    if (tabs) { if (sizeBox.parentNode !== slot) { slot.appendChild(sizeBox); slot.appendChild(svg); } }
+    else if (sizeBox.parentNode === slot) { q('[data-gs-dock]').insertBefore(sizeBox, acts); acts.insertBefore(svg, q('[data-tw-css]')); }
+    showTab(tabNow);
+  }
+  if (narrow.addEventListener) narrow.addEventListener('change', applyMode); else if (narrow.addListener) narrow.addListener(applyMode);
 
   /* ---------- Controls ---------- */
   var types = GE.typeSwitch({ value: S.spec.type, items: TYPES, label: 'Gradient type', onChange: function (id) { setType(id); } });
@@ -174,6 +232,7 @@
       sliders[k] = { inp: inp, out: out, mul: mul };
       (k === 'grain' || k === 'grainSize' || k === 'vignette' ? fin : box).appendChild(row);
     });
+    q('[data-gs-shapectl]').hidden = !box.children.length;
   }
   /* Mono grain (black and white specks) or colour grain (specks in every hue). */
   function noiseSwitch() {
@@ -212,6 +271,12 @@
       box.appendChild(b);
       queueTile(b, p.spec, 96, 96);
     });
+    /* A few rows to start with (CSS says how many fit the screen); the button shows the rest. */
+    var more = q('[data-gs-more]');
+    function fold(all) { box.classList.toggle('is-all', all); more.setAttribute('aria-expanded', String(all)); more.textContent = all ? 'Show fewer' : 'Show all ' + presetList.length; }
+    more.addEventListener('click', function () { fold(!box.classList.contains('is-all')); });
+    fold(false);
+    more.hidden = presetList.length <= 10;
   })();
 
   /* ---------- Size ---------- */
@@ -227,9 +292,20 @@
     var idx = SIZES.findIndex(function (s) { return s[0] === w && s[1] === hh; });
     sizeSel.value = idx >= 0 ? String(idx) : 'custom';
     q('[data-tw-size-l]').textContent = w + ' × ' + hh + ' px';
+    q('[data-tw-size-s]').textContent = w + ' × ' + hh;
     stage.style.aspectRatio = w + ' / ' + hh;
     stage.classList.toggle('is-tall', hh > w * 1.2);
+    fit();
     render();
+  }
+  /* The picture keeps the chosen proportions and is as large as its ground allows, whatever the size. */
+  function fit() {
+    var cs = getComputedStyle(ground);
+    var aw = ground.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0), ah = ground.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+    if (aw < 2 || ah < 2) return;
+    var k = Math.min(aw / S.size[0], ah / S.size[1]);
+    stage.style.width = Math.max(2, Math.floor(S.size[0] * k)) + 'px';
+    stage.style.height = Math.max(2, Math.floor(S.size[1] * k)) + 'px';
   }
 
   /* ---------- Drawing ---------- */
@@ -243,7 +319,10 @@
     /* paint() draws a draft now and calls _mark when the full picture is ready. */
     G.paint(x, S.spec, w, hh, { preview: true, slot: 'tp', scene: { _mark: function () { if (my === seq) render(); } } });
   }
-  if ('ResizeObserver' in window) { sizeObs = new ResizeObserver(function () { render(); placePoints(); }); sizeObs.observe(stage); }
+  if ('ResizeObserver' in window) {
+    sizeObs = new ResizeObserver(function () { render(); placePoints(); }); sizeObs.observe(stage);
+    new ResizeObserver(fit).observe(ground);
+  } else window.addEventListener('resize', function () { fit(); render(); });
 
   /* ---------- Mesh points: drag them on the picture ---------- */
   function meshOn() { return S.spec.type === 'mesh'; }
@@ -423,6 +502,7 @@
     });
   });
 
+  applyMode();
   setSize(S.size[0], S.size[1]);
   afterType();
   set(S.spec);

@@ -81,7 +81,8 @@ async function gradPage(browser, base, h, viewport) {
   return page;
 }
 const gspec = (page) => page.evaluate(() => window.LEGradientPage.spec());
-async function box(page, sel, nth) { const b = await page.locator(sel).nth(nth || 0).boundingBox(); if (!b) throw new Error('no box for ' + sel); return b; }
+/* Where a control is on screen, scrolled into view first (the gradient studio's groups run below the fold on a short window). */
+async function box(page, sel, nth) { const l = page.locator(sel).nth(nth || 0); await l.scrollIntoViewIfNeeded(); const b = await l.boundingBox(); if (!b) throw new Error('no box for ' + sel); return b; }
 /* A real mouse drag from a point to a point. */
 async function mdrag(page, a, b, steps) {
   await page.mouse.move(a.x, a.y); await page.mouse.down();
@@ -292,8 +293,7 @@ cases['gradient page: All shapes lists every shape with a picture; grainy and wa
   s = await gspec(page);
   h.assert(s.type === 'blobs' && s.warp > 0, 'blobs bring warp: ' + JSON.stringify(s));
   h.assert.equal(await page.locator('.lge-bar.is-slots').count(), 1, 'blobs take colours in turn');
-  /* Finish: colour grain, grain size, vignette */
-  await page.click('.tw-fold > summary');
+  /* Finish: colour grain, grain size, vignette (always open under Adjust) */
   const labels = await page.$$eval('.tw-range-l', (a) => a.map((e) => e.textContent));
   ['Warp', 'Grain', 'Grain size', 'Vignette'].forEach((l) => h.assert(labels.includes(l), 'control ' + l + ' in ' + labels.join()));
   await page.click('[data-tw-noise] [data-type="color"]');
@@ -553,10 +553,71 @@ cases['phone 375x812: the background remover tool is visible, with no sideways s
 cases['phone 375x812: the gradient maker tool is visible, with no sideways scroll (also on mesh)'] = async ({ browser, base, h }) => {
   const page = await h.open(browser, base, '/gradient-maker/', 'phone', { viewport: { width: 375, height: 812 } });
   await page.waitForFunction(() => window.LEGradientPage && document.querySelector('.lge-bar'), null, { timeout: 15000 });
-  h.assert(await page.isVisible('#tool') && await page.isVisible('.lge-bar'), 'tool visible');
+  h.assert(await page.isVisible('#tool') && await page.isVisible('.tw-canvas') && await page.isVisible('.lge-types'), 'tool visible');
   h.assert(await noOverflow375(page), 'overflow');
   await page.click('.lge-types [data-type="mesh"]');
   h.assert(await noOverflow375(page), 'overflow on mesh');
+  /* The colour bar is behind the Colours tab. */
+  await page.click('[data-gs-tab="colours"]');
+  h.assert(await page.isVisible('.lge-bar'), 'colour bar under Colours');
+  h.assert(await noOverflow375(page), 'overflow on Colours');
 };
+
+/* The studio layout on a phone: the picture stays under the header and never lies over the controls, one group shows at
+   a time behind four tabs, and Download is on screen from the start. */
+for (const [w, hh] of [[375, 812], [390, 844]]) {
+  cases['phone ' + w + 'x' + hh + ': the gradient studio shows one group at a time, keeps the picture clear of the controls and Download on screen'] = async ({ browser, base, h }) => {
+    const page = await h.open(browser, base, '/gradient-maker/', 'phone', { viewport: { width: w, height: hh } });
+    await page.waitForFunction(() => window.LEGradientPage && document.querySelector('.lge-bar'), null, { timeout: 15000 });
+    const rect = (sel) => page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; }, sel);
+    const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+    /* Before any scrolling: the picture and the labelled Download button are both on screen. */
+    h.assert.equal(await page.evaluate(() => Math.round(scrollY)), 0);
+    const png = await rect('[data-tw-png]'), cv = await rect('.tw-canvas');
+    h.assert(png.height >= 44 && png.top >= 0 && png.bottom <= hh, 'Download PNG is on screen without scrolling: ' + JSON.stringify(png));
+    h.assert(/Download PNG/.test(await page.textContent('[data-tw-png]')), 'the button says what it does');
+    h.assert(cv.width > 100 && cv.top >= 0 && cv.bottom <= png.top, 'the picture is on screen, above the download bar: ' + JSON.stringify(cv));
+    h.assert(await fits(), 'no sideways scroll');
+    /* Four tabs, finger sized; one group shows at a time. */
+    const tabs = await page.$$eval('.gs-tab', (a) => a.map((b) => ({ id: b.getAttribute('data-gs-tab'), text: b.textContent, h: b.getBoundingClientRect().height, w: b.getBoundingClientRect().width })));
+    h.assert.equal(tabs.map((t) => t.text).join(','), 'Style,Colours,Adjust,Download');
+    tabs.forEach((t) => h.assert(t.h >= 44 && t.w >= 44, 'tab ' + t.text + ' is ' + t.w + ' x ' + t.h));
+    const proof = { style: '.lge-types', colours: '.lge-bar', adjust: '[data-tw-finish] .tw-range', download: '[data-tw-size]' };
+    for (const t of tabs) {
+      await page.click('[data-gs-tab="' + t.id + '"]');
+      h.assert.equal(await page.getAttribute('[data-gs-tab="' + t.id + '"]', 'aria-selected'), 'true');
+      h.assert.equal((await page.$$eval('.gs-panel', (a) => a.filter((p) => p.getBoundingClientRect().height > 0).map((p) => p.getAttribute('data-gs-panel')))).join(), t.id, 'only ' + t.id + ' shows');
+      h.assert(await page.isVisible(proof[t.id]), t.id + ' holds ' + proof[t.id]);
+      h.assert(await fits(), 'no sideways scroll on ' + t.id);
+      const a = await rect('.tw-canvas'), b = await rect('.gs-panel[data-gs-panel="' + t.id + '"]');
+      h.assert(a.bottom <= b.top, 'the picture ends above the ' + t.id + ' controls: ' + a.bottom + ' / ' + b.top);
+    }
+    h.assert(await page.isVisible('[data-tw-svg]') && await page.isVisible('[data-tw-code]') && await page.isVisible('[data-tw-studio]'), 'Download holds SVG, the CSS and the studio button');
+    /* Scrolled into a long group: the picture is pinned under the header on its own solid ground, the download bar at the
+       bottom, and what is between them is the group, with room to work. */
+    await page.click('[data-gs-tab="style"]');
+    await page.click('[data-gs-more]');
+    await page.evaluate(() => window.scrollTo(0, document.querySelector('.tw-grad').getBoundingClientRect().top + scrollY + 240));
+    await page.waitForTimeout(150);
+    const top = await rect('.gs-top'), dock = await rect('.gs-dock');
+    h.assert(Math.abs(top.top - 64) <= 2, 'the picture is pinned under the header: ' + top.top);
+    h.assert(Math.abs(dock.bottom - hh) <= 2, 'the download bar is at the bottom: ' + dock.bottom);
+    h.assert(dock.top - top.bottom >= 240, 'room for the controls between them: ' + (dock.top - top.bottom));
+    const at = await page.evaluate(([y1, y2, y3]) => {
+      const who = (y) => { const e = document.elementFromPoint(innerWidth / 2, y); return e ? (e.closest('.gs-top') ? 'top' : e.closest('.gs-dock') ? 'dock' : e.closest('.gs-panel') ? 'panel' : e.className || e.tagName) : 'none'; };
+      const solid = (q) => { const m = /rgba?\(([^)]+)\)/.exec(getComputedStyle(document.querySelector(q)).backgroundColor); const p = m ? m[1].split(',') : []; return p.length === 3 || +p[3] === 1; };
+      return { picture: who(y1), between: who(y2), bar: who(y3), solidTop: solid('.gs-top'), solidDock: solid('.gs-dock') };
+    }, [top.top + 60, top.bottom + 24, dock.top + 24]);
+    h.assert.equal(at.picture + ',' + at.between + ',' + at.bar, 'top,panel,dock', 'each band is its own');
+    h.assert(at.solidTop && at.solidDock, 'the pinned parts are solid, so nothing shows through them');
+    /* Changing group while pinned starts the new group at its top, right under the tabs. */
+    await page.click('[data-gs-tab="adjust"]');
+    await page.waitForTimeout(250);
+    const t2 = await rect('.gs-top'), p2 = await rect('.gs-panel[data-gs-panel="adjust"]');
+    h.assert(Math.abs(p2.top - t2.bottom) <= 20, 'Adjust starts under the tabs: ' + p2.top + ' / ' + t2.bottom);
+    h.assert.noErrors(page);
+    await page.context().close();
+  };
+}
 
 module.exports = cases;

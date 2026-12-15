@@ -908,7 +908,7 @@ function featureHero(site, e, cta, trust) {
     ? `<img class="pg-still" src="../${still.src}" width="${still.w}" height="${still.h}" alt="${esc(still.alt)}" decoding="async" fetchpriority="high">`
     : `<div class="pg-frame-art" aria-hidden="true">${art(e.art)}</div>`;
   if (e.tool) {
-    return `<section class="pg-hero k-hero k-hue--photo k-texture pg-hero-feat pg-hero-tool" aria-labelledby="pg-title">
+    return `<section class="pg-hero k-hero k-hue--photo k-texture pg-hero-feat pg-hero-tool${INLINE_TOOLS[e.tool] && INLINE_TOOLS[e.tool].studioLayout ? ' pg-hero-studio' : ''}" aria-labelledby="pg-title">
           <div class="pg-hero-grid">
             <div class="pg-hero-copy">
               <p class="k-label pg-eyebrow">${esc(e.title)}${e.status === 'beta' ? ' · Beta' : ''}</p>
@@ -1262,11 +1262,13 @@ function toolsPage(site, e) {
    tool as JSON in data-tw-opts, so one tool can serve several pages (a target size per page, say); data-launch is the
    entry's own launch URL. Without JavaScript the section says
    so and links to the studio. Each tool has "Open in Design Studio", which hands the work to the studio (docs/SITE.md,
-   "Inline tools"). Hero buttons: the gold one goes to the tool, the ghost one is the studio launch (tested as before). */
+   "Inline tools"). Hero buttons: the gold one goes to the tool, the ghost one is the studio launch (tested as before).
+   "studioLayout: true" is a tool that is a small studio of its own (the Gradient maker): the hero shrinks to a heading with the
+   tool straight under it (pg-hero-studio) and the tool's card lays itself out as a workspace (tw--studio). */
 const INLINE_TOOLS = {
   remover: { title: 'Remove a background here', cta: 'Remove a background now', studio: 'Open the Design Studio', css: ['le-tool-pages.css'],
     js: ['le-tool-kit.js', 'le-tool-remover.js'], loading: 'Getting the remover ready…' },
-  gradient: { title: 'Make a gradient here', cta: 'Make a gradient now', studio: 'Open the Design Studio', css: ['le-grad-editor.css', 'le-tool-pages.css'],
+  gradient: { title: 'Make a gradient here', cta: 'Make a gradient now', studio: 'Open the Design Studio', studioLayout: true, css: ['le-grad-editor.css', 'le-tool-pages.css'],
     js: ['le-gradients.js', 'le-grad-editor.js', 'le-tool-gradient.js'], loading: 'Getting the gradient maker ready…' },
   pdfsize: { title: 'Compress a PDF here', cta: 'Compress a PDF now', studio: 'Open the PDF Studio', css: ['le-tool-pages.css'],
     js: ['le-tool-kit.js', 'le-tool-pdfsize.js'], loading: 'Getting the compressor ready…' },
@@ -1286,7 +1288,7 @@ function toolHTML(e) {
   const t = e.tool && INLINE_TOOLS[e.tool];
   if (!t) return '';
   const opts = e.toolOpts ? ` data-tw-opts="${esc(JSON.stringify(e.toolOpts))}"` : '';
-  return `<section class="tw" id="tool" data-tw="${e.tool}" data-root="../" data-studio="../${e.launch.split('?')[0]}" data-launch="../${esc(e.launch)}"${opts} aria-labelledby="tw-title">
+  return `<section class="tw${t.studioLayout ? ' tw--studio' : ''}" id="tool" data-tw="${e.tool}" data-root="../" data-studio="../${e.launch.split('?')[0]}" data-launch="../${esc(e.launch)}"${opts} aria-labelledby="tw-title">
           ${t.css.map((f) => `<link rel="stylesheet" href="../assets/css/${f}">`).join('')}
           <div class="tw-app">
             <div class="tw-head"><h2 class="tw-title" id="tw-title">${esc(t.title)}</h2><p class="tw-priv">${svg('lock')}Nothing is uploaded. It all happens on this device.</p></div>

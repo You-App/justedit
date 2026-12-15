@@ -495,6 +495,30 @@
 @media (min-width: 900px) { .pg-kit .pg-hero-tool .pg-hero-grid { grid-template-columns: minmax(0, 1fr); padding: clamp(20px, 2.6vw, 40px) clamp(20px, 3.4vw, 56px); } }
 .pg-kit .pg-hero-tool .pg-hero-copy { gap: var(--k-s-3); }
 .pg-kit .pg-hero-tool h1 { font-size: clamp(1.9rem, 1.1rem + 2.2vw, 3rem); }
+/* A tool that is a studio of its own (the Gradient maker, "studioLayout" in build-pages.js): the hero is a heading with no
+   card, so the workspace starts above the fold. The jump button to the tool goes (the tool is the next thing on the page);
+   wide screens keep the Design Studio button beside the heading. */
+.pg-kit .pg-hero-studio { margin-top: var(--k-s-3); padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.pg-kit .pg-hero-studio::after { display: none; }
+.pg-kit .pg-hero-studio .pg-hero-grid { padding: 4px 4px 0; }
+.pg-kit .pg-hero-studio .pg-hero-copy { display: grid; gap: 8px; }
+.pg-kit .pg-hero-studio h1 { font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.5rem); }
+.pg-kit .pg-hero-studio .pg-hero-copy > .pg-answer { order: 0; margin-top: 0; max-width: 68ch; font-size: 1rem; line-height: 1.5; color: var(--k-muted); }
+.pg-kit .pg-hero-studio .pg-hero-copy > .k-trust { order: 0; margin-top: 4px; gap: 4px 16px; }
+.pg-kit .pg-hero-studio .hp-cta { display: none; }
+.pg-kit .pg-hero-studio .hp-cta a[href="#tool"] { display: none; }
+.pg-kit .pg-hero-studio + .tw { margin-top: 16px; }
+@media (max-width: 559px) {
+  .pg-kit .pg-hero-studio.pg-hero-feat .pg-hero-grid { padding: 0 4px; }
+  .pg-kit .pg-hero-studio .pg-hero-copy { gap: 4px; }
+  .pg-kit .pg-hero-studio .pg-hero-copy > .pg-answer { font-size: 0.9375rem; line-height: 1.45; }
+}
+@media (min-width: 900px) {
+  .pg-kit .pg-hero-studio .pg-hero-grid { padding: 8px 4px 0; }
+  .pg-kit .pg-hero-studio .pg-hero-copy { grid-template-columns: minmax(0, 1fr) auto; column-gap: 32px; }
+  .pg-kit .pg-hero-studio .pg-hero-copy > * { grid-column: 1; }
+  .pg-kit .pg-hero-studio .pg-hero-copy > .hp-cta { display: flex; grid-column: 2; grid-row: 1 / span 4; align-self: end; margin: 0; }
+}
 
 /* Hub hero: the job's photo fills the field; the copy sits on a glass card over it; the job's object stands on the right. */
 .pg-kit .pg-hero-job { min-height: clamp(360px, 40vw, 560px); display: grid; align-items: center; background: var(--k-field); }
