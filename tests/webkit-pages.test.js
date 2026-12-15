@@ -113,14 +113,18 @@ cases['studio on a phone: Background > Gradient keeps few canvases, tiles draw, 
 cases['gallery tiles wait behind the picture being applied; a tile scrolled away is skipped'] = async ({ browser, base, h }) => {
   const page = await h.open(browser, base, '/gradient-maker/', 'phone');
   const r = await page.evaluate(async () => {
-    const G = LE.grad, p = G.preset('aurora-north').spec, order = [];
+    const G = LE.grad, p = G.preset('aurora-north').spec, order = [], started = [];
+    /* the order the workers were given pictures in (with a pool, several run at once, so a big one can finish after tiles that started later) */
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (m) { if (m && m.spec) started.push(m.spec.seed); return post.apply(this, arguments); };
     const tiles = [1, 2, 3, 4, 5, 6].map((i) => G.pixelsAsync(Object.assign({}, p, { seed: 100 + i }), 160, 160, i === 6 ? { wanted: () => false } : null).then((px) => { order.push(px ? 't' + i : 'skip' + i); }));
     const big = G.canvasAsync(Object.assign({}, p, { seed: 999 }), 200, 200).then(() => order.push('big'));
     await Promise.all(tiles.concat(big));
-    return order;
+    Worker.prototype.postMessage = post;
+    return { order, started, workers: G.stats().workers };
   });
-  h.assert(r.indexOf('big') <= 2, 'the big one is not last: ' + r);
-  h.assert(r.indexOf('skip6') >= 0, 'the tile nobody looks at is not drawn: ' + r);
+  h.assert(r.started.indexOf(999) >= 0 && r.started.indexOf(999) <= r.workers, 'the big one starts as soon as a worker is free, before the tiles still waiting: ' + r.started + ' (' + r.workers + ' workers)');
+  h.assert(r.order.indexOf('skip6') >= 0, 'the tile nobody looks at is not drawn: ' + r.order);
   await page.context().close();
 };
 

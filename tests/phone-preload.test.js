@@ -301,6 +301,68 @@ cases['Design Studio on a phone: Adjust draws screen-size drafts while it moves,
   await p2.context().close();
 };
 
+cases['Design Studio on a phone: while a slider is held Undo and the save note wait, and show the change the moment it is let go'] = async ({ browser, base, h }) => {
+  const file = await h.makeJpeg(browser, base, 4000, 3000, 'phone-preload-4000.jpg');
+  const page = await studioPhoto(browser, base, h, file);
+  await page.evaluate(() => { const S = window.LEStudio; S.scene.select([S.scene.layers()[0].id]); S.openPanel('adjust'); });
+  await page.waitForFunction(() => [...document.querySelectorAll('#sx-panel-body input[type=range]')].some((i) => /contrast/i.test(i.getAttribute('aria-label') || '')), null, { timeout: 20000 });
+  /* let the photo's own first save settle, then start from a clean slate */
+  await page.waitForTimeout(1500);
+  const undo = page.locator('#sx-head [data-cmd="undo"]');
+  const before = await page.evaluate(() => ({ undoOff: document.querySelector('#sx-head [data-cmd="undo"]').disabled, save: document.getElementById('sx-save').getAttribute('data-state'), can: window.LEStudio.scene.canUndo() }));
+  const held = await page.evaluate(async () => {
+    const el = [...document.querySelectorAll('#sx-panel-body input[type=range]')].find((x) => /contrast/i.test(x.getAttribute('aria-label') || ''));
+    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', isPrimary: true }));
+    const u = () => document.querySelector('#sx-head [data-cmd="undo"]').disabled, sv = () => document.getElementById('sx-save').getAttribute('data-state');
+    const u0 = u(), s0 = sv();
+    for (let i = 1; i <= 5; i++) { el.value = String(i * 7); el.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 0))); }
+    return { u0, s0, u1: u(), s1: sv(), can: window.LEStudio.scene.canUndo() };
+  });
+  h.assert(held.can, 'the studio knows there is something to undo while the slider is held');
+  h.assert.equal(held.u1, held.u0, 'Undo is not repainted while the slider is held (disabled ' + held.u0 + ' to ' + held.u1 + ')');
+  h.assert.equal(held.s1, held.s0, 'the save note is not repainted while the slider is held (' + held.s0 + ' to ' + held.s1 + ')');
+  h.assert(before.undoOff && held.u1 === true, 'Undo starts greyed and stays greyed while held (before: ' + JSON.stringify(before) + ')');
+  await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch', isPrimary: true })));
+  await page.waitForFunction(() => !document.querySelector('#sx-head [data-cmd="undo"]').disabled, null, { timeout: 1000 });
+  h.assert(await undo.isEnabled(), 'Undo is on after the release');
+  const note = await page.evaluate(() => document.getElementById('sx-save').getAttribute('data-state'));
+  h.assert(/^(dirty|saved)$/.test(note), 'the save note shows its state after the release: ' + note);
+  /* a lost lift is not stuck: a change event lets go too */
+  await page.evaluate(() => { const el = [...document.querySelectorAll('#sx-panel-body input[type=range]')].find((x) => /contrast/i.test(x.getAttribute('aria-label') || '')); el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', isPrimary: true })); window.LEStudio.cmd('undo'); el.dispatchEvent(new Event('change', { bubbles: true })); });
+  h.assert.noErrors(page);
+  await page.context().close();
+};
+
+cases['Design Studio on a phone: the header Download greys (class sx-cta on #sx) exactly when the open panel shows an enabled filled button'] = async ({ browser, base, h }) => {
+  const file = await h.makeJpeg(browser, base, 1200, 900, 'phone-preload-1200.jpg');
+  const page = await studioPhoto(browser, base, h, file);
+  await page.evaluate(() => { const S = window.LEStudio; S.scene.select([S.scene.layers()[0].id]); });
+  const seen = [];
+  for (const id of ['adjust', 'filters', 'effects', 'export', 'resize', 'text', 'background']) {
+    await page.evaluate((i) => { try { window.LEStudio.openPanel(i); } catch (e) { /* panel not on this build */ } }, id);
+    await page.waitForFunction(() => !document.querySelector('#sx-panel-body .le-load-wait'), null, { timeout: 20000 }).catch(() => {});
+    await page.waitForTimeout(250);
+    const r = await page.evaluate(() => ({ cls: document.getElementById('sx').classList.contains('sx-cta'), cond: !!document.querySelector('#sx-panel-body :is(.btn-gold, .btn-primary):not([hidden]):not(:disabled)') }));
+    h.assert.equal(r.cls, r.cond, 'panel ' + id + ': sx-cta ' + r.cls + ' while a filled button is ' + (r.cond ? 'shown' : 'not shown'));
+    seen.push(id + ':' + r.cond);
+  }
+  /* switch the condition by hand in the open panel: the class follows */
+  const flip = await page.evaluate(async () => {
+    const body = document.getElementById('sx-panel-body'), root = document.getElementById('sx');
+    const b = document.createElement('button'); b.className = 'btn btn-gold'; b.textContent = 'Test'; body.appendChild(b);
+    await new Promise((ok) => setTimeout(ok, 50)); const on = root.classList.contains('sx-cta');
+    b.disabled = true; await new Promise((ok) => setTimeout(ok, 50)); const dis = root.classList.contains('sx-cta');
+    b.disabled = false; b.hidden = true; await new Promise((ok) => setTimeout(ok, 50)); const hid = root.classList.contains('sx-cta');
+    b.remove();
+    return { on, dis, hid };
+  });
+  const others = await page.evaluate(() => !!document.querySelector('#sx-panel-body :is(.btn-gold, .btn-primary):not([hidden]):not(:disabled)'));
+  h.assert(flip.on, 'an enabled filled button turns sx-cta on (panels seen: ' + seen.join(' ') + ')');
+  if (!others) h.assert(!flip.dis && !flip.hid, 'a disabled or hidden one turns it off: ' + JSON.stringify(flip));
+  h.assert.noErrors(page);
+  await page.context().close();
+};
+
 cases['engine: LE.applyStepsAsync (the pixel worker) gives exactly the pixels of LE.applySteps'] = async ({ browser, base, h }) => {
   const page = await h.open(browser, base, '/studio/', 'desktop');
   const r = await page.evaluate(async () => {

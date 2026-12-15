@@ -459,6 +459,71 @@ cases['offline: the studio and everything it loads are precached, and it opens a
   } finally { server.close(); }
 };
 
+cases['phone: dragging Warp through 20 values draws the final value once (one job in bands), not one full picture per value'] = async ({ browser, base, h }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, serviceWorkers: 'block', colorScheme: 'light' });
+  await ctx.addInitScript(() => {
+    try { localStorage.setItem('le-photo-setup', '"seen"'); } catch (e) { /* storage blocked */ }
+    window.__jobs = 0;
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (m) { if (m && typeof m === 'object' && m.spec) window.__jobs++; return post.apply(this, arguments); };
+  });
+  const page = await ctx.newPage();
+  page.errors = [];
+  page.on('pageerror', (e) => page.errors.push('pageerror: ' + e.message));
+  await page.goto(base + STUDIO, { waitUntil: 'networkidle' });
+  await ready(page);
+  await page.locator('.gst-pick[aria-label*="Sapphire orbs"]').first().click();
+  await page.waitForFunction(() => LEGradientStudio.get().type === 'orbs');
+  /* watch the full picture of the studio's slot being drawn */
+  await page.evaluate(() => {
+    const G = window.LE.grad, paint = G.paint;
+    window.__full = [];
+    G.paint = function (ctx, sp, w, hh, o) { const r = paint.apply(this, arguments); if (r && o && o.slot === 'gs') window.__full.push(G.key(sp)); return r; };
+  });
+  await page.waitForTimeout(1500);   /* the look's own picture settles first */
+  await page.evaluate(() => { window.__jobs = 0; window.__full.length = 0; });
+  await page.evaluate(async () => {
+    const r = document.getElementById('gst-s-warp'), lo = +r.min, hi = +r.max;
+    r.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', isPrimary: true }));
+    for (let i = 1; i <= 20; i++) {
+      r.value = String(lo + (hi - lo) * (i / 20) * 0.9); r.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((ok) => requestAnimationFrame(ok));
+    }
+    r.dispatchEvent(new Event('change', { bubbles: true }));
+    window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch', isPrimary: true }));
+    window.__jobsAtRelease = window.__jobs;
+  });
+  await page.waitForFunction(() => window.__full.indexOf(window.LE.grad.key(window.LEGradientStudio.get())) >= 0, null, { timeout: 5000 });
+  await page.waitForTimeout(500);
+  const r = await page.evaluate(() => ({ jobs: window.__jobs, atRelease: window.__jobsAtRelease, workers: window.LE.grad.stats().workers, warp: window.LEGradientStudio.get().warp }));
+  h.assert(r.warp > 0, 'the slider moved Warp: ' + r.warp);
+  h.assert(r.workers >= 1, 'workers are running: ' + r.workers);
+  h.assert(r.jobs - r.atRelease <= 2 * r.workers, 'after the release the workers got one picture in bands, not one per value: ' + (r.jobs - r.atRelease) + ' messages for ' + r.workers + ' workers');
+  h.assert(r.jobs <= 2 * r.workers + 2, 'the whole drag queued about one picture: ' + r.jobs + ' messages');
+  h.assert(!page.errors.length, 'no errors: ' + page.errors.join(' | '));
+  await ctx.close();
+};
+
+cases['engine: a picture drawn in row bands is the same bytes as the whole picture, for the studio presets, at 800x600 and on the exact grid at 200x150'] = async ({ h }) => {
+  global.LE = {};
+  const G = require(path.join(ROOT, 'assets/js/le-gradients.js'));
+  const list = G.studioPresets.slice(0, 40);
+  h.assert(list.length >= 8, 'presets to compare: ' + list.length);
+  let n = 0;
+  for (const [fw, fh] of [[800, 600], [200, 150]]) {
+    for (const p of list) {
+      const spec = Object.assign({}, p.spec || p, { warp: 0.5 });
+      const whole = G.pixels(spec, fw, fh);
+      const a = Math.floor(fh / 3), b = Math.floor(fh * 2 / 3);
+      const parts = [[0, a], [a, b], [b, fh]].map(([y0, y1]) => { const o = G.pixels(spec, fw, fh, null, y0, y1); return Buffer.from(o.buffer, o.byteOffset, o.length); });
+      const joined = Buffer.concat(parts), ref = Buffer.from(whole.buffer, whole.byteOffset, whole.length);
+      h.assert(joined.length === ref.length && Buffer.compare(joined, ref) === 0, 'bands equal the whole for ' + (p.id || p.name) + ' at ' + fw + 'x' + fh + ' (' + joined.length + ' / ' + ref.length + ' bytes)');
+      n++;
+    }
+  }
+  h.assert(n >= 16, 'compared ' + n);
+};
+
 cases['listed: the Apps menu, search for "gradient", the sitemap list, llms.txt, the landing page and the studio page itself'] = async ({ h }) => {
   const apps = fs.readFileSync(path.join(ROOT, 'assets/data/apps.json'), 'utf8');
   h.assert(apps.includes('"gradient-maker/studio/"') && /\["Gradient Studio","gradient-maker\/studio\/"/.test(apps), 'the Apps menu lists the Gradient studio');
