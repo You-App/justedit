@@ -246,11 +246,12 @@
     return e;
   }
   async function streamToCache(m, req, res, cache, onProgress, signal) {
-    var total = +res.headers.get('content-length') || m.bytes, loaded = 0;
+    var total = +res.headers.get('content-length') || m.bytes, loaded = 0, told = 0;
     var counter = new TransformStream({
       transform: function (chunk, ctl) {
         loaded += chunk.length;
-        if (onProgress) onProgress({ loaded: loaded, total: total, fraction: Math.min(1, loaded / total), cached: false });
+        /* at most ten reports a second (le-model-fetch.js says why) */
+        if (onProgress && (Date.now() - told >= 100 || loaded >= total)) { told = Date.now(); onProgress({ loaded: loaded, total: total, fraction: Math.min(1, loaded / total), cached: false }); }
         ctl.enqueue(chunk);
       }
     });
@@ -323,7 +324,7 @@
     catch (e) { if (isAbort(e)) throw aborted(); throw coded('The model could not be downloaded. Check your connection and try again.', navigator.onLine === false ? 'offline' : 'download', e); }
     if (!res.ok) throw coded('The model could not be downloaded (' + res.status + ').', 'download');
     if (cache && m.bytes >= LARGE && res.body && typeof TransformStream === 'function') return streamToCache(m, req, res, cache, onProgress, signal);
-    var total = +res.headers.get('content-length') || m.bytes, loaded = 0, chunks = [];
+    var total = +res.headers.get('content-length') || m.bytes, loaded = 0, chunks = [], told = 0;
     try {
       if (res.body && res.body.getReader) {
         var rd = res.body.getReader();
@@ -331,7 +332,7 @@
           var r = await rd.read();
           if (r.done) break;
           chunks.push(r.value); loaded += r.value.length;
-          if (onProgress) onProgress({ loaded: loaded, total: total, fraction: Math.min(1, loaded / total), cached: false });
+          if (onProgress && (Date.now() - told >= 100 || loaded >= total)) { told = Date.now(); onProgress({ loaded: loaded, total: total, fraction: Math.min(1, loaded / total), cached: false }); }
         }
       } else {
         chunks.push(new Uint8Array(await res.arrayBuffer())); loaded = chunks[0].length;
@@ -631,14 +632,19 @@
       var W = src.naturalWidth || src.videoWidth || src.width || 0, H = src.naturalHeight || src.videoHeight || src.height || 0, bmp = null;
       var g = W && H && !(global.ImageData && src instanceof ImageData) ? plan(W, H, opts) : null;
       if (g && (g.keep || g.w !== W || g.h !== H)) {
-        var pc = document.createElement('canvas');
-        pc.width = g.w; pc.height = g.h;
+        /* An OffscreenCanvas hands its picture over without a copy (transferToImageBitmap); createImageBitmap of a page
+           canvas copies it, a long task of its own on a phone while the working animation runs. Same pixels either way
+           (tests/ai-shimmer-smooth.test.js compares them). */
+        var oc = null;
+        try { oc = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(g.w, g.h) : null; } catch (e0) { oc = null; }
+        var pc = oc || document.createElement('canvas');
+        if (!oc) { pc.width = g.w; pc.height = g.h; }
         try {
           /* drawn the way the worker draws (in memory, not on the graphics card), so the picture is the same one */
           var px = pc.getContext('2d', { willReadFrequently: true });
           px.imageSmoothingQuality = 'high';
           px.drawImage(src, g.rx, g.ry, g.rw, g.rh, 0, 0, g.w, g.h);
-          bmp = await createImageBitmap(pc);
+          bmp = oc && oc.transferToImageBitmap && global.LE_BGREMOVE_COPY !== true ? oc.transferToImageBitmap() : await createImageBitmap(pc);
           opts.pre = { W: W, H: H };
         } catch (e) { bmp = null; delete opts.pre; }
         pc.width = pc.height = 0;

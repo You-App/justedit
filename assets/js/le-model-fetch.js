@@ -69,7 +69,7 @@
       if (!res.ok) throw coded(hostName(src.host) + ' answered ' + res.status + '.', res.status === 404 ? 'missing' : 'download');
       var rd = res.body && res.body.getReader ? res.body.getReader() : null;
       if (!rd) throw coded(hostName(src.host) + ': this browser cannot stream downloads.', 'download');
-      var total = entry.bytes, loaded = 0, out = new Uint8Array(total);
+      var total = entry.bytes, loaded = 0, out = new Uint8Array(total), told = 0;
       for (;;) {
         var r = await rd.read();
         if (r.done) break;
@@ -80,7 +80,9 @@
         }
         out.set(r.value, loaded);
         loaded += r.value.length;
-        if (onProgress) onProgress({ stage: 'download', loaded: loaded, total: total, fraction: Math.min(1, loaded / total), cached: false, host: src.host });
+        /* at most ten reports a second (a download arrives in hundreds of small pieces): each one redraws the progress
+           on the page, and a page busy redrawing is what made the working animation stutter on phones */
+        if (onProgress && (Date.now() - told >= 100 || loaded === total)) { told = Date.now(); onProgress({ stage: 'download', loaded: loaded, total: total, fraction: Math.min(1, loaded / total), cached: false, host: src.host }); }
       }
       if (loaded !== total) throw coded(hostName(src.host) + ' sent less than the recorded size', 'integrity');
       return out.buffer;

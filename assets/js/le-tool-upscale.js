@@ -181,7 +181,7 @@
     if (LE.fb && LE.fb.think && !busy.querySelector('.tw-orb')) { var orb = h('<span class="tw-orb"></span>'); LE.fb.think(busy.insertBefore(orb, busy.firstChild), '', 28); }   /* the thinking orb (docs/FEEDBACK.md) */
     var m = busy.querySelector('.tw-meter');
     m.classList.toggle('is-wait', f == null);
-    m.querySelector('i').style.width = f == null ? '' : Math.round(f * 100) + '%';
+    m.querySelector('i').style.setProperty('--p', f == null ? '' : String(Math.round(f * 100) / 100));   /* moved by transform (le-tool-pages.css) */
   }
   /* Under the message: the way on. Both methods stay where they were. */
   function ways(list) {

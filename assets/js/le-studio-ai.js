@@ -256,7 +256,7 @@
       if (tx.textContent !== p.text) tx.textContent = p.text;
       var bar = pr.querySelector('.ai-bar');
       bar.classList.toggle('is-busy', p.f == null);
-      bar.firstChild.style.width = p.f == null ? '' : Math.round(p.f * 100) + '%';
+      bar.firstChild.style.setProperty('--p', p.f == null ? '' : String(Math.round(p.f * 100) / 100));   /* moved by transform (studio-ai.css) */
     });
   }
 

@@ -257,7 +257,7 @@
       if (window.LE && LE.fb && LE.fb.think && !n.querySelector('.bench-orb')) { var orb = document.createElement('span'); orb.className = 'bench-orb'; LE.fb.think(n.insertBefore(orb, n.firstChild), '', 24); }
       n.querySelector('p').textContent = text;
       bar.classList.toggle('is-ind', frac == null);
-      bar.querySelector('i').style.width = frac == null ? '' : Math.round(Math.max(0, Math.min(1, frac)) * 100) + '%';
+      bar.querySelector('i').style.setProperty('--p', frac == null ? '' : String(Math.round(Math.max(0, Math.min(1, frac)) * 100) / 100));   /* moved by transform */
       n.querySelector('[data-act="stop"]').hidden = !stop;
     }
     function status(t, warn) { var s = root.querySelector('.bench-status'); s.textContent = t || ''; s.hidden = !t; s.classList.toggle('is-warn', !!warn); if (t && warn) unpeek(); }

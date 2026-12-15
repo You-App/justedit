@@ -120,7 +120,7 @@
         : p.stage === 'upscale' ? (p.tiles ? 'Adding detail… ' + Math.round(f * 100) + '%' : 'Enlarging… ' + Math.round(f * 100) + '%')
         : 'Getting ready…';
       n.querySelector('.sxu-stage').textContent = stage;
-      n.querySelector('.sxu-bar i').style.width = (f * 100).toFixed(1) + '%';
+      n.querySelector('.sxu-bar i').style.setProperty('--p', f.toFixed(3));   /* the bar moves by transform (studio-upscale.css) */
       n.querySelector('.sxu-bar').setAttribute('aria-valuenow', String(Math.round(f * 100)));
       n.querySelector('.sxu-sub').textContent = p.tiles ? 'Part ' + (p.done || 0) + ' of ' + p.tiles + (j.ep ? ' · ' + (j.ep === 'webgpu' ? 'graphics card' : 'processor') : '') : 'Cancel leaves your design as it was.';
     };
