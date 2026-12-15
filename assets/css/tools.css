@@ -338,7 +338,7 @@ label.tl-chip { position: relative; user-select: none; }
 .tl-progress.is-indet > i { width: 40%; transform: none; animation: tl-indet 1.1s linear infinite; }
 @keyframes tl-indet { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 .tl-app[data-state="working"] .tl-steps li[aria-current="step"]::before { animation: tl-pulse 1.4s ease-in-out infinite; }
-@keyframes tl-pulse { 50% { box-shadow: 0 0 0 5px var(--k-accent-soft, var(--accent-soft)); } }
+@keyframes tl-pulse { 50% { transform: scale(1.12); opacity: 0.78; } }   /* transform and opacity: it keeps pulsing while the page's thread is busy */
 
 /* ==========================================================================
    6. Result cards, documents, compare
@@ -354,8 +354,8 @@ label.tl-chip { position: relative; user-select: none; }
 .tl-card-meta { margin: 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .tl-card-meta s { text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
 .tl-card-actions { display: flex; align-items: center; gap: 4px; margin: 2px -6px -4px auto; }
-.tl-card.is-busy .tl-card-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--surface) 55%, transparent) 50%, transparent 70%) 0 0 / 250% 100%; animation: tl-sheen 1.2s linear infinite; }
-@keyframes tl-sheen { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+.tl-card.is-busy .tl-card-media::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 250%; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--surface) 55%, transparent) 50%, transparent 70%); animation: tl-sheen 1.2s linear infinite; }
+@keyframes tl-sheen { from { transform: translateX(-90%); } to { transform: translateX(60%); } }   /* moved, not repainted: the compositor runs it */
 .tl-card.is-error { border-color: color-mix(in srgb, var(--err) 45%, var(--line)); }
 .tl-card.is-error .tl-card-meta { color: var(--err); }
 /* One photo result goes large (not documents: a lone PDF card stays a card). */

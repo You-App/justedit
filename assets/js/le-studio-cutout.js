@@ -332,7 +332,7 @@
     node.querySelector('.sxc-stage').textContent = job.stage;
     var bar = node.querySelector('.sxc-bar');
     bar.classList.toggle('is-busy', !!job.indeterminate);
-    bar.firstChild.style.width = job.indeterminate ? '' : Math.round(job.fraction * 100) + '%';
+    bar.firstChild.style.setProperty('--p', job.indeterminate ? '' : String(Math.round(job.fraction * 100) / 100));
   }
 
   /* ---------- backdrops ("put it on") ---------- */

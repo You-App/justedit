@@ -93,13 +93,14 @@
 .sxtb-bar[hidden] { display: none; }
 .sxtb-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: inherit; background: var(--gold, #F2CF86); transition: width .2s ease; }
 .sxtb-bar.is-busy i { width: 34%; animation: sxtb-slide 1.15s ease-in-out infinite; }
-@keyframes sxtb-slide { from { left: -34%; } to { left: 100%; } }
+@keyframes sxtb-slide { from { transform: translateX(-100%); } to { transform: translateX(294%); } }   /* transform, not left: it keeps moving while the subject finder holds the page's thread */
 .sxtb-acts { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 0 100%; }
 .sxtb-acts:empty { display: none; }
 .sxtb-acts .btn { min-height: 40px; }
 /* While the subject is found: the photo breathes under a soft shimmer so the wait reads as work, not a freeze. */
-.sxtb-stage.is-busy::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
-  background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.28) 50%, transparent 70%); background-size: 250% 100%; animation: sx-shimmer 1.6s linear infinite; }
+.sxtb-stage.is-busy::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 250%; z-index: 3; pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.28) 50%, transparent 70%); animation: sxtb-sheen 1.6s linear infinite; }
+@keyframes sxtb-sheen { from { transform: translateX(-60%); } to { transform: translateX(60%); } }   /* the same sweep as sx-shimmer, moved instead of repainted */
 .sxtb-stage.has-subject .sxtb-subject { animation: sxtb-in .35s ease-out; }
 @keyframes sxtb-in { from { opacity: 0; } }
 .sxtb-hint { margin: 0; font-size: var(--fs-12, 12px); color: var(--muted, #6B6577); text-align: center; }

@@ -18,7 +18,7 @@
 .bench-busy { position: absolute; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(320px, calc(100% - 32px)); padding: 20px; border-radius: var(--r-lg, 18px); background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 16px 48px rgba(0, 0, 0, .18); text-align: center; cursor: default; }
 .bench-busy p { margin: 0; font-size: var(--text-sm, 14px); font-weight: 600; font-variant-numeric: tabular-nums; }
 .bench-bar { height: 6px; margin: 12px 0; border-radius: 99px; overflow: hidden; background: var(--surface-3); }
-.bench-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--primary); transition: width .2s linear; }
+.bench-bar i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--primary); transform: translateX(calc(var(--p, 0) * 100% - 100%)); transition: transform .2s linear; }
 .bench-bar.is-ind i { width: 35%; animation: benchInd 1.2s ease-in-out infinite; }
 @keyframes benchInd { from { transform: translateX(-110%); } to { transform: translateX(300%); } }
 .bench-view { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface); border-top: 1px solid var(--line); }
@@ -107,7 +107,7 @@
   .bench-sp { flex: 1 0 0; }
 }
 @media (max-width: 420px) { .bench-acts .btn:not(.btn-gold) svg, .bench-top [data-act="cancel"] svg { display: none; } }
-@media (prefers-reduced-motion: reduce) { .bench-bar i { transition: none; } .bench-bar.is-ind i { animation: none; width: 100%; opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .bench-bar i { transition: none; } .bench-bar.is-ind i { animation: none; width: 100%; transform: none; opacity: .5; } }
 
 /* A message while the workspace is open ("This photo is still loading") shows above it, not under it. */
 body.bench-open .sx-toast { z-index: 1300; }
