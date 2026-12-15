@@ -106,6 +106,7 @@
     });
     var mixes = S.mixes.filter(function (m) { return !q || (m.name + ' ' + m.tags + ' mix').toLowerCase().indexOf(q) >= 0; }).map(function (m) { return { id: m.id, name: m.name, data: m.mix }; });
     if (mixes.length) { groups.unshift('Style mixes'); by['Style mixes'] = mixes; }
+    shown = 0;
     if (!groups.length) { host.appendChild(c.h('<p class="sx-note">No shape matches “' + c.esc(q) + '”. Try “tiles”, “star” or “spiral”.</p>')); return; }
     groups.forEach(function (g) {
       host.appendChild(c.h('<h4 class="el-gh">' + c.esc(g) + '</h4>'));
@@ -113,16 +114,21 @@
       by[g].forEach(function (it) {
         var b = c.h('<button type="button" class="sxsl-tile" title="' + c.esc(it.name) + '" aria-label="Add ' + c.esc(it.name) + '"><img alt="" width="200" height="200" decoding="async"><span>' + c.esc(it.name) + '</span></button>');
         b.onclick = function () { insertPreset(c, it.id); };
-        b._data = it.data;
+        b._data = it.data; b._id = it.id;
         grid.appendChild(b);
       });
       host.appendChild(grid);
       lazy(grid);
     });
   }
+  /* Each tile shows its ready-made picture (LEShapePics, le-shape-studio.js; the first row at once, the rest lazily). One
+     without a picture, or whose picture cannot load, is drawn when it comes near. */
+  var shown = 0;
   function lazy(grid) {
     var tiles = [].slice.call(grid.querySelectorAll('.sxsl-tile'));
     function paint(b) { if (b._done) return; b._done = true; try { var im = b.querySelector('img'); im.src = thumb(b._data); im.classList.add('is-in'); } catch (e) {} }
+    var PICS = window.LEShapePics;
+    if (PICS) tiles = tiles.filter(function (b) { return !PICS.img(b.querySelector('img'), b._id, shown++ < 3, function () { paint(b); }); });
     if (!('IntersectionObserver' in window)) { tiles.forEach(paint); return; }
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); (window.requestIdleCallback || setTimeout)(function () { paint(e.target); }); } }); }, { rootMargin: '200px' });
     tiles.forEach(function (t) { io.observe(t); });

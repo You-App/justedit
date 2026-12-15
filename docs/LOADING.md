@@ -533,6 +533,67 @@ live. A tile shows its average colour at first paint (inline), then its picture;
   library already shows ready-made pictures; icons are SVG; the studio's Filters looks need a selected photo (always
   drawn from it).
 
+## Tool previews (15 Dec 2026)
+
+Owner: "All previews should be small images that will load once the page loads everywhere possible. Some pages can have live
+view but most places it won't be needed." The tools' ready-made looks are drawn once at build time by their own engines and
+shipped as small WebP files; the tiles are `<img>` elements with their real `width` and `height`, the first row `loading="eager"`
+(high priority), the rest `loading="lazy"`, each on its average colour (gradients, patterns) or its own backdrop colour (shapes).
+A picture that cannot load falls back to the live drawing, so nothing is missing.
+
+| Library | Pictures | Map (`previewpics:start/end`) | Shown in |
+|---|---|---|---|
+| `gradients` | `assets/img/previews/gradients/<id>.webp`, 35, 256 x 192 | `le-grad-editor.js` (`LEGradEditor.looks`, `lookPic`, `lookImg`) | Gradient studio Gradients list, the quick maker's Ready-made |
+| `shapes` | `assets/img/previews/shapes/<id>.webp`, 68 presets + 12 mixes, 240 on the long edge, flat on the tile colour | `le-shape-studio.js` (`LEShapePics`) | Shape studio page and dialog (Style mixes), Elements › Shapes from maths › See all (presets and mixes) |
+| `wordart` | `assets/img/previews/wordart/<style>-<look>.webp`, 96, 280 on the long edge | `le-wordart-studio.js` | Word art studio, every style's Ready-made looks (Rebus keeps its poster pictures) |
+| `charts` | `assets/img/previews/charts/<type>.webp`, 23, 360 x 240 | `le-studio-charts.js` | Chart › Try one with example data, in the Clean theme without a brand kit |
+| `patterns` | `assets/img/previews/patterns/<id>.webp`, 24, 240 x 180 | `le-pattern-maker.js` | "Made from our icons" in Background › Patterns and the pattern maker's library |
+
+Make them with `node scripts/preview-pics.js [gradients] [shapes] [wordart] [charts] [patterns]` (all without arguments) after
+changing a library's looks or the engine that draws them; `tests/preview-pics.test.js` fails while a map is older than its looks
+(source hash), a file is missing, larger than its budget or not a WebP. Each map entry is `[hash, colour, width, height]`, the
+URL `?v=<hash>`. The folder is outside `ON_DEMAND` in `scripts/build.js`, so the offline worker precaches the pictures with the
+editor (raster images do not count towards the 40 MB rule).
+
+Still drawn live, and why:
+- **Gradient studio Shapes and the quick maker's All shapes**: each tile is the shape in *your* colours (the point of the list:
+  "Pick one and the colours stay"). A fixed-colour picture would show colours you do not have. They are already off the critical
+  path: drawn in the worker, near the screen only, after the big picture, and neither list shows when the page opens.
+- **Saved gradients and shapes, Shape studio family and option pictures, pattern icon sets**: they follow your work or your
+  chosen style.
+- **Shape studio presets** (page and dialog): each is one small SVG string drawn in short slices, quicker than fetching a picture
+  (694 ms live against 1091 ms as pictures in the table below). With picture tiles the phone sheet's "tap the strip to bring the
+  picture back" also missed its click more often in `tests/lab-sheet-full.test.js` (the shell's synthesized click is racy: it
+  misses now and then on main with the style mixes showing too), so the presets stay drawn.
+- **QR looks** ("your code, drawn in each") are small SVGs of your own code; **chart suggestions and Chart type** are your data;
+  **photo tools** (photo to art, background remover, upscale) draw from your photo; the Filters looks need a photo.
+- **Already pictures**: the mockup library (scene photos), word art style tiles and rebus posters, the shape landing page's
+  cards, Background › Gradient and Elements › Gradients, Background › Patterns ready-made grid ("Ready-made tiles" above).
+
+First looks (owner: "The first opened example should be a better one like the 'spectrum edge' for gradient maker page"):
+the Gradient studio and the quick maker open on Spectrum edge (`LEGradEditor.DEFAULT_LOOK`), the Shape studio on Sunflower
+(`FIRST_PRESET`), the pattern maker on Moonlight (`FIRST_LOOK`) and the QR code generator in Midnight. A deep link
+(`?preset=`, `?shape=`, `?mix=`, `?scene=`), a hand-off or the last work kept on the device always wins.
+
+Measured 15 Dec 2026 (Playwright Chromium, phone 390 x 844 DPR 3, CPU 4x, 60 ms latency and 9 Mbit/s, service worker off,
+three runs each on a busy machine, base commit and this work served side by side; median). "Tiles" is from the first tile in the
+page to every tile on screen showing its picture (the list scrolled into view first where it starts below the fold):
+
+| Place | Tiles, ms (before → after) | Page start to tiles, ms |
+|---|---|---|
+| Gradient studio, Gradients | 2009 → 404 | 4506 → 1654 |
+| Quick gradient maker, Ready-made | 4556 → 2759 | 12065 → 7417 |
+| Shape studio, Presets (pictures tried, kept drawn) | 694 → 1091 | 2149 → 2579 |
+| Shape studio, Style mixes | 3499 → 1831 | 5019 → 3210 |
+| Word art studio, Neon looks | 7139 → 3898 | 14950 → 10615 |
+| Pattern maker, ready-made looks | 9550 → 507 | 23491 → 10912 |
+| Chart, example cards | 2972 → 337 | 8752 → 4521 |
+
+The Shape studio's presets were already cheap SVG strings; as pictures they came over the network (or the worker's cache) and
+were slower, so they stay drawn (Sunflower, a heavier drawing than Cobalt grid, also opens the stage now). The other places no longer draw
+on the device: the pattern maker no longer fetches every look's icons, the charts no longer render 23 scenes, the word art
+looks no longer run the style for each tile.
+
 ## Design previews (14 Dec 2026)
 
 Everything that shows pictures of designs before one is chosen draws from ready-made pictures with a colour under them,

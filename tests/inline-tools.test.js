@@ -81,6 +81,8 @@ async function gradPage(browser, base, h, viewport) {
   return page;
 }
 const gspec = (page) => page.evaluate(() => window.LEGradientPage.spec());
+/* The page opens on Spectrum edge (a glow); the stop bar and SVG cases work on a linear gradient. */
+async function linear(page) { await page.click('.lge-types [data-type="linear"]'); await page.waitForFunction(() => window.LEGradientPage.spec().type === 'linear'); return page; }
 /* Where a control is on screen, scrolled into view first (the gradient studio's groups run below the fold on a short window). */
 async function box(page, sel, nth) { const l = page.locator(sel).nth(nth || 0); await l.scrollIntoViewIfNeeded(); const b = await l.boundingBox(); if (!b) throw new Error('no box for ' + sel); return b; }
 /* A real mouse drag from a point to a point. */
@@ -204,12 +206,13 @@ cases['gradient page: the tool renders its controls'] = async ({ browser, base, 
   h.assert(await page.isVisible('.lge-dial'), 'angle dial');
   h.assert((await page.locator('[data-tw-presets] .tw-preset').count()) >= 4, 'presets');
   for (const s of ['[data-tw-png]', '[data-tw-svg]', '[data-tw-css]', '[data-tw-studio]', '[data-tw-shuffle]']) h.assert(await page.isVisible(s), s);
-  h.assert.equal((await gspec(page)).type, 'linear');
+  const first = await gspec(page);
+  h.assert(first.type === 'spot' && first.colors.join() === '#08080E,#1D3CFF,#E8D43A,#E23C2A', 'opens on Spectrum edge: ' + JSON.stringify(first).slice(0, 160));
   h.assert.noErrors(page);
 };
 
 cases['gradient page: clicking the stop bar adds a stop'] = async ({ browser, base, h }) => {
-  const page = await gradPage(browser, base, h);
+  const page = await linear(await gradPage(browser, base, h));
   const before = await gspec(page);
   const tb = await box(page, '.lge-track');
   /* The middle of the widest gap between stops. */
@@ -224,7 +227,7 @@ cases['gradient page: clicking the stop bar adds a stop'] = async ({ browser, ba
 };
 
 cases['gradient page: dragging a stop moves it; pulling it far off the bar removes it, never below two'] = async ({ browser, base, h }) => {
-  const page = await gradPage(browser, base, h);
+  const page = await linear(await gradPage(browser, base, h));
   /* Move the middle stop. */
   const n0 = (await gspec(page)).colors.length;
   const mids = await box(page, '.lge-stop', 1), tb = await box(page, '.lge-track');
@@ -248,7 +251,7 @@ cases['gradient page: dragging a stop moves it; pulling it far off the bar remov
 };
 
 cases['gradient page: keyboard on a focused stop moves it (Arrow) and removes it (Delete)'] = async ({ browser, base, h }) => {
-  const page = await gradPage(browser, base, h);
+  const page = await linear(await gradPage(browser, base, h));
   const n0 = (await gspec(page)).colors.length;
   await page.locator('.lge-stop').nth(1).focus();
   const p0 = (await stopPos(page))[1];
@@ -274,14 +277,15 @@ cases['gradient page: All shapes lists every shape with a picture; grainy and wa
   const n = await page.evaluate(() => LE.grad.allTypes.length);
   h.assert(n >= 24, 'every shape: ' + n);
   h.assert.equal(await page.locator('.tw-shape').count(), n);
-  await page.click('[data-tw-shapes] > summary');
+  /* the page opens on Spectrum edge, a glow, which is not one of the four main types: the fold is already open on it */
+  h.assert(await page.evaluate(() => document.querySelector('[data-tw-shapes]').open), 'All shapes opens by itself on a shape outside the four');
+  h.assert.equal(await page.getAttribute('.tw-shape[data-type="spot"]', 'aria-pressed'), 'true', 'its shape is marked');
   /* Tiles are drawn when they come near the screen. */
   for (let i = 0; i < n; i++) await page.locator('.tw-shape').nth(i).evaluate((e) => e.scrollIntoView({ block: 'center' }));
   await page.waitForFunction((k) => document.querySelectorAll('.tw-shape.is-drawn').length === k, n, { timeout: 30000 });
   const groups = await page.$$eval('.tw-shape-group h4', (a) => a.map((e) => e.textContent));
   h.assert(groups[0] === 'Grainy' && groups.includes('Waves and scenes'), 'groups: ' + groups.join());
-  /* The page starts with no grain; a grainy shape brings its own. */
-  h.assert.equal((await gspec(page)).grain || 0, 0);
+  /* A grainy shape brings its own grain (the page opens on Spectrum edge, which has grain of its own). */
   await page.click('.tw-shape[data-type="grainy"]');
   let s = await gspec(page);
   h.assert(s.type === 'grainy' && s.grain >= 0.4, 'grainy shape with grain: ' + JSON.stringify(s));
@@ -323,7 +327,7 @@ cases['gradient page: the angle dial quick buttons set 0/90/180/270 and the arro
 };
 
 cases['gradient page: Download PNG and Download SVG give files; SVG is refused with a message for mesh; Copy CSS shows the CSS'] = async ({ browser, base, h }) => {
-  const page = await gradPage(browser, base, h);
+  const page = await linear(await gradPage(browser, base, h));
   let [dl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('[data-tw-png]')]);
   h.assert(/\.png$/.test(dl.suggestedFilename()), dl.suggestedFilename());
   [dl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('[data-tw-svg]')]);
@@ -345,12 +349,12 @@ cases['gradient page: Download PNG and Download SVG give files; SVG is refused w
 };
 
 cases['gradient page: Surprise me changes the gradient'] = async ({ browser, base, h }) => {
-  const page = await gradPage(browser, base, h);
-  const before = JSON.stringify(await gspec(page));
+  const page = await linear(await gradPage(browser, base, h));
+  const was = await gspec(page), before = JSON.stringify(was);
   await page.click('[data-tw-shuffle]');
   const after = await gspec(page);
   h.assert(JSON.stringify(after) !== before, 'unchanged after Surprise me');
-  h.assert.equal(after.type, 'linear', 'the type is kept');
+  h.assert.equal(after.type, was.type, 'the type is kept');
 };
 
 cases['gradient page: Open in Design Studio writes the hand-off, lands on the Gradient maker editor with the same gradient as the page background'] = async ({ browser, base, h }) => {

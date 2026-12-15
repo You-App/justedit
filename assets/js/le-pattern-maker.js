@@ -262,6 +262,36 @@
     return spec;
   }
 
+  var FIRST_LOOK = 'g-moonlight';
+
+  /* ---------- Ready-made pictures of the ready-made looks ("Made from our icons") ----------
+     assets/img/previews/patterns/<id>.webp (240 x 180), made by scripts/preview-pics.js patterns (docs/LOADING.md "Tool
+     previews"): the looks in Background > Patterns and in the maker's library show them instead of fetching each look's
+     icons and drawing it. Icon sets (drawn in the chosen style) and a picture that cannot load are drawn as before. */
+  /* previewpics:start */
+  var PREVIEW_PICS = {"s":"91fd903c","p":{"g-sunday-brunch":["a98e95c9","#fbebd6",240,180],"g-night-owl-tech":["5abedaec","#112337",240,180],"g-xmas-eve":["d42a7c09","#f5e3d8",240,180],"g-coffee-break":["345ee902","#ebded0",240,180],"g-island-hop":["2512eb18","#d8e3e6",240,180],"g-blush-garden":["03d2a2ad","#f7e3e3",240,180],"g-classroom":["3f15ad7c","#fae9d9",240,180],"g-sweet-tooth":["8c7cc685","#e5dcca",240,180],"g-fruit-punch":["2ffd5a52","#ebe4d6",240,180],"g-diya-night":["19a9c628","#4c2f36",240,180],"g-moonlight":["d12e48b5","#262c44",240,180],"g-puppy-love":["e405afd4","#e6dad0",240,180],"g-wedding-bells":["6fdba09b","#f9f2e8",240,180],"g-love-notes":["5e5855cb","#f6e1e1",240,180],"g-spooky-hollow":["41e8f55e","#332122",240,180],"g-clinic":["5f46d6eb","#deeef8",240,180],"g-game-night":["2573977b","#1f0839",240,180],"g-sea-breeze":["ad765920","#daeff2",240,180],"g-lantern-year":["00bc57be","#99382b",240,180],"g-nursery":["cc4d9f17","#f5f1ed",240,180],"g-balance-sheet":["e7d9fc96","#dbe7de",240,180],"g-first-home":["136efeb8","#e5e0d7",240,180],"g-party-poppers":["697641c9","#e0e0e1",240,180],"g-eid-lights":["c3a3ede6","#244c43",240,180]}};
+  /* previewpics:end */
+  function lookPic(id) {
+    var p = PREVIEW_PICS && id && PREVIEW_PICS.p[id];
+    return p ? { src: root() + 'assets/img/previews/patterns/' + id + '.webp?v=' + p[0], bg: p[1], w: p[2], h: p[3] } : null;
+  }
+  /* readyLook(node, id, eager, live): the look's ready-made picture in node (true), or false when it has none; live() draws it
+     when the picture cannot load */
+  function readyLook(node, id, eager, live) {
+    var p = lookPic(id);
+    if (!p) return false;
+    var art = node.querySelector('i') || node, im = document.createElement('img');
+    im.alt = ''; im.width = p.w; im.height = p.h; im.decoding = 'async'; im.loading = eager ? 'eager' : 'lazy';
+    im.className = 'sxpm-ready';
+    if (p.bg) art.style.backgroundColor = p.bg;
+    im.onload = function () { art.classList.add('is-in'); };
+    im.onerror = function () { im.remove(); node._ready = false; live(); };
+    art.appendChild(im);
+    im.src = p.src;
+    node._ready = true;
+    return true;
+  }
+
   /* ---------- Pictures of patterns (thumbnails) ---------- */
   var thumbs = {};
   function thumbSpec(s) { var t = clone(s); t.size = Math.min(0.42, Math.max(0.2, t.size * 3.6)); return t; }
@@ -305,7 +335,7 @@
     var grid = c.h('<div class="sx-pat-grid sxp-grid sxp-gallery" role="list"></div>');
     host.appendChild(grid);
     loadSets().then(function (d) {
-      d.gallery.forEach(function (g) {
+      d.gallery.forEach(function (g, gi) {
         var t = c.h('<div class="sxp-tile-wrap" role="listitem"><button type="button" class="sx-pat sxp-tile sxp-gtile" aria-pressed="' + (!!o.currentId && o.currentId === g.id) + '"><i></i><span></span></button></div>');
         var b = t.querySelector('button');
         b.querySelector('span').textContent = g.name;
@@ -322,10 +352,11 @@
           }, function () { b.classList.remove('is-busy'); c.toast('That pattern needs icons that are not on this device yet. Check your connection.'); });
         };
         grid.appendChild(t);
+        readyLook(b, g.id, gi < 4, function () { paintLook(c, b, specOfLook(g, d.sets), 160, 120); });
       });
       var paint = function (n) {
         var g = d.gallery.filter(function (x) { return x.id === n.getAttribute('data-id'); })[0];
-        if (g) paintLook(c, n, specOfLook(g, d.sets), 160, 120);
+        if (g && !n._ready) paintLook(c, n, specOfLook(g, d.sets), 160, 120);
       };
       if (c.ui && c.ui.lazy) c.ui.lazy(grid, paint); else lazyIn(null, grid, paint);
       if (o.onReady) o.onReady(d);
@@ -609,7 +640,9 @@
           } });
           t.el.classList.add('sxpm-looks');
           lookTiles.push(t);
-          lazy([].slice.call(t.el.querySelectorAll('.sxpm-pic')), function (n) { paintLook(c, n, specOfLook(n._item, d.sets), 240, 180); });
+          var draw = function (n) { paintLook(c, n, specOfLook(n._item, d.sets), 240, 180); };
+          [].forEach.call(t.el.querySelectorAll('.sxpm-pic'), function (n, i) { readyLook(n, n._item.id, i < 3, function () { draw(n); }); });
+          lazy([].slice.call(t.el.querySelectorAll('.sxpm-pic')), function (n) { if (!n._ready) draw(n); });
         }, function () { b.appendChild(el('p', 'sx-lab-empty', 'Ready-made patterns did not load. Check your connection.')); });
         return;
       }
@@ -1324,7 +1357,8 @@
         if (MK !== st) return;
         var d = r[1];
         st.sets = d.sets;
-        var s = specOfLook(d.gallery[0], d.sets);
+        /* the first look: Moonlight (FIRST_LOOK), gold and white line icons on deep navy; a pattern being edited wins */
+        var s = specOfLook(d.gallery.filter(function (g) { return g.id === FIRST_LOOK; })[0] || d.gallery[0], d.sets);
         s.id = 'custom'; s.name = '';
         st.spec = s; st.first = clone(s.maker);
         refresh(); buildInsp(); syncLib();

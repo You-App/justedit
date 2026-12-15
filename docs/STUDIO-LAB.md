@@ -82,8 +82,9 @@ Two studios stand on the shell as pages of their own, with their own header and 
   Studio's Shape studio dialog.
 - **Gradient studio** `/gradient-maker/studio/` (`le-gradient-studio.js`, `gradient-studio.css`). It draws with `LE.grad`
   (`le-gradients.js`) and edits with the shared gradient controls (`LEGradEditor`, `le-grad-editor.js`), the same ones the quick
-  maker on `/gradient-maker/` and the Design Studio's Gradient maker use. Library: Gradients (35 ready-made), Shapes (24, drawn in
-  the current colours), Saved. Stage: the picture, with the dots of a mesh and the line of a linear gradient to drag, and Surprise
+  maker on `/gradient-maker/` and the Design Studio's Gradient maker use. Library: Gradients (35 ready-made, shown as ready-made pictures:
+  `LEGradEditor.looks` and `lookImg`, docs/LOADING.md "Tool previews"), Shapes (24, drawn live in the current colours), Saved. It opens
+  on Spectrum edge (`LEGradEditor.DEFAULT_LOOK`, as the quick maker does) unless a deep link or the last gradient says otherwise. Stage: the picture, with the dots of a mesh and the line of a linear gradient to drag, and Surprise
   me, Undo, Redo, Save. Settings in the order of the decisions: Colours (key), Adjust, Finish, More. Footer: Copy CSS, picture
   size, Download SVG (when the shape allows it), Download PNG, Add to design (the hand-off record `meta.kind: 'gradient'`, opened
   by `studio/?tool=gradient-maker`).

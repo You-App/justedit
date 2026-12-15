@@ -19,6 +19,8 @@
      cssOf(G, spec) -> string            CSS for linear, radial, conic and the CSS-able shapes ('' when there is none)
      svgOf(G, spec, w, h) -> string      SVG for linear, radial and conic ('' for the rest)
      colorAt(G, spec, t), stopsOf(spec), withColors(G, spec, colors, stops), INK
+     looks(G), DEFAULT_LOOK, lookPic(id), lookImg(id, o)   the ready-made gradients of the Gradient studio and the quick
+         maker, the one both open with, and their ready-made pictures (see "Ready-made gradients" below)
    Styles: assets/css/le-grad-editor.css (tokens only). */
 (function () {
   'use strict';
@@ -528,6 +530,57 @@
     return '';
   }
 
+  /* ---------- Ready-made gradients of the Gradient studio and the /gradient-maker/ quick maker ----------
+     looks(G)       the 35 both offer: a few of each studio shape (grainy ones included), then one look for each other shape.
+     DEFAULT_LOOK   the one both open with: "Spectrum edge", a deep blue to yellow glow at the edge of black (owner, Dec 2026).
+     lookPic(id)    its ready-made picture, { src, bg (average colour), w, h }, or null (then the tile is drawn live).
+     lookImg(id, o) an <img> of that picture (width and height set, lazy unless o.eager, o.onFail when it cannot load), or null.
+     The pictures are assets/img/previews/gradients/<id>.webp, made by scripts/preview-pics.js gradients (docs/LOADING.md). */
+  var DEFAULT_LOOK = 'st-spot-spectrum';
+  var looksMemo = null;
+  function looks(G) {
+    if (looksMemo && looksMemo.G === G) return looksMemo.list;
+    var all = (G.studioPresets || []).filter(function (p) { return p && p.spec; }), pick = [], per = {}, seen = {};
+    ['linear', 'mesh', 'blobs', 'spot', 'swirl', 'stripes', 'aurora', 'radial', 'conic'].forEach(function (t) {
+      all.filter(function (p) { return p.type === t; }).slice(0, t === 'linear' || t === 'mesh' || t === 'blobs' ? 3 : 2).forEach(function (p) { if (!per[p.id]) { per[p.id] = 1; pick.push(p); } });
+    });
+    pick.forEach(function (p) { seen[p.type] = 1; });
+    (G.presets || []).forEach(function (p) {
+      var sp = p && (p.spec || p), ty = sp && sp.type;
+      if (!ty || seen[ty] || !G.type(ty)) return;
+      seen[ty] = 1;
+      pick.push({ id: p.id || ty, name: p.name || (G.type(ty) || {}).name || ty, type: ty, spec: sp });
+    });
+    looksMemo = { G: G, list: pick.slice(0, 40) };
+    return looksMemo.list;
+  }
+  var ROOT_URL = (function () {
+    var s = document.currentScript && document.currentScript.src;
+    if (!s) { var all = document.querySelectorAll('script[src*="le-grad-editor.js"]'); s = all.length ? all[all.length - 1].src : ''; }
+    return s ? s.replace(/assets\/js\/le-grad-editor\.js.*$/, '') : '';
+  })();
+  /* previewpics:start */
+  var PREVIEW_PICS = {"s":"9b542be3","p":{"st-lin-iris":["c753853b","#799aef",256,192],"st-lin-fire":["d6174714","#f27149",256,192],"st-mesh-iris":["918d3425","#8db9f2",256,192],"st-mesh-peach":["ce210aa3","#eebbc3",256,192],"st-mesh-lagoon":["f3115e6c","#72a2b3",256,192],"st-blob-chroma":["e1128726","#ca62cf",256,192],"st-blob-blush":["8e1a2a39","#ebb9c7",256,192],"st-blob-molten":["bae25843","#795239",256,192],"st-spot-ember":["63396fe0","#6b452a",256,192],"st-spot-spectrum":["0bb9ee01","#624a52",256,192],"st-swl-midnight":["e6ff7aaa","#bdbdaa",256,192],"st-swl-candy":["53dd7e6c","#efd3e1",256,192],"st-str-chroma":["79ece6b2","#9b7392",256,192],"st-str-sunset":["5cf11b9e","#ddb99a",256,192],"st-aur-borealis":["9490e248","#3c8780",256,192],"st-aur-forest":["9c8e5dd6","#355024",256,192],"st-rad-plum":["688b8eb0","#a94e80",256,192],"st-rad-mint":["f4cdfec4","#7ccdbd",256,192],"st-con-holo":["36192208","#b3d7d7",256,192],"st-con-night":["c04a1c5c","#837261",256,192],"liquid-synth":["468e4b88","#914572",256,192],"grain-tangerine":["0258e990","#dd755a",256,192],"silk-champagne":["5031d850","#766143",256,192],"holo-pastel":["3e31dd79","#dce5dd",256,192],"orbs-sapphire":["51835e9b","#182753",256,192],"dunes-desert":["3d0de85b","#b56d4b",256,192],"arch-terracotta":["4940d4b0","#c59174",256,192],"sun-amber":["0e0f3fff","#d7722a",256,192],"rings-sapphire":["e5618e07","#355093",256,192],"ribbons-spectrum":["771105aa","#ccb997",256,192],"glow-neon":["cf69d4ba","#302b4d",256,192],"vig-oat":["66f5a949","#c1b6aa",256,192],"leak-amber":["498e6ed9","#98461d",256,192],"clouds-dawn":["bb0c004a","#f9d1bc",256,192],"metal-gold":["b1c3ad73","#b69b5e",256,192]}};
+  /* previewpics:end */
+  function lookPic(id) {
+    var p = PREVIEW_PICS && PREVIEW_PICS.p[id];
+    return p && ROOT_URL ? { src: ROOT_URL + 'assets/img/previews/gradients/' + id + '.webp?v=' + p[0], bg: p[1], w: p[2], h: p[3] } : null;
+  }
+  function lookImg(id, o) {
+    o = o || {};
+    var p = lookPic(id);
+    if (!p) return null;
+    var im = document.createElement('img');
+    im.alt = ''; im.width = p.w; im.height = p.h; im.decoding = 'async';
+    im.loading = o.eager ? 'eager' : 'lazy';
+    if (o.eager) im.setAttribute('fetchpriority', 'high');
+    im.className = 'le-look-img';
+    if (o.onFail) im.onerror = function () { im.remove(); o.onFail(); };
+    im.src = p.src;
+    return im;
+  }
+
   window.LEGradEditor = { stopBar: stopBar, angleDial: angleDial, typeSwitch: typeSwitch, swatches: swatches, contrast: contrast, readable: readable,
-    cssOf: cssOf, svgOf: svgOf, colorAt: colorAt, stopsOf: stopsOf, withColors: withColors, hex: hex6, INK: INK, ICON: ICON };
+    cssOf: cssOf, svgOf: svgOf, colorAt: colorAt, stopsOf: stopsOf, withColors: withColors, hex: hex6, INK: INK, ICON: ICON,
+    looks: looks, DEFAULT_LOOK: DEFAULT_LOOK, lookPic: lookPic, lookImg: lookImg };
 })();

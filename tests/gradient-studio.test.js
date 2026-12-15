@@ -32,7 +32,8 @@ const slide = (page, id, v) => page.evaluate(([i, val]) => {
   r.value = val; r.dispatchEvent(new Event('input', { bubbles: true }));
   r.dispatchEvent(new Event('change', { bubbles: true }));
 }, [id, v]);
-const pictures = (page, n) => page.waitForFunction((k) => [...document.querySelectorAll('#gst-lib .gst-pick')].slice(0, k).every((b) => /url\(/.test(b.querySelector('.sx-lab-tile-pic').style.backgroundImage)), n, { timeout: 20000 });
+/* a tile has its picture: a ready-made one (an <img>, scripts/preview-pics.js) or one drawn live (shapes, saved) */
+const pictures = (page, n) => page.waitForFunction((k) => [...document.querySelectorAll('#gst-lib .gst-pick')].slice(0, k).every((b) => { const p = b.querySelector('.sx-lab-tile-pic'), im = p.querySelector('img'); return im ? im.complete && im.naturalWidth > 0 : /url\(/.test(p.style.backgroundImage); }), n, { timeout: 20000 });
 
 cases['desktop: library, stage and settings in that order, 35 ready-made gradients and 24 shapes in five groups, every control labelled'] = async ({ browser, base, h }) => {
   const page = await openStudio(browser, base, h, 'desktop', { viewport: { width: 1280, height: 800 } });
@@ -64,7 +65,7 @@ cases['desktop: library, stage and settings in that order, 35 ready-made gradien
   /* Shapes: all 24, drawn in the current colours; search and the group chips narrow the list */
   await page.click('#gst-t-shapes');
   h.assert.equal(await page.$$eval('#gst-lib .gst-pick', (b) => b.length), 24, 'every shape is a tile');
-  h.assert.equal(await page.getAttribute('#gst-lib .gst-pick[data-key="linear"]', 'aria-pressed'), 'true', 'the shape in use is marked');
+  h.assert.equal(await page.getAttribute('#gst-lib .gst-pick[data-key="spot"]', 'aria-pressed'), 'true', 'the shape in use is marked (Spectrum edge, a glow, opens first)');
   await page.fill('#gst-q', 'aurora');
   await page.waitForFunction(() => document.querySelectorAll('#gst-lib .gst-pick').length === 1);
   await page.fill('#gst-q', '');

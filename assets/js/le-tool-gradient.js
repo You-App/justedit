@@ -30,11 +30,12 @@
   var FAMILY = { Studio: 'Grainy', Texture: 'Grainy', 'Soft blends': 'Soft blends', Light: 'Light', Luxe: 'Luxe', Scenic: 'Waves and scenes', Geometric: 'Geometric', Classic: 'Classic' };
   var FAMILY_ORDER = ['Grainy', 'Soft blends', 'Waves and scenes', 'Light', 'Luxe', 'Geometric', 'Classic'];
 
-  /* The first gradient: a warm linear one, no grain, so the CSS matches the picture. */
+  /* The first gradient: Spectrum edge (LEGradEditor.DEFAULT_LOOK, the Gradient studio opens with it too), a deep blue to
+     yellow glow at the edge of black, grain and all. A warm linear one when that look is missing. */
   function start() {
-    var p = (G.studioPresets || []).filter(function (x) { return x.id === 'st-lin-fire'; })[0];
+    var p = GE.looks ? GE.looks(G).filter(function (x) { return x.id === GE.DEFAULT_LOOK; })[0] : null;
     var s = p ? clone(p.spec) : { kind: 'rich', type: 'linear', colors: ['#FFB36B', '#FF5E7E', '#7A3CFF'], angle: 135 };
-    s.type = 'linear'; s.grain = 0; delete s.id; delete s.palette; s.name = 'My gradient';
+    delete s.id; delete s.palette; if (!s.kind) s.kind = 'rich'; s.name = 'My gradient';
     if (!(s.colors && s.colors.length >= 2)) s.colors = ['#FFB36B', '#FF5E7E', '#7A3CFF'];
     return G.clean(s) || s;
   }
@@ -247,32 +248,21 @@
     return seg.el;
   }
 
-  /* Ready-made gradients: the studio's looks, a few of each shape (grainy ones included), then the classic gallery's. */
-  var presetList = (function () {
-    var all = (G.studioPresets || []).filter(function (p) { return p && p.spec; }), pick = [], per = {};
-    ['linear', 'mesh', 'blobs', 'spot', 'swirl', 'stripes', 'aurora', 'radial', 'conic'].forEach(function (t) {
-      all.filter(function (p) { return p.type === t; }).slice(0, t === 'linear' || t === 'mesh' || t === 'blobs' ? 3 : 2).forEach(function (p) { if (!per[p.id]) { per[p.id] = 1; pick.push(p); } });
-    });
-    /* One look for each of the other shapes (grain, waves and dunes, silk, holographic and the rest). */
-    var seenType = {};
-    pick.forEach(function (p) { seenType[p.type] = 1; });
-    (G.presets || []).forEach(function (p) {
-      var sp = p && (p.spec || p), ty = sp && sp.type;
-      if (!ty || seenType[ty] || !G.type(ty)) return;
-      seenType[ty] = 1;
-      pick.push({ id: p.id || ty, name: p.name || (G.type(ty) || {}).name, type: ty, spec: sp });
-    });
-    return pick.slice(0, 40);
-  })();
+  /* Ready-made gradients: the studio's looks, a few of each shape (grainy ones included), then the classic gallery's: the same
+     35 as the Gradient studio (LEGradEditor.looks), each shown as its ready-made picture. */
+  var presetList = GE.looks(G);
   (function drawPresets() {
     var box = q('[data-tw-presets]');
-    presetList.forEach(function (p) {
+    presetList.forEach(function (p, i) {
       var b = h('<button type="button" class="tw-preset" role="listitem"><i class="tw-pic" aria-hidden="true"></i><span></span></button>');
       b.querySelector('span').textContent = p.name;
       b.setAttribute('aria-label', 'Use ' + p.name + ', a ' + ((G.type(p.type) || {}).name || p.type).toLowerCase() + ' gradient');
       b.onclick = function () { var n = clone(p.spec); delete n.id; if (!n.kind) n.kind = 'rich'; set(G.clean(n) || n); bar.select(0); };
       box.appendChild(b);
-      queueTile(b, p.spec, 96, 96);
+      /* its ready-made picture (the first row at once, the rest lazily), its average colour under it; drawn live without one */
+      var pic = b.querySelector('.tw-pic'), im = GE.lookImg && GE.lookImg(p.id, { eager: i < 4, onFail: function () { queueTile(b, p.spec, 96, 96); } });
+      if (im) { var bg = GE.lookPic(p.id).bg; if (bg) pic.style.backgroundColor = bg; pic.appendChild(im); b.classList.add('is-drawn'); }
+      else queueTile(b, p.spec, 96, 96);
     });
     /* A few rows to start with (CSS says how many fit the screen); the button shows the rest. */
     var more = q('[data-gs-more]');

@@ -45,7 +45,8 @@ Mixes in `MIXES` each carry a one-line `note` on why the pairing works (line aga
 - **Studio limit.** svg layers in the Design Studio are capped at 200 KB; Add to design refuses past 195,000 characters and says why.
 - **Same settings, same shape.** Randomness only from `seed`; `clean()` clamps numbers and keeps option values exactly (text options such as `turn: 'step'` stay text).
 - **Tile pieces and Cool shapes** repeat any piece or shape 1 to 100 times on a grid, with turns (fixed, step round, shuffle) and colours (in turn, shuffled, one).
-- **Thumbnails** (library, family tiles, option pictures) are drawn lazily as they scroll near, in short slices with `fast: true`, and cached for the session; option pictures redraw 200–350 ms after a change.
+- **Thumbnails.** The style mixes in the library and every preset and mix in Elements › Shapes › Shapes from maths › See all show ready-made pictures, `assets/img/previews/shapes/<id>.webp` (240 px on the long edge, flat on the tile's colour), made by `node scripts/preview-pics.js shapes` (docs/LOADING.md "Tool previews"); the first row loads at once, the rest lazily. The studio's presets stay drawn (one small SVG string each, quicker than fetching a picture, measured December 2026). Saved shapes, family tiles and option pictures follow your colours and settings, so they are drawn lazily as they scroll near, in short slices with `fast: true`, and cached for the session; option pictures redraw 200–350 ms after a change. A picture that cannot load is drawn the same way.
+- **First look.** The page and the dialog open on Sunflower (`phyllo`, `FIRST_PRESET` in `le-shape-studio.js`): the golden-angle spiral of dots, warm on cream, maths you can see at a glance. A shape being edited, `?preset=`, `?mix=` and the last state kept on the device win over it.
 
 ## Storage
 
