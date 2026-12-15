@@ -5256,12 +5256,13 @@
         "tab": "gradients"
       },
       "tool": "gradient",
+      "clip": "studio",
       "art": "background",
       "does": [
         "Linear, radial, conic and mesh, plus more shapes such as aurora, silk and grain",
         "Colour stops you can add, drag and remove, with a hex box for exact colours",
         "An angle dial with quick buttons for right, down, left and up",
-        "16 ready-made presets and a Surprise me button",
+        "35 ready-made gradients and a Surprise me button",
         "Download a PNG at social and wallpaper sizes, an SVG, or copy the CSS"
       ],
       "steps": [
