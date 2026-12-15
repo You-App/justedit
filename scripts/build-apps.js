@@ -36,7 +36,7 @@ const CATS = [
 
 /* A page or link that belongs somewhere the rules below would not put it. */
 const PLACE = {
-  'svg-shape-generator/': 'design', 'svg-shape-generator/studio/': 'design', 'mockup-generator/': 'design', 'mockup-generator/studio/': 'design', 'chart-maker/': 'design', 'qr-code-maker/': 'design',
+  'svg-shape-generator/': 'design', 'svg-shape-generator/studio/': 'design', 'mockup-generator/': 'design', 'mockup-generator/studio/': 'design', 'gradient-maker/studio/': 'design', 'chart-maker/': 'design', 'qr-code-maker/': 'design',
   'qr-code-generator/': 'design', 'favicon-generator/': 'design', 'color-picker/': 'design', 'fonts/': 'design', 'font-library/': 'design',
   'brand-kit/': 'design', 'brand-file/': 'agents', 'design-templates/': 'design', 'template-links/': 'design', 'embed-a-design/': 'design', 'embed/': 'design',
   'background-remover/': 'photo-tools', 'object-remover/': 'photo-tools', 'photo-enhancer/': 'photo-tools', 'upscale-image/': 'photo-tools', 'photo-to-sketch/': 'photo-tools', 'photo-to-painting/': 'photo-tools', 'photo-to-cartoon/': 'photo-tools', 'photo-backgrounds/': 'photo-tools', 'add-text-to-photo/': 'design',
@@ -450,7 +450,7 @@ WORDS.prefer = {
   'badge': ['id-badge-maker/'], 'ticket': ['ticket-maker/'], 'voucher': ['gift-voucher-maker/'], 'letterhead': ['letterhead-maker/'], 'organize': ['organize-pdf/'],
   'page numbers': ['add-page-numbers/'], 'compare': ['compare-pdfs/', 'text-diff/'], 'units': ['unit-converter/'], 'json': ['json-formatter/'],
   'background': [GRADIENT, 'svg-shape-generator/studio/', 'photo-backgrounds/', 'background-remover/', 'studio/?tool=background'],
-  'gradient': [GRADIENT], 'pattern': ['svg-shape-generator/studio/', 'svg-shape-generator/'], 'abstract': ['svg-shape-generator/studio/', 'svg-shape-generator/'],
+  'gradient': [GRADIENT].concat(fs.existsSync(path.join(ROOT, 'gradient-maker', 'studio', 'index.html')) ? ['gradient-maker/studio/'] : []), 'pattern': ['svg-shape-generator/studio/', 'svg-shape-generator/'], 'abstract': ['svg-shape-generator/studio/', 'svg-shape-generator/'],
   'curves': ['studio/?mode=expert&add=curves'], 'levels': ['studio/?mode=expert&add=levels'], 'white balance': ['studio/?mode=expert&add=white-balance'],
   'mask': ['studio/?mode=expert&tab=mask'], 'scopes': ['studio/?mode=expert&tab=scopes'], 'heal': ['studio/?mode=expert&tool=heal'],
   'dodge and burn': ['studio/?mode=expert&tool=dodge'], 'noise reduction': ['studio/?mode=expert&add=noise-reduction'], 'vignette': ['studio/?mode=expert&add=vignette'],

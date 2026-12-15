@@ -436,7 +436,7 @@ function buildMeta() {
     if (entry !== 'embed' && fs.existsSync(f) && !/<meta http-equiv="refresh"/.test(fs.readFileSync(f, 'utf8'))) urls.push(entry + '/');
   }
   /* Pages one level down: the recipe studio sits under the recipes landing. */
-  for (const sub of ['recipes/studio/', 'svg-shape-generator/studio/', 'mockup-generator/studio/']) if (fs.existsSync(path.join(ROOT, sub, 'index.html'))) urls.push(sub);
+  for (const sub of ['recipes/studio/', 'svg-shape-generator/studio/', 'mockup-generator/studio/', 'gradient-maker/studio/']) if (fs.existsSync(path.join(ROOT, sub, 'index.html'))) urls.push(sub);
   /* The help centre's guides sit one level under /help/ (scripts/build-help.js). */
   for (const u of require('./build-help.js').pages()) if (!urls.includes(u)) urls.push(u);
   /* The format and agent guides as pages, /docs/<slug>/ (scripts/build-docs.js). */
@@ -499,6 +499,15 @@ Puts a screenshot or design on the screen, poster or card of a photo scene, bent
 - Output: PNG, JPG or WebP at the photo's size or twice that (up to 4608 by 3072 px); original, square, 4:5, 16:9 and 9:16 shapes.
 - [Landing page](${SITE}mockup-generator/), [Mockup studio](${SITE}mockup-generator/studio/) (\`?scene=<id>\`), and inside the Design Studio: Apps › Mockup studio (\`studio/?tool=mockup\`).
 - [How it is built](${SITE}docs/MOCKUPS.md): the scene files, the engine and the scene pipeline.
+
+## Gradient studio
+
+A free, in-browser gradient maker as a full-screen app, made for phones as much as for big screens. Nothing is uploaded.
+
+- 24 gradient shapes (linear, radial, conic, mesh, blobs, swirl, stripes, glow, aurora, silk, holographic, grain, waves and dunes, and more) and 35 ready-made gradients.
+- Colour stops on a bar and on the picture, an angle dial, grain, warp and vignette, undo and redo, and gradients saved on the device.
+- Output: PNG at any size up to 8000 px, SVG (linear and radial), the CSS, or the page background of a new design in the Design Studio.
+- [Landing page with the quick maker](${SITE}gradient-maker/), [Gradient studio](${SITE}gradient-maker/studio/) (\`?preset=<id>\`, \`?shape=<id>\`), and inside the Design Studio: \`studio/?tool=gradient-maker\`.
 
 ## Optional
 

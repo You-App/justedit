@@ -1264,11 +1264,14 @@ function toolsPage(site, e) {
    so and links to the studio. Each tool has "Open in Design Studio", which hands the work to the studio (docs/SITE.md,
    "Inline tools"). Hero buttons: the gold one goes to the tool, the ghost one is the studio launch (tested as before).
    "studioLayout: true" is a tool that is a small studio of its own (the Gradient maker): the hero shrinks to a heading with the
-   tool straight under it (pg-hero-studio) and the tool's card lays itself out as a workspace (tw--studio). */
+   tool straight under it (pg-hero-studio) and the tool's card lays itself out as a workspace (tw--studio).
+   "own" is the tool's full-screen studio page (the Gradient studio, gradient-maker/studio/): the gold hero button opens it,
+   as the Shape generator's hero opens the Shape studio, and the tool on the page is the quick version. */
 const INLINE_TOOLS = {
   remover: { title: 'Remove a background here', cta: 'Remove a background now', studio: 'Open the Design Studio', css: ['le-tool-pages.css'],
     js: ['le-tool-kit.js', 'le-tool-remover.js'], loading: 'Getting the remover ready…' },
-  gradient: { title: 'Make a gradient here', cta: 'Make a gradient now', studio: 'Open the Design Studio', studioLayout: true, css: ['le-grad-editor.css', 'le-tool-pages.css'],
+  gradient: { title: 'Quick gradient maker', cta: 'Make a gradient now', studio: 'Open the Design Studio', studioLayout: true, css: ['le-grad-editor.css', 'le-tool-pages.css'],
+    own: { href: 'gradient-maker/studio/', label: 'Open the gradient studio' },
     js: ['le-gradients.js', 'le-grad-editor.js', 'le-tool-gradient.js'], loading: 'Getting the gradient maker ready…' },
   pdfsize: { title: 'Compress a PDF here', cta: 'Compress a PDF now', studio: 'Open the PDF Studio', css: ['le-tool-pages.css'],
     js: ['le-tool-kit.js', 'le-tool-pdfsize.js'], loading: 'Getting the compressor ready…' },
@@ -1539,8 +1542,8 @@ function featurePage(site, e) {
   const second = e.secondary ? `<a class="btn btn-ghost btn-lg" href="../${e.secondary.href}">${esc(e.secondary.label)}</a>` : '';
   const clip = clipFor(e);
   return head(site, e, [page, app, howto, crumbsLD(trail), faqLD(e)].concat(e.showcase ? [showcaseLD(e)] : [])) + `        ${crumbs(trail)}
-        ${featureHero(site, e, e.tool ? `<div class="k-actions hp-cta">
-              <a class="btn btn-gold btn-lg" href="#tool">${esc(INLINE_TOOLS[e.tool].cta)}${svg('arrow')}</a>
+        ${featureHero(site, e, e.tool ? `<div class="k-actions hp-cta${INLINE_TOOLS[e.tool].own ? ' hp-cta-own' : ''}">
+              ${INLINE_TOOLS[e.tool].own ? `<a class="btn btn-gold btn-lg" href="../${INLINE_TOOLS[e.tool].own.href}">${esc(INLINE_TOOLS[e.tool].own.label)}${svg('arrow')}</a>` : `<a class="btn btn-gold btn-lg" href="#tool">${esc(INLINE_TOOLS[e.tool].cta)}${svg('arrow')}</a>`}
               ${launchEl(e, 'btn btn-ghost btn-lg', '../', esc(INLINE_TOOLS[e.tool].studio))}
             </div>` : `<div class="k-actions hp-cta">
               ${launchEl(e, 'btn btn-gold btn-lg', '../', esc(e.launchLabel) + svg('arrow'))}

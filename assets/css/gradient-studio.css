@@ -1,0 +1,242 @@
+/* Gradient studio (le-gradient-studio.js), the page /gradient-maker/studio/. The panes, sections, tiles, buttons, phone
+   tabs and the pull-up sheet come from the shared lab shell (studio-lab.css, docs/STUDIO-LAB.md); the stop bar, the angle
+   dial, the swatches and the contrast line from le-grad-editor.css. This file holds what is the Gradient studio's own: the
+   page shell, the stage and what is dragged on the picture, the sliders, the footer, and the phone layout.
+   Everything is scoped under .gst-page / .gst-root, and uses theme tokens only, so dark mode follows by itself.
+   Motion: presses scale to 0.98; a new look fades in over 200 ms; only transform and opacity move; nothing moves under
+   reduced motion. */
+
+/* ---------- The page ---------- */
+html:has(> .gst-body) { overscroll-behavior: none; }
+.gst-body { margin: 0; overflow: hidden; overscroll-behavior: none; background: var(--surface); color: var(--ink); }
+.gst-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.gst-page { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; background: var(--surface); }
+.gst-page [hidden] { display: none !important; }
+.gst-top { flex: none; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 60px; padding: 8px max(12px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); background: var(--surface); border-bottom: 1px solid var(--line); }
+.gst-brand { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; flex: none; }
+.gst-brand img { width: 28px; height: 28px; }
+.gst-crumb { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; white-space: nowrap; }
+.gst-crumb a { color: var(--muted); text-decoration: none; }
+@media (hover: hover) { .gst-crumb a:hover { color: var(--ink); text-decoration: underline; } }
+.gst-crumb span { color: var(--muted); }
+.gst-crumb .gst-title { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
+.gst-top-sub { flex: 1 1 auto; min-width: 0; margin: 0 0 0 8px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gst-grow { display: none; }
+.gst-top-acts { display: flex; align-items: center; gap: 8px; flex: none; }
+.gst-page > .sx-lab { flex: 1 1 auto; min-height: 0; }
+.gst-root { position: relative; }
+.gst-theme-more, .gst-bs { display: none; }
+.gst-wide { width: 100%; }
+
+/* ---------- Buttons ---------- */
+.gst-page .sx-lab-btn { user-select: none; -webkit-user-select: none; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
+.gst-page .sx-lab-btn:active:not(:disabled) { transform: scale(0.98); }
+.gst-page .sx-lab-btn.is-done { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.gst-page .sx-lab-btn[aria-pressed="true"] { color: var(--accent); }
+.gst-page .sx-lab-btn[aria-pressed="true"] svg { fill: currentColor; }
+.gst-page .sx-lab-btn[aria-busy="true"] { opacity: 0.7; cursor: progress; }
+.gst-page .sx-lab-btn[aria-disabled="true"] { opacity: 0.5; }
+/* Download: the strong second action (ink), beside the one primary (Add to design). */
+.gst-page .sx-lab-btn.gst-dl { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+@media (hover: hover) { .gst-page .sx-lab-btn.gst-dl:hover { background: color-mix(in srgb, var(--ink) 86%, var(--surface)); border-color: transparent; } }
+.gst-page .sx-lab-btn.gst-dl.is-done { color: var(--surface); }
+.gst-page .gst-svg.is-off { display: none; }
+.gst-root kbd { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 5px; background: var(--surface-2); box-shadow: inset 0 -1px 0 var(--line), inset 0 0 0 1px var(--line); font: 600 11px/18px var(--font); color: var(--ink); text-align: center; }
+
+/* ---------- Library ---------- */
+.gst-root .sx-lab-pane-top .sx-lab-seg > button { padding: 0 4px; }
+.gst-root .sx-lab-pane-top .sx-lab-seg small { font: 600 11px var(--font); color: var(--muted); }
+.gst-root .sx-lab-tile-pic { background-color: var(--surface-2); background-size: cover; background-position: center; }
+.gst-pick:active .sx-lab-tile-pic { transform: scale(0.98); }
+.gst-libhint { margin: 12px 14px -4px; }
+.gst-card { display: grid; gap: 2px; min-width: 0; }
+.gst-card .gst-unsave { justify-self: start; color: var(--muted); }
+.gst-empty { display: grid; justify-items: center; gap: 12px; }
+.gst-empty p { margin: 0; }
+.gst-libbtn { display: none !important; }
+/* Saved is a part of the switch on a wide screen and a chip on a phone (le-gradient-studio.js setLib). */
+@media (min-width: 761px) {
+  .gst-chip-saved { display: none; }
+  .gst-root[data-lib="saved"] #gst-groups { display: none; }
+}
+
+/* ---------- Stage: the picture is the focus ---------- */
+.gst-cap { flex: none; padding: 14px 20px 0; min-width: 0; }
+.gst-cap-k { display: flex; align-items: baseline; gap: 10px; min-width: 0; margin: 0; }
+.gst-cap-k b { font: 650 13.5px var(--font); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gst-meta { flex: none; font: 600 11.5px var(--mono, var(--font)); color: var(--muted); font-variant-numeric: tabular-nums; }
+.gst-root .sx-lab-stage-canvas { padding: 20px 28px 88px; outline: none; }
+.gst-art { position: relative; flex: none; border-radius: 14px; background: var(--surface-3); box-shadow: 0 1px 2px rgba(20, 24, 40, 0.1), 0 24px 60px -24px rgba(20, 24, 40, 0.5); }
+.gst-canvas { display: block; width: 100%; height: 100%; border-radius: inherit; }
+.gst-art.is-swap .gst-canvas { animation: gst-in 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes gst-in { from { opacity: 0.4; transform: scale(0.985); } to { opacity: 1; transform: none; } }
+/* What is dragged on the picture: the dots of a mesh, the line and the colours of a linear gradient. */
+.gst-over { position: absolute; inset: 0; pointer-events: none; }
+.gst-pt { position: absolute; z-index: 2; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; background: none; cursor: grab; pointer-events: auto; touch-action: none; }
+.gst-pt i { position: absolute; inset: 11px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px #fff, 0 2px 10px rgba(0, 0, 0, 0.35); transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.gst-pt.is-drag { cursor: grabbing; }
+.gst-pt.is-drag i, .gst-pt:active i { transform: scale(1.15); }
+.gst-pt:focus { outline: none; }
+.gst-pt:focus-visible i { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--focus-ring, #0369da); }
+.gst-over[data-kind="line"] .gst-pt i { inset: 13px; }
+.gst-over[data-kind="line"] .gst-pt.is-sel i { box-shadow: 0 0 0 3px #fff, 0 0 0 5.5px var(--accent, #035fc5), 0 2px 10px rgba(0, 0, 0, 0.35); }
+.gst-line { position: absolute; z-index: 1; left: 50%; top: 50%; height: 28px; cursor: grab; pointer-events: auto; touch-action: none; }
+.gst-line i { position: absolute; left: 0; right: 0; top: 13px; height: 2px; border-radius: 2px; background: #fff; opacity: 0.85; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18), 0 1px 4px rgba(0, 0, 0, 0.3); }
+.gst-over.is-dragging .gst-line { cursor: grabbing; }
+
+/* ---------- Settings ---------- */
+.gst-root .sx-lab-sec > summary:has(.sx-lab-reset)::after { margin-left: 6px; }
+.gst-root .sx-lab-sec.is-key .sx-lab-sec-h { cursor: default; }
+.gst-colacts { gap: 6px; }
+.gst-colacts > .sx-lab-btn { flex: 1 1 auto; padding: 0 8px; }
+.gst-colacts > .lge-rm { margin: 0; min-height: 0; border: 1px solid var(--border); background: var(--surface); font: 600 12.5px var(--font); }
+.gst-colacts > .lge-rm svg { width: 16px; height: 16px; }
+@media (hover: hover) { .gst-colacts > .lge-rm:hover:not(:disabled) { background: var(--surface-2); } }
+.gst-mesh { display: grid; gap: 8px; }
+.gst-mesh .sx-lab-hint { margin: 0; }
+.gst-sliders { display: grid; gap: 12px; }
+.gst-sliders:empty { display: none; }
+.gst-slider { gap: 2px; }
+.gst-slider-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
+.gst-slider-h label { font: 600 12.5px var(--font); color: var(--ink); }
+.gst-slider-h output { font: 600 12.5px var(--font); color: var(--muted); font-variant-numeric: tabular-nums; }
+.gst-root .lge-angle { gap: 14px; }
+.gst-root .lge-read { border-radius: 14px; }
+.gst-root .lge-hex input { width: 92px; }
+.gst-root .lge-swatch i { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent); }
+.gst-code { margin: 0; padding: 10px 12px; max-height: 148px; overflow: auto; border-radius: 12px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); font: 500 12px/1.5 var(--mono, ui-monospace, Menlo, Consolas, monospace); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+.gst-code.is-none { font-family: var(--font); color: var(--muted); }
+.gst-num { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font: 600 12px var(--font); color: var(--muted); }
+.gst-num input { min-width: 0; font-variant-numeric: tabular-nums; }
+.gst-ownsize, #gst-svg2 { display: none; }
+.gst-ownsize .gst-num { display: grid; gap: 4px; }
+
+/* ---------- Footer ---------- */
+.gst-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--line); background: var(--surface); }
+.gst-foot .sx-lab-foot-left, .gst-foot .sx-lab-foot-right { min-width: 0; }
+.gst-foot .sx-lab-foot-right { flex: 1 1 auto; justify-content: flex-end; }
+.gst-status { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gst-sizewrap { display: inline-flex; min-width: 0; }
+.gst-size { width: auto; max-width: 100%; height: 36px; padding: 0 30px 0 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.gst-wh { display: flex; align-items: center; gap: 8px; }
+.gst-wh input { width: 78px; height: 36px; padding: 0 8px; font-size: 13px; }
+
+/* ---------- Narrower screens ---------- */
+@media (max-width: 1280px) { .gst-top-sub { display: none; } .gst-grow { display: block; flex: 1; } }
+@media (max-width: 1240px) {
+  /* your own size moves under More, so the footer keeps one row */
+  .gst-wh { display: none; }
+  .gst-ownsize { display: grid; }
+}
+@media (max-width: 1100px) and (min-width: 761px) {
+  /* the settings column is narrower here: three colour actions in words only, and the colour boxes on one line */
+  .gst-colacts > .sx-lab-btn svg { display: none; }
+  .gst-root .lge-sel { gap: 6px; }
+  .gst-root .lge-sel-sw { padding-right: 8px; gap: 6px; }
+  .gst-root .lge-hex input { width: 84px; padding: 0 8px; }
+  .gst-root .lge-pos input { width: 62px; padding-left: 8px; }
+  .gst-root .lge-q { padding: 0 8px; }
+  .gst-root .lge-angle { gap: 12px; }
+}
+@media (max-width: 900px) and (min-width: 761px) {
+  .gst-libbtn { display: inline-flex !important; }
+  .gst-root .sx-lab-stagebar .sx-lab-btn:not(.gst-libbtn):not(#gst-rand) svg { display: none; }
+  .gst-root .sx-lab-stagebar .sx-lab-btn { padding: 0 10px; }
+  .gst-foot .sx-lab-btn svg { display: none; }
+  .gst-foot .gst-status { display: none; }
+}
+/* A wide, short screen (a phone on its side, 844 x 390): thin bars, so the picture keeps the height there is. */
+@media (min-width: 761px) and (max-height: 500px) {
+  .gst-top { min-height: 44px; padding-top: 2px; padding-bottom: 2px; }
+  .gst-cap { display: none; }
+  .gst-root .sx-lab-stage-canvas { padding: 10px 16px 62px; }
+  .gst-root .sx-lab-stagebar { bottom: 8px; }
+  .gst-foot { padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ---------- Phone: the picture on top, a pull-up sheet with four tabs, one bar at the bottom ---------- */
+@media (max-width: 760px) {
+  .gst-top { min-height: 52px; padding: 6px max(8px, env(safe-area-inset-right, 0px)) 6px max(10px, env(safe-area-inset-left, 0px)); gap: 8px; }
+  .gst-crumb a, .gst-crumb span { display: none; }
+  .gst-theme { display: none !important; }
+  .gst-theme-more { display: inline-flex; }
+  .gst-cap { padding: 8px 14px 0; }
+  .gst-root .sx-lab-stage-canvas { padding: 8px 14px 64px; }
+  .gst-root.is-sheet > .sx-lab-stage .sx-lab-stage-canvas { padding-bottom: 88px; }
+  .gst-root.is-sheet[data-sheet="full"] > .sx-lab-stage .sx-lab-stage-canvas { padding: 6px 12px 26px; }
+  .gst-root.is-sheet[data-sheet="full"] .gst-over { display: none; }
+  .gst-root.is-sheet[data-sheet="full"] .gst-art { border-radius: 8px; }
+  .gst-art { border-radius: 12px; }
+  .gst-root .sx-lab-stagebar { gap: 2px; padding: 4px; }
+  .gst-root .sx-lab-stagebar .sx-lab-btn { padding: 0 10px; gap: 5px; font-size: 13px; }
+  .gst-root .sx-lab-stagebar .sx-lab-sep { margin: 0 2px; }
+  /* the library: Looks and Shapes are tabs here, so the switch goes and the search and the group chips are one line */
+  .gst-root .sx-lab-pane-top > .sx-lab-seg { display: none; }
+  .gst-root .sx-lab-sheet .sx-lab-lib .sx-lab-tile-sub { display: none; }
+  .gst-libhint { margin: 8px 12px -2px; }
+  /* one group of settings at a time: the tab says which */
+  .gst-root[data-gtab="colours"] .sx-lab-insp > [data-gsec]:not([data-gsec="colours"]),
+  .gst-root[data-gtab="adjust"] .sx-lab-insp > [data-gsec]:not([data-gsec="adjust"]),
+  .gst-root[data-gtab="more"] .sx-lab-insp > [data-gsec]:not([data-gsec="more"]) { display: none; }
+  .gst-root .sx-lab-insp > .sx-lab-sec:last-of-type, .gst-root .sx-lab-insp > #gst-sec-finish { border-bottom: 0; }
+  .gst-root .sx-lab-insp { padding-bottom: 12px; }
+  .gst-root .sx-lab-sec.is-key { background: none; }
+  .gst-root .sx-lab-tabs { gap: 2px; padding-left: 8px; padding-right: 8px; }
+  .gst-root .sx-lab-tabs > button { min-width: 0; padding: 0 2px; white-space: nowrap; }
+  .gst-root .sx-lab-tabs > button[aria-selected="true"] { background: var(--ink); color: var(--surface); }
+  /* nothing smaller than 44 px to tap, and 16 px type in every field (no zoom on an iPhone) */
+  .gst-page .sx-lab-btn, .gst-root .sx-lab-chip, .gst-root .sx-lab-seg > button, .gst-root .sx-lab-tabs > button, .gst-size,
+  .gst-root .lge-q, .gst-root .lge-btn, .gst-root .lge-sel-sw, .gst-root .lge-field input, .gst-root .sx-lab-input { min-height: 44px; }
+  .gst-root .sx-lab-sec .sx-lab-reset { min-height: 44px; margin-top: -12px; margin-bottom: -12px; }
+  .gst-root .sx-lab-tabs > button { height: 46px; }
+  .gst-root .sx-lab-chip, .gst-root .lge-q { min-width: 44px; }
+  .gst-brand { width: 44px; height: 44px; }
+  .gst-root .sx-lab-search input { height: 44px; }
+  .gst-page input:not([type="range"]), .gst-page select, .gst-root .lge-field input { font-size: 16px; }
+  .gst-root .lge-swatch { width: 44px; height: 44px; }
+  .gst-root .lge-sw-row { gap: 2px; justify-content: space-between; }
+  .gst-root .lge-track { height: 40px; }
+  .gst-root .lge-dial { width: 88px; height: 88px; }
+  .gst-root .lge-mark { transform: rotate(var(--a)) translateX(36px); }
+  .gst-root .lge-dial-arm { width: 36px; }
+  .gst-root .lge-hex input { width: 108px; }
+  .gst-slider-h label, .gst-slider-h output { font-size: 13.5px; }
+  .gst-root .gst-slider input[type="range"] { height: 36px; }
+  .gst-ownsize, #gst-svg2 { display: grid; }
+  #gst-svg2 { display: inline-flex; }
+  #gst-svg2.is-off { display: none; }
+  /* the bar at the bottom: Copy CSS, picture size, Download PNG. Add to design is in the title row. */
+  .gst-foot { padding: 8px max(10px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)); }
+  .gst-foot .sx-lab-foot-left { flex: 1 1 auto; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
+  .gst-foot #gst-svg, .gst-foot #gst-add { display: none; }
+  .gst-foot .sx-lab-foot-right { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .gst-sizewrap, .gst-size { width: 100%; min-width: 0; }
+  .gst-size { padding: 0 26px 0 10px; text-overflow: ellipsis; }
+  .gst-foot .sx-lab-btn { padding: 0 12px; }
+}
+/* A short phone (Safari's real 390 x 664, an SE): at half the picture keeps the room of its caption. */
+@media (max-width: 760px) and (max-height: 700px) {
+  .gst-root.is-sheet:not([data-sheet="peek"]) .gst-cap { display: none; }
+  .gst-root.is-sheet:not([data-sheet="peek"]) .sx-lab-stage-canvas { padding-top: 6px; }
+  .gst-root .sx-lab-sheet .sx-lab-lib .sx-lab-tile-pic { aspect-ratio: 16 / 10; }
+  /* four small pictures a row and no group titles (the chips name the groups), so two rows fit and the picture stays large */
+  .gst-root .sx-lab-sheet .sx-lab-lib .sx-lab-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .gst-root .sx-lab-sheet .sx-lab-lib .sx-lab-group > h3 { display: none; }
+  .gst-root .sx-lab-sheet .sx-lab-lib .sx-lab-group { padding-top: 8px; padding-bottom: 0; }
+}
+@media (max-width: 400px) {
+  .gst-foot .sx-lab-btn svg, .gst-add-head svg { display: none; }
+  .gst-root .sx-lab-stagebar .sx-lab-btn:not(#gst-rand) svg { display: none; }
+  .gst-crumb .gst-title { font-size: 16px; }
+}
+@media (max-width: 340px) {
+  .gst-root .sx-lab-tabs > button { font-size: 12.5px; letter-spacing: -0.01em; }
+  .gst-foot .sx-lab-btn { padding: 0 9px; font-size: 12.5px; }
+  .gst-root .sx-lab-stagebar .sx-lab-btn { padding: 0 8px; font-size: 12.5px; }
+  .gst-root .sx-lab-stagebar .sx-lab-btn svg { display: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gst-art.is-swap .gst-canvas { animation: none; }
+  .gst-page *, .gst-page *::before, .gst-page *::after { transition: none !important; }
+}

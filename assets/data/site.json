@@ -5248,7 +5248,7 @@
       "description": "Make mesh, grainy, wavy, linear, radial and conic gradients, 24 shapes in all, with colour stops and presets. Download PNG or SVG, or copy the CSS.",
       "tagline": "Mesh, grainy, wavy and 21 more gradient shapes, as PNG, SVG or CSS",
       "summary": "Make a gradient right on this page. Add, drag and remove colour stops, turn the angle dial, and switch between 24 shapes: linear, radial, conic and mesh, grainy blobs, waves and dunes, silk, holographic, light leaks and more. Add grain, warp and a vignette. Start from a ready-made preset or press Surprise me. Download it as a PNG at any size or as an SVG, copy the CSS, or open it in the Design Studio to put text and photos on top.",
-      "toolLead": "Pick a shape, from smooth linear to grainy blobs and waves, drag the colour stops, and download a PNG or SVG or copy the CSS. It all happens on this device.",
+      "toolLead": "Pick a look, drag the colours, then download a PNG or SVG or copy the CSS.",
       "launch": "studio/?tool=gradient-maker",
       "launchLabel": "Make a gradient",
       "panel": "background",
@@ -5262,7 +5262,7 @@
         "Linear, radial, conic and mesh, plus more shapes such as aurora, silk and grain",
         "Colour stops you can add, drag and remove, with a hex box for exact colours",
         "An angle dial with quick buttons for right, down, left and up",
-        "35 ready-made gradients and a Surprise me button",
+        "35 ready-made gradients, a Surprise me button, and a full-screen gradient studio with undo and saved gradients",
         "Download a PNG at social and wallpaper sizes, an SVG, or copy the CSS"
       ],
       "steps": [
@@ -5283,6 +5283,10 @@
         [
           "How do I add or remove a colour?",
           "Click or tap the colour bar to add a stop with the colour under it. Drag a stop to move it, or drag it off the bar to remove it. You can also select a stop and press Remove or Delete."
+        ],
+        [
+          "What is the gradient studio?",
+          "It is the full-screen version of this tool, made for phones as much as for big screens. It has a library of 35 ready-made gradients and all 24 shapes, colours you drag on the picture, undo and redo, and gradients you save on this device. Open the full studio from the quick maker and the gradient you were making comes with you."
         ],
         [
           "What does Open in Design Studio do?",

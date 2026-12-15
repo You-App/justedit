@@ -2,7 +2,8 @@
    studio's other shapes, drawn by the studio's own engine (le-gradients.js, LE.grad), edited with the shared controls
    (le-grad-editor.js). Download a PNG, an SVG (linear and radial) or copy the CSS. "Open in Design Studio" hands the
    same gradient to the studio (IndexedDB "localeditor" / "kv" / "handoff", meta.kind 'gradient'), which opens it as a
-   new design at the chosen size with its Gradient maker open. Nothing leaves the device and nothing is stored here. */
+   new design at the chosen size with its Gradient maker open. Nothing leaves the device and nothing is stored here.
+   This is the quick version: "Open the full studio" goes to the Gradient studio (/gradient-maker/studio/) with the gradient. */
 (function () {
   'use strict';
   var root = document.querySelector('[data-tw="gradient"]');
@@ -55,7 +56,9 @@
   app.innerHTML = '';
   var ui = h('<div class="tw-grad gs">' +
     '<div class="gs-top">' +
-      '<div class="gs-bar"><p class="gs-bar-l"><b>Preview</b><span class="tw-size-l" data-tw-size-l></span></p><button type="button" class="tw-chip gs-shuffle" data-tw-shuffle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 4.8C14.3 16 15.5 17 17.5 17H21M3 17h3.5c1.4 0 2.4-.5 3.3-1.4M14.2 8.4C15 7.5 16 7 17.5 7H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Surprise me</span></button></div>' +
+      '<div class="gs-bar"><p class="gs-bar-l"><b>Quick maker</b><span class="tw-size-l" data-tw-size-l></span></p>' +
+      '<a class="tw-chip gs-full" data-gs-full href="studio/?from=maker"><span>Open the full studio</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>' +
+      '<button type="button" class="tw-chip gs-shuffle" data-tw-shuffle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 4.8C14.3 16 15.5 17 17.5 17H21M3 17h3.5c1.4 0 2.4-.5 3.3-1.4M14.2 8.4C15 7.5 16 7 17.5 7H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Surprise me</span></button></div>' +
       '<div class="gs-ground" data-gs-ground><div class="tw-stage" data-tw-stage><canvas class="tw-canvas" role="img" aria-label="Your gradient"></canvas><div class="tw-points" data-tw-points></div></div></div>' +
       '<div class="gs-tabs" role="tablist" aria-label="Gradient controls">' + PANELS.map(function (p, i) {
         return '<button type="button" class="gs-tab" role="tab" id="gs-tab-' + p[0] + '" data-gs-tab="' + p[0] + '" aria-controls="gs-panel-' + p[0] + '" aria-selected="' + (i === 0) + '" tabindex="' + (i === 0 ? 0 : -1) + '">' + p[1] + '</button>';
@@ -500,6 +503,13 @@
       say('This browser could not pass the gradient to the studio. Opening the studio’s Gradient maker instead.');
       setTimeout(function () { location.href = STUDIO_URL; }, 1200);
     });
+  });
+
+  /* Open the full studio (/gradient-maker/studio/, le-gradient-studio.js): the gradient made here goes along. It reads
+     sessionStorage "le-gradient-carry" once and removes it; a browser that refuses storage opens the studio as usual. */
+  q('[data-gs-full]').addEventListener('click', function () {
+    try { sessionStorage.setItem('le-gradient-carry', JSON.stringify({ spec: S.spec, size: S.size, at: Date.now() })); } catch (e) { /* the studio opens on its last gradient */ }
+    S.touched = false;
   });
 
   applyMode();

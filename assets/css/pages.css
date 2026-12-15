@@ -507,6 +507,10 @@
 .pg-kit .pg-hero-studio .pg-hero-copy > .k-trust { order: 0; margin-top: 4px; gap: 4px 16px; }
 .pg-kit .pg-hero-studio .hp-cta { display: none; }
 .pg-kit .pg-hero-studio .hp-cta a[href="#tool"] { display: none; }
+/* A tool with a full-screen studio of its own (the Gradient studio): its gold button shows at every width; the Design
+   Studio button joins it on wide screens. */
+.pg-kit .pg-hero-studio .hp-cta.hp-cta-own { display: flex; margin: 4px 0 0; }
+.pg-kit .pg-hero-studio .hp-cta.hp-cta-own > .btn-ghost { display: none; }
 .pg-kit .pg-hero-studio + .tw { margin-top: 16px; }
 @media (max-width: 559px) {
   .pg-kit .pg-hero-studio.pg-hero-feat .pg-hero-grid { padding: 0 4px; }
@@ -518,6 +522,10 @@
   .pg-kit .pg-hero-studio .pg-hero-copy { grid-template-columns: minmax(0, 1fr) auto; column-gap: 32px; }
   .pg-kit .pg-hero-studio .pg-hero-copy > * { grid-column: 1; }
   .pg-kit .pg-hero-studio .pg-hero-copy > .hp-cta { display: flex; grid-column: 2; grid-row: 1 / span 4; align-self: end; margin: 0; }
+  .pg-kit .pg-hero-studio .hp-cta.hp-cta-own { flex-wrap: nowrap; }
+  .pg-kit .pg-hero-studio .hp-cta.hp-cta-own > .btn-ghost { display: inline-flex; }
+  .pg-kit .pg-hero-studio .pg-hero-copy > .pg-answer { max-width: 80ch; }
+  .pg-kit .pg-crumbs:has(+ .pg-hero-studio) { padding-top: 20px; }
 }
 
 /* Hub hero: the job's photo fills the field; the copy sits on a glass card over it; the job's object stands on the right. */

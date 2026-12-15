@@ -73,3 +73,26 @@ Class names for anything built by hand: `.sx-lab-pane-top`, `.sx-lab-search`, `.
 `.sx-lab-field`, `.sx-lab-input`, `.sx-lab-textarea` (`.is-hero` for the key text), `.sx-lab-seg`, `.sx-lab-swatches`,
 `.sx-lab-palettes`, `.sx-lab-font`, `.sx-lab-shapes`. A dialog keeps its own stylesheet only for what is truly its own
 (the stage drawing, special controls), prefixed with its own short name.
+
+## Pages on the shell
+
+Two studios stand on the shell as pages of their own, with their own header and footer around the same panes:
+
+- **Shape studio** `/svg-shape-generator/studio/` (`le-shape-studio.js`, `shape-studio.css`, docs/SHAPES.md). It is also the Design
+  Studio's Shape studio dialog.
+- **Gradient studio** `/gradient-maker/studio/` (`le-gradient-studio.js`, `gradient-studio.css`). It draws with `LE.grad`
+  (`le-gradients.js`) and edits with the shared gradient controls (`LEGradEditor`, `le-grad-editor.js`), the same ones the quick
+  maker on `/gradient-maker/` and the Design Studio's Gradient maker use. Library: Gradients (35 ready-made), Shapes (24, drawn in
+  the current colours), Saved. Stage: the picture, with the dots of a mesh and the line of a linear gradient to drag, and Surprise
+  me, Undo, Redo, Save. Settings in the order of the decisions: Colours (key), Adjust, Finish, More. Footer: Copy CSS, picture
+  size, Download SVG (when the shape allows it), Download PNG, Add to design (the hand-off record `meta.kind: 'gradient'`, opened
+  by `studio/?tool=gradient-maker`).
+  On a phone the sheet has five tabs, not two: **Looks | Shapes | Colours | Adjust | More**. Looks and Shapes are the library's two
+  lists (the switch on top of the library goes, Saved is a chip beside the groups); Colours, Adjust and More each show one group
+  of the settings (`data-gtab` on the root, `data-gsec` on a section). The bottom bar is Copy CSS, picture size, Download PNG;
+  Add to design stays in the title row. Phones under 700 px tall show four small tiles a row with no group titles, so the picture
+  keeps its room, and a phone under 620 px tall opens with the sheet at peek.
+  Deep links: `?preset=<id>`, `?shape=<id>`, `?from=maker` (the quick maker's gradient, from sessionStorage `le-gradient-carry`).
+  localStorage: `le-gradient-studio` (the last gradient and size), `le-gradient-favs` (saved, up to 200).
+  Tests: `tests/gradient-studio.test.js`. It is a page only: the Design Studio keeps its own Gradient maker panel
+  (`le-studio-gradients.js`) and does not open this studio in a dialog.
