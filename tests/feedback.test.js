@@ -33,7 +33,7 @@ const overlay = (page) => page.evaluate(() => { const o = document.querySelector
 cases['never a tag in a page, within its size budget, and there on every kind of page'] = async ({ browser, base, h }) => {
   const js = fs.readFileSync(path.join(ROOT, 'assets/js/le-feedback.js')), css = fs.readFileSync(path.join(ROOT, 'assets/css/le-feedback.css'));
   const gz = (b) => zlib.gzipSync(b, { level: 9 }).length;
-  h.assert(gz(js) <= 14 * 1024, 'le-feedback.js is ' + gz(js) + ' bytes gzip (never past 14 KB: 11 for previews, plus 2 on 11 December for the spinner, the canvas pill and sweep, and the minimum time on screen, plus 1 the same day so that a wait only counts its own press)');
+  h.assert(gz(js) <= 14.5 * 1024, 'le-feedback.js is ' + gz(js) + ' bytes gzip (never past 14.5 KB: 11 for previews, plus 2 on 11 December for the spinner, the canvas pill and sweep, and the minimum time on screen, plus 1 the same day so that a wait only counts its own press, plus 0.5 on 15 December so a slider\'s screen-size draft and the full picture after it skip the busy sweep, which kept phone sliders smooth)');
   h.assert(gz(css) <= 4 * 1024, 'le-feedback.css is ' + gz(css) + ' bytes gzip (budget 4 KB)');
   ['index.html', 'studio/index.html', 'pdf-studio/index.html', 'image-compressor/index.html', 'recipes/index.html'].forEach((f) => {
     h.assert(!/le-feedback\.(js|css)/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), f + ' loads le-feedback as a tag');

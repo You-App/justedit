@@ -89,7 +89,8 @@ cases['worker precaches the app shell and leaves on-demand downloads out'] = asy
      app suite is still about 8 MB transferred. This is a sanity bound, not a budget. */
   /* 26 November 2026: 727 after the hub scenes, the footer scene, the site fonts and the Terms page; perf-budget guards the bytes. */
   /* 1 December 2026: 813 after the JustEdit rebrand, the Expert design tools, the done card, backup, i18n and export extras. */
-  h.assert(list.length > 60 && list.length < 950, 'precache size looks wrong: ' + list.length);
+  /* 15 December 2026: 1187 after 258 small ready-made preview pictures (assets/img/previews, 1.9 MB) replaced tiles drawn on the device. */
+  h.assert(list.length > 60 && list.length < 1300, 'precache size looks wrong: ' + list.length);
   h.assert(!list.some((u) => /^\.\/(agent-kit|schema)\/|agent-demo/.test(u)), 'agent kit, schema and the Node demo are not precached');
   ['./assets/vendor/ort/ort-wasm-simd-threaded.wasm', './assets/models/u2netp.onnx', './labs/bg-remove/'].forEach((u) => h.assert(!list.includes(u), 'AI runtime, models and labs stay out of the precache: ' + u));
   const fs2 = require('fs');
@@ -102,7 +103,10 @@ cases['worker precaches the app shell and leaves on-demand downloads out'] = asy
      editor budget is 40 MB, so the guard moves to 32 MB. */
   /* 1 December: 32.3 MB raw with the Expert design tools, the done card, backup, export extras and the English strings;
      the whole editor budget is still 40 MB (perf-budget guards it), so this guard moves to 36 MB. */
-  h.assert(bytes < 36 * 1048576, 'precache stays small: ' + Math.round(bytes / 1048576) + ' MB');
+  /* 15 December: about 38 MB raw with 258 ready-made preview pictures (1.9 MB), the hero art and the phone loader. Raster
+     images do not count toward the owner's 40 MB whole-editor rule (perf-budget guards that exactly), so this rough guard
+     moves to 40 MB. */
+  h.assert(bytes < 40 * 1048576, 'precache stays small: ' + Math.round(bytes / 1048576) + ' MB');
   const src = build.swSource({ version: 'x' });
   new Function(src); // parses
   ['le-models-v1', 'le-fonts-v1', 'le-assets-v1', 'le-photos-v1', 'le-share-v1', 'isSkipWaiting'].slice(0, 5).forEach((n) => h.assert(src.includes(n), 'worker mentions ' + n));

@@ -596,10 +596,12 @@
     var wipe = document.createElement('span');
     wipe.className = 'sxr-wipe'; wipe.setAttribute('aria-hidden', 'true');
     art.appendChild(wipe);
+    var wclip = document.createElement('span'); wclip.className = 'sxr-wclip';   /* the look's sliding frame (studio-recipes.css) */
+    art.insertBefore(wclip, after); wclip.appendChild(after);
     after.decoding = 'async';
     if (idx >= 6) after.loading = 'lazy'; else if ('fetchPriority' in after) after.fetchPriority = 'high';
     after.onload = function () { card.classList.add('has-art'); };
-    after.onerror = function () { after.onload = after.onerror = null; card.classList.remove('is-demo'); before.remove(); wipe.remove(); after.removeAttribute('srcset'); after.removeAttribute('src'); live(); };
+    after.onerror = function () { after.onload = after.onerror = null; card.classList.remove('is-demo'); before.remove(); wipe.remove(); art.insertBefore(after, wclip); wclip.remove(); after.removeAttribute('srcset'); after.removeAttribute('src'); live(); };
     var u = ph + 'looks/' + id + '.webp?v=' + e[0];
     after.srcset = u + ' 1x, ' + ph + 'looks/' + id + '@2x.webp?v=' + e[0] + ' 2x';
     after.src = u;

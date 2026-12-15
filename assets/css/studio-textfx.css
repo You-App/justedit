@@ -129,8 +129,8 @@
 .sxtb-looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
 .sxtb-look { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-height: 44px; padding: 4px 4px 6px; border: 1px solid var(--line, rgba(23,19,31,.14)); border-radius: 10px;
   background: var(--surface, #fff); color: inherit; cursor: pointer; user-select: none; -webkit-user-select: none; }
-.sxtb-look-art { display: flex; align-items: center; justify-content: center; height: 40px; border-radius: 6px; overflow: hidden; background: var(--surface-2, #F5F4F8); color: var(--ink, #17131F); font-size: 20px; line-height: 1; }
-.sxtb-look.is-dark .sxtb-look-art { background: #17131F; }
+.sxtb-look-art { display: flex; align-items: center; justify-content: center; height: 40px; border-radius: 6px; overflow: hidden; background: var(--surface-2, #F5F4F8); color: var(--ink, #1D1D1F); font-size: 20px; line-height: 1; }
+.sxtb-look.is-dark .sxtb-look-art { background: #1D1D1F; }
 .sxtb-look-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sxtb-look-art b { font-weight: 800; }
 .sxtb-look-n { font-size: var(--fs-12, 12px); font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

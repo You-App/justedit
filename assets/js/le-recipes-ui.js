@@ -791,11 +791,13 @@
     var wipe = document.createElement('span');
     wipe.className = 'rx-wipe'; wipe.setAttribute('aria-hidden', 'true');
     art.appendChild(wipe);
+    var wclip = document.createElement('span'); wclip.className = 'rx-wclip';   /* the look's sliding frame (recipes.css) */
+    art.insertBefore(wclip, after); wclip.appendChild(after);
     after.decoding = 'async';
     if (i >= 8) after.loading = 'lazy'; else if ('fetchPriority' in after) after.fetchPriority = 'high';
     after.width = 180; after.height = 135;
     after.onload = function () { t.classList.add('is-ready'); };
-    after.onerror = function () { after.onerror = null; t._demo = false; t.classList.remove('is-demo'); before.remove(); wipe.remove(); after.removeAttribute('srcset'); thumbFor(t, wf); };
+    after.onerror = function () { after.onerror = null; t._demo = false; t.classList.remove('is-demo'); before.remove(); wipe.remove(); art.insertBefore(after, wclip); wclip.remove(); after.removeAttribute('srcset'); thumbFor(t, wf); };
     after.srcset = lookPicUrl(wf.metadata.id) + ' 1x, ' + lookPicUrl(wf.metadata.id, true) + ' 2x';
     after.src = lookPicUrl(wf.metadata.id);
   }
