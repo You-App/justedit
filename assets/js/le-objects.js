@@ -1145,6 +1145,15 @@
     return steps;
   }
 
+  /* A live draft's copy of the preview: one scaled draw by the browser (a draft is replaced by the full picture). */
+  function drawSmall(src, max) {
+    var k = Math.min(1, max / Math.max(src.width, src.height)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(src.width * k)); c.height = Math.max(1, Math.round(src.height * k));
+    var x = c.getContext('2d', { willReadFrequently: true });
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    x.drawImage(src, 0, 0, c.width, c.height);
+    return c;
+  }
   function cloneCanvas(src) {
     if (LE.clone) return LE.clone(src);
     var c = document.createElement('canvas');
@@ -1507,6 +1516,7 @@
     this._svgCache = {};
     this._textCache = {};
     this._jobs = {};
+    this._liveAt = {};
     this._fontAsked = {};
     this._fontEpoch = 0;
     this._clipboard = [];
@@ -2045,6 +2055,7 @@
     this._doc.layers.forEach(function (l) { if (pics[l.id]) { still[l.id] = pics[l.id]; delete pics[l.id]; } });
     Object.keys(pics).forEach(function (k) { if (pics[k]) this._dropCanvas(pics[k].canvas); }, this);
     this._jobs = {};
+    this._liveAt = {};
     var self = this;
     var keep = [];
     (sel || this._sel).forEach(function (id) { if (self._find(id) && keep.indexOf(id) < 0) keep.push(id); });
@@ -2138,6 +2149,7 @@
     this._hist = { undo: [], redo: [], key: null, base: null, pushed: false, uSel: [], rSel: [], baseSel: [] };
     this._clearBitmaps();
     this._jobs = {};
+    this._liveAt = {};
     this._doc.layers.forEach(function (layer) { self._watch(layer); });
     this._lastSnap = this._snapshot();
     this._emit('change', { doc: this.toJSON() });
@@ -2341,6 +2353,8 @@
   P.update = function (id, patch, opts) {
     if (this._pend) this._flushInput();
     var key = opts && opts.coalesce ? String(opts.coalesce) : null;
+    /* A slider moving a photo's look (Adjust, Filters, strength): drafts while it moves (_pumpImage, "Live drafts"). */
+    if (key && patch && (patch.adjust || patch.filter)) this._liveAt[id] = Date.now();
     this._before(key);
     this._patch(id, patch || {});
     this._after();
@@ -2774,33 +2788,79 @@
       self._pumpImage(id);
     });
   };
+  /* Live drafts. While a slider changes a photo's look (an update with a gesture key that changes adjust or filter), the
+     picture is made at the size it is shown on screen (the view's zoom times the canvas's pixel ratio, 256 px at least)
+     instead of the preview size: a 12 MP photo shown 340 px wide on a phone was processed at 1600 px on every move, about
+     ten times the pixels the screen can show, then uploaded to the screen the same way. LIVE_MS after the last move (the
+     finger lifted, or paused) the picture is made again at the preview size, so what stays on screen is the same as
+     before. Downloads and exports never use drafts (they draw with their own bitmaps). */
+  var LIVE_MS = 240;
+  P._isLive = function (id) { var t = this._liveAt && this._liveAt[id]; return !!t && Date.now() - t < LIVE_MS; };
+  P._draftTarget = function (layer, full) {
+    var dpr = Math.min(global.devicePixelRatio || 1, this._dprCap());
+    var t = Math.max(256, Math.ceil(Math.max(layer.w, layer.h) * this._zoom * dpr * 1.1));
+    return t < full * 0.8 ? t : 0;
+  };
   P._pumpImage = function (id) {
     var job = this._jobs[id];
     var layer = this._filled(this._find(id));
     if (!job || !layer || layer.type !== 'image') return;
-    if (!job.again || job.busy) return;
+    if (!job.again) return;
+    var target = Math.max(64, Math.min(this._previewMax(), Math.ceil(Math.max(layer.w, layer.h) * (this._level() === 'high' ? 2 : this._level() === 'mid' ? 1.5 : 1))));
+    var draft = this._isLive(id) ? this._draftTarget(layer, target) : 0;
+    /* One picture at a time, except that a draft does not wait for a full-size picture still being made (in a worker that
+       can take a while on a busy phone): the draft goes ahead, and the older picture is let go when it comes. */
+    var n = job.n || 0, full = job.full || 0;
+    if (n && !(draft && n === full)) return;
     job.again = false;
+    job.n = n + 1;
+    if (!draft) job.full = full + 1;
     job.busy = true;
     var token = job.token;
     var key = this._imageKey(layer);
-    var target = Math.max(64, Math.min(this._previewMax(), Math.ceil(Math.max(layer.w, layer.h) * (this._level() === 'high' ? 2 : this._level() === 'mid' ? 1.5 : 1))));
     var self = this;
-    this._processImage(layer, target, true).then(function (canvas) {
-      job.busy = false;
+    var settle = function () { job.n--; if (!draft) job.full--; job.busy = job.n > 0; };
+    this._processImage(layer, draft || target, true).then(function (canvas) {
+      settle();
       if (self._dead || job.token !== token) {
-        if (job.token !== token) { job.again = true; self._pumpImage(id); }
+        if (job.token !== token && !job.n) { job.again = true; self._pumpImage(id); }
         return;
       }
       var prev = self._imageCache[id];
       if (prev && prev.canvas && prev.canvas !== canvas) self._dropCanvas(prev.canvas);
-      self._imageCache[id] = { key: key, canvas: canvas };
+      self._imageCache[id] = { key: key, canvas: canvas, draft: !!draft };
       self._mark();
       if (job.again) self._pumpImage(id);
+      else if (draft) self._afterLive(id);
+      else self._warmDraft(layer, target);
     }, function () {
-      job.busy = false;
+      settle();
       if (job.token === token) self._imageCache[id] = { key: key, canvas: null };
       if (job.again) self._pumpImage(id);
     });
+  };
+  /* The draft's copy of the preview, made when the page is idle after a full picture, so the first move of a slider
+     does not pay for it. */
+  P._warmDraft = function (layer, full) {
+    var rec = this._assets[layer.src], t = this._draftTarget(layer, full), self = this;
+    if (!t || !rec || !rec._prev || (rec._small && rec._smallOf === rec._prev && rec._smallMax === t)) return;
+    var go = function () { if (!self._dead && rec._prev && !(rec._small && rec._smallOf === rec._prev && rec._smallMax === t)) { rec._small = drawSmall(rec._prev, t); rec._smallOf = rec._prev; rec._smallMax = t; } };
+    if (global.requestIdleCallback) requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 200);
+  };
+  /* The full-size picture once the slider has rested LIVE_MS. */
+  P._afterLive = function (id) {
+    var self = this, job = this._jobs[id];
+    if (!job || job.live) return;
+    var wait = function () {
+      job.live = 0;
+      if (self._dead) return;
+      var c = self._imageCache[id];
+      if (!c || !c.draft) return;
+      var left = LIVE_MS - (Date.now() - (self._liveAt[id] || 0));
+      if (left > 0) { job.live = setTimeout(wait, left + 10); return; }
+      self._scheduleImage(id);
+    };
+    job.live = setTimeout(wait, LIVE_MS + 10);
   };
   P._processImage = function (layer, targetMax, preview) {
     var rec = this._assets[layer.src];
@@ -2832,7 +2892,11 @@
         var pm = preview ? self._previewMax() : 0;
         if (preview && LE.fit && Math.max(src.width, src.height) > pm * 1.5 && targetMax <= pm) {
           if (!rec._prev || rec._prevFor !== src) { rec._prev = LE.fit(src, pm); rec._prevFor = src; }
-          base = Math.max(rec._prev.width, rec._prev.height) > targetMax ? LE.fit(rec._prev, targetMax) : cloneCanvas(rec._prev);
+          if (Math.max(rec._prev.width, rec._prev.height) > targetMax) {
+            /* A smaller size (a live draft) is made once and kept while the slider moves: each step below works on a copy. */
+            if (!rec._small || rec._smallOf !== rec._prev || rec._smallMax !== targetMax) { rec._small = drawSmall(rec._prev, targetMax); rec._smallOf = rec._prev; rec._smallMax = targetMax; }
+            base = cloneCanvas(rec._small);
+          } else base = cloneCanvas(rec._prev);
         } else base = LE.fit(src, targetMax);
       }
       var rt = layer._fxRaw && layer.retouch ? assetCanvas(self._assets[layer.retouch.asset]) : null;
@@ -2843,7 +2907,10 @@
       var steps = imageSteps(layer, preview && self._level() === 'low');
       if (!steps.length || !LE.applySteps) return finish(base === src ? cloneCanvas(base) : base);
       var tier = (LE.device && LE.device.tier) ? LE.device.tier() : 'desktop';
-      return LE.applySteps(base, steps, { tier: tier }).then(function (res) { return finish(res.canvas); });
+      /* On screen, a big picture's pixel work runs in a worker where the browser can (LE.applyStepsAsync, the same engine and
+         the same picture), so the page keeps answering while the full-size picture after a slider move is made. */
+      var run = preview && LE.applyStepsAsync ? LE.applyStepsAsync : LE.applySteps;
+      return run(base, steps, { tier: tier }).then(function (res) { return finish(res.canvas); });
     }, function () { return null; });
   };
   /* The mask asset as a canvas whose alpha is the mask. An opaque greyscale mask (white = keep) is read by luminance. */
@@ -3996,7 +4063,7 @@
       /* While fingers change its size the bitmap it has is drawn larger or smaller; the one for the new size is made once,
          when they lift (_finish). Made on the way, each one cost a decode, a cut-out pass and fresh gesture caches. */
       var g = this._gesture, sizing = bitmap && g && (g.type === 'resize' || g.type === 'objpinch');
-      if ((!cached || cached.key !== key) && !sizing && (layer.src || layer.model3d)) this._scheduleImage(layer.id);
+      if ((!cached || cached.key !== key || (cached.draft && !this._isLive(layer.id))) && !sizing && (layer.src || layer.model3d)) this._scheduleImage(layer.id);
     }
     var node = null;
     var cutPending = !bitmap && layer.cutout && layer.cutout.enabled !== false;

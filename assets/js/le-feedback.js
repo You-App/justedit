@@ -628,6 +628,9 @@
     if (!f || f.__fb) return;
     proto._processImage = function (layer, max, preview) {
       var s = this, a = arguments, c = preview && layer && !layer._fxRaw && s._imageCache && s._imageCache[layer.id], r = null;
+      /* A slider moving (the scene's live drafts, one a frame) and the full-size picture that replaces its last draft are
+         not waits: the picture on screen already shows the change. No sweep, and no layout read for it on every move. */
+      if (c && (c.draft || (s._isLive && s._isLive(layer.id)))) return f.apply(s, a);
       if (c && c.canvas && !s.__fbOn && now() - acted < 1500) try { r = s.screenRect(layer.id); } catch (e) {}
       if (!r || r.width < 40 || r.height < 40 || !s.el || !s.el.isConnected) return f.apply(s, a);
       var go = function () { var t = now(), p = Promise.resolve(f.apply(s, a)), end = function () { s.__fbMs = now() - t; }; p.then(end, end); return p; };

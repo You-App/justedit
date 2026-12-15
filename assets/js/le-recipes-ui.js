@@ -143,10 +143,40 @@
   }
   /* The full effect list of an Expert look (built-in looks point at the effect packs). */
   function fullLook(wf) { return isX(wf) ? (R2.fill(wf)) : Promise.resolve(wf); }
+  /* The look's own steps, drawn once and kept (`render(.., { keep: name })`): moving an Adjust slider changes only the
+     `my-adjust` step, which comes after them, so only that step runs again. Before, every slider move ran the whole
+     look again (each step a full read and write of the picture's pixels), which on a phone was most of the lag. One
+     kept picture per name ("full" for the picture on screen, "draft" for the small one used while a slider moves). */
+  var kept = {};
+  function keptBase(name, src, pre, wf) {
+    var key = JSON.stringify(pre), k = kept[name];
+    if (k && k.src === src && k.key === key) return Promise.resolve(k);
+    if (k && k.canvas) { k.canvas.width = 0; k.canvas.height = 0; }
+    delete kept[name];
+    var job = pre.length ? R.apply(src, { metadata: wf.metadata, steps: pre, parameters: [], compatibility: wf.compatibility }, { strength: 100 }) : Promise.resolve({ canvas: copyCanvas(src), notices: [] });
+    return job.then(function (res) {
+      var entry = { src: src, key: key, canvas: res.canvas, notices: res.notices || [] };
+      kept[name] = entry;
+      return entry;
+    });
+  }
+  function dropKept() { Object.keys(kept).forEach(function (n) { var k = kept[n]; if (k && k.canvas) { k.canvas.width = 0; k.canvas.height = 0; } }); kept = {}; }
   /* Draws `wf` (already composed, strength 100) on `src`. Resolves { canvas, notes }. Never rejects. */
-  function render(src, wf) {
+  function render(src, wf, opts) {
     var steps = (wf.steps || []).filter(function (s) { return s.enabled !== false; });
-    var first = steps.length ? R.apply(src, { metadata: wf.metadata, steps: steps, parameters: [], compatibility: wf.compatibility }, { strength: 100 }) : Promise.resolve({ canvas: copyCanvas(src), notices: [] });
+    var first;
+    if (opts && opts.keep) {
+      var adj = steps.filter(function (s) { return s.id === 'my-adjust'; });
+      var pre = steps.filter(function (s) { return s.id !== 'my-adjust'; });
+      first = keptBase(opts.keep, src, pre, wf).then(function (k) {
+        if (!adj.length) return { canvas: copyCanvas(k.canvas), notices: k.notices };
+        return R.apply(k.canvas, { metadata: wf.metadata, steps: adj, parameters: [], compatibility: wf.compatibility }, { strength: 100 }).then(function (r) {
+          return { canvas: r.canvas, notices: k.notices.concat(r.notices || []) };
+        });
+      });
+    } else {
+      first = steps.length ? R.apply(src, { metadata: wf.metadata, steps: steps, parameters: [], compatibility: wf.compatibility }, { strength: 100 }) : Promise.resolve({ canvas: copyCanvas(src), notices: [] });
+    }
     return first.then(function (res) {
       var notes = (res.notices || []).filter(function (n) { return n.level !== 'optimized' || /desktop/.test(n.message); }).map(function (n) { return n.message; });
       var fx = (wf.fx || []).filter(function (e) { return e.on !== false; });
@@ -386,6 +416,7 @@
       ST.sample = !!opts.sample;
       ST.zoom = 0;
       dropPhotoThumbs();
+      dropKept();
       var first = !document.body.classList.contains('rx-has-photo');
       document.body.classList.add('rx-has-photo');
       studioMeta();
@@ -445,7 +476,8 @@
   function shimOff() { if (lookShim) { lookShim.stop(); lookShim = null; } }
   var beforeCanvas = null;
   function drawTo(target, src) {
-    target.width = src.width; target.height = src.height;
+    if (target.width !== src.width || target.height !== src.height) { target.width = src.width; target.height = src.height; }
+    else target.getContext('2d').clearRect(0, 0, target.width, target.height);
     target.getContext('2d').drawImage(src, 0, 0);
   }
   /* The original with this recipe's crop and rotation, so before and after line up. */
@@ -474,29 +506,66 @@
   }
   /* Anything that changes the picture: a look, an adjustment, a step. */
   function hasEdits() { return !!(ST.look || ST.rows.length || ST.fx.length || adjStep()); }
-  var afterTimer = 0;
-  function renderSoon() { clearTimeout(afterTimer); afterTimer = setTimeout(renderAfter, 50); }
+  /* Sliders (Adjust, strength, a step's strength) draw while they move, once per frame at most, on a small copy of the
+     photo the size of the screen; letting go draws it again at full preview size (`renderSoon(false)` from `change`).
+     Before, each move restarted a 50 ms timer, so a steady drag drew nothing until the finger paused, and then drew the
+     whole recipe at 1600 px on the main thread (a quarter to half a second on a phone, with the slider stuck). Now a
+     render waits for the one in flight; only the newest value is drawn. */
+  var soon = { raf: 0, busy: false, again: false, draft: false };
+  function renderSoon(draft) {
+    soon.draft = draft === true;
+    if (soon.busy) { soon.again = true; return; }
+    if (soon.raf) return;
+    var go = function () { soon.raf = 0; runSoon(); };
+    soon.raf = document.hidden || !window.requestAnimationFrame ? setTimeout(go, 16) : requestAnimationFrame(go);
+  }
+  function runSoon() {
+    soon.busy = true;
+    var done = function () { soon.busy = false; if (soon.again) { soon.again = false; renderSoon(soon.draft); } };
+    renderAfter({ draft: soon.draft }).then(done, done);
+  }
+  /* The small copy for drafts: the photo at the size it is shown (up to 2 device pixels per CSS pixel). Zoomed in, or when
+     the photo is already that small, drafts use the photo itself. */
+  var draft = { of: null, canvas: null };
+  function draftBase() {
+    if (!beforeCanvas || ST.zoom) return beforeCanvas;
+    if (draft.of === beforeCanvas) return draft.canvas || beforeCanvas;
+    if (draft.canvas) { draft.canvas.width = 0; draft.canvas.height = 0; }
+    var r = box.getBoundingClientRect(), long = Math.max(beforeCanvas.width, beforeCanvas.height);
+    var want = Math.max(480, Math.round(Math.max(r.width, r.height) * Math.min(2, window.devicePixelRatio || 1)));
+    draft.of = beforeCanvas;
+    draft.canvas = want < long * 0.8 ? LE.fit(beforeCanvas, want) : null;
+    return draft.canvas || beforeCanvas;
+  }
   /* Resolves when this picture is on screen, or when a newer render has replaced it. */
-  function renderAfter() {
+  function renderAfter(opts) {
     if (!ST.photo || !beforeCanvas) return Promise.resolve();
+    var quick = !!(opts && opts.draft);
     var t = ++tokens.after;
-    stage.classList.add('is-busy');
-    box.setAttribute('aria-busy', 'true');
-    if (LE.fb && !lookShim) LE.fb.work(cvAfter, true);
+    if (!quick) {
+      stage.classList.add('is-busy');
+      box.setAttribute('aria-busy', 'true');
+      if (LE.fb && !lookShim) LE.fb.work(cvAfter, true);
+    }
     var wf = compose(ST.photo);
     var noGeo = { metadata: wf.metadata, steps: wf.steps.filter(function (s) { return !/^my-(rotate|flip-h|flip-v|crop)$/.test(s.id); }), fx: wf.fx, compatibility: wf.compatibility };
-    return render(beforeCanvas, noGeo).then(function (res) {
+    var base = quick ? draftBase() : beforeCanvas;
+    return render(base, noGeo, { keep: base === beforeCanvas ? 'full' : 'draft' }).then(function (res) {
       if (t !== tokens.after) { release(res.canvas); return; }
-      drawTo(cvAfter, res.canvas);
+      if (quick && (cvAfter.width !== beforeCanvas.width || cvAfter.height !== beforeCanvas.height)) { cvAfter.width = beforeCanvas.width; cvAfter.height = beforeCanvas.height; }
+      /* A draft is drawn stretched over the full-size canvas, so the compare and zoom stay lined up. */
+      if (quick) cvAfter.getContext('2d').drawImage(res.canvas, 0, 0, cvAfter.width, cvAfter.height);
+      else drawTo(cvAfter, res.canvas);
       release(res.canvas);
       shimOff();
       if (LE.fb) LE.fb.work(cvAfter, false);
       stage.classList.remove('is-busy');
       box.removeAttribute('aria-busy');
       box.classList.add('is-ready');
-      $('rx-notes').innerHTML = res.notes.map(function (n) { return '<p>' + esc(n) + '</p>'; }).join('');
+      var notes = res.notes.map(function (n) { return '<p>' + esc(n) + '</p>'; }).join('');
+      if ($('rx-notes').innerHTML !== notes) $('rx-notes').innerHTML = notes;
       $('rx-notes').hidden = !res.notes.length;
-      refreshJson();
+      if (!quick) refreshJson();
     });
   }
   function setView(v) {
@@ -904,8 +973,8 @@
     }).join('') + '<div class="rx-row rx-pad"><button type="button" class="btn btn-sm" id="rx-adj-reset">Reset all adjustments</button></div>';
     host.querySelectorAll('.rx-sl').forEach(function (row) {
       var key = row.dataset.key, input = row.querySelector('input');
-      input.addEventListener('input', function () { ST.adj[key] = Number(input.value); ST.adjOn = true; syncOne(key); renderSoon(); });
-      input.addEventListener('change', function () { commit(); paintSteps(); });
+      input.addEventListener('input', function () { ST.adj[key] = Number(input.value); ST.adjOn = true; syncOne(key); renderSoon(true); });
+      input.addEventListener('change', function () { renderSoon(false); commit(); paintSteps(); });
       input.addEventListener('dblclick', function () { resetAdj(key); });
       row.querySelector('[data-reset]').addEventListener('click', function () { resetAdj(key); });
     });
@@ -1004,9 +1073,9 @@
           r.k = Number(kIn.value) / 100;
           li.querySelector('.rx-step-k output').textContent = kIn.value + '%';
           li.querySelector('.rx-step-v').textContent = stepValue(s, r.k * lookStrength());
-          renderSoon();
+          renderSoon(true);
         });
-        kIn.addEventListener('change', commit);
+        kIn.addEventListener('change', function () { renderSoon(false); commit(); });
         kIn.addEventListener('dblclick', function () { r.k = 1; paintSteps(); renderSoon(); commit(); });
       }
       li.querySelector('.rx-up').addEventListener('click', function () { move(i, i - 1, '.rx-up'); });
@@ -1554,8 +1623,8 @@
       });
     });
     var sl = $('rx-strength');
-    sl.addEventListener('input', function () { ST.strength = Number(sl.value); $('rx-strength-val').textContent = sl.value + '%'; renderSoon(); });
-    sl.addEventListener('change', function () { commit(); paintSteps(); });
+    sl.addEventListener('input', function () { ST.strength = Number(sl.value); $('rx-strength-val').textContent = sl.value + '%'; renderSoon(true); });
+    sl.addEventListener('change', function () { renderSoon(false); commit(); paintSteps(); });
     sl.addEventListener('dblclick', function () { if (ST.look) { ST.strength = defaultStrength(ST.look); paintStrength(); renderSoon(); commit(); } });
     var qt = 0;
     $('rx-q').addEventListener('input', function () { clearTimeout(qt); qt = setTimeout(function () { ST.q = $('rx-q').value.trim().toLowerCase(); paintLooks(); }, 140); });

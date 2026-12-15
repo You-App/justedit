@@ -2636,7 +2636,7 @@
   function placeMini() {
     var ids = sel();
     var m = E.mini;
-    if (!ids.length || S.pointer || S.tool !== 'select' || S.editing || S.preview || !S.project || isPhone() || (coarse() && innerHeight < 480) /* a phone on its side: the toolbar's More has all of it */ || lsGet('le-studio-mini-off', false)) { m.hidden = true; miniClear(); return; }
+    if (!ids.length || S.pointer || S.tool !== 'select' || S.editing || S.preview || !S.project || isPhone() || (coarse() && innerHeight < 480) /* a phone on its side: the toolbar's More has all of it */ || lsGet('le-studio-mini-off', false)) { if (!m.hidden) m.hidden = true; miniClear(); return; }
     var rect = null;
     ids.forEach(function (id) {
       var r = scene.screenRect(id);
@@ -2644,7 +2644,7 @@
       if (!rect) rect = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
       else { rect.left = Math.min(rect.left, r.left); rect.top = Math.min(rect.top, r.top); rect.right = Math.max(rect.right, r.right); rect.bottom = Math.max(rect.bottom, r.bottom); }
     });
-    if (!rect) { m.hidden = true; miniClear(); return; }
+    if (!rect) { if (!m.hidden) m.hidden = true; miniClear(); return; }
     var l = ids.length === 1 ? L(ids[0]) : null;
     var key = ids.join(',') + (l && l.locked ? 'L' : '') + (bgSelected(ids) ? 'B' : '');
     if (m._key !== key) {
