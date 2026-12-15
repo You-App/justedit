@@ -1,6 +1,5 @@
-/* The thinking orb (LE.orb) and the wave (LE.wave). What they are, their options and why they are built this way:
-   docs/FEEDBACK.md, "The thinking orb and the wave". Fetched by le-feedback.js on first need. Comments are kept short
-   here on purpose: the file ships as it is, and its size is tested. */
+/* The thinking orb (LE.orb) and the wave (LE.wave): docs/FEEDBACK.md, "The thinking orb and the wave". Fetched by
+   le-feedback.js on first need. Few comments on purpose: the file ships as it is, and its size is tested. */
 (function (w) {
   'use strict';
   var d = w.document, LE = w.LE = w.LE || {};
@@ -35,7 +34,7 @@
     opts = opts || {};
     var none = function () {}, me = { setProgress: none, setText: none, done: none, stop: none, place: none };
     if (!target) return me;
-    var host = d.createElement('div'), pin = null, pill = null, label = opts.text || '', frac = null, dead = 0, raf = 0, iv = 0, timer = 0;
+    var host = d.createElement('div'), pin = null, pill = null, label = opts.text || '', frac = null, dead = 0, raf = 0, iv = 0, said = 0, st = 0;
     host.className = 'le-wave is-own' + (opts.small ? ' is-fine' : '');
     host.setAttribute('aria-hidden', 'true');
     host.innerHTML = '<u><u></u></u>';
@@ -46,7 +45,12 @@
       pill.appendChild(LE.orb(null, opts.state, 20));
       pill.appendChild(d.createElement('span'));
     }
-    function say() { if (pill) { var t = label + '…' + (frac != null ? ' ' + Math.round(frac * 100) + '%' : ''); if (pill.lastChild.textContent !== t) pill.lastChild.textContent = t; } }
+    function say(now) {
+      var p = frac != null ? Math.round(frac * 100) : -1, t = label + '…' + (p < 0 ? '' : (p < 10 ? ' \u2007' : ' ') + p + '%'), g = Date.now() - said;
+      clearTimeout(st); st = 0;
+      if (!pill || pill.lastChild.textContent === t) return;
+      if (now || g > 199) { if (now != 1) said = Date.now(); pill.lastChild.textContent = t; } else st = setTimeout(say, 200 - g, 2);
+    }
     function place() {
       raf = 0;
       if (dead || !host.isConnected) return;
@@ -69,34 +73,33 @@
     function soon(e) { if (e && e.type) till = Date.now() + 500; if (!raf && !dead) raf = w.requestAnimationFrame(place); }
     var EV = ['pointermove', 'wheel', 'touchmove', 'scroll', 'resize', 'transitionrun', 'keydown', 'click'], cap = { capture: true, passive: true }, till = 0;
     function show() {
-      timer = 0;
       if (dead || !target.isConnected) return;
       if (getComputedStyle(target).position === 'static') target.style.position = 'relative';
       pin = opts.pin && opts.pin(host);
       if (!pin) target.insertBefore(host, opts.before && opts.before.parentNode === target ? opts.before : null);
       if (pill) target.insertBefore(pill, pin ? null : host.nextSibling);
-      say(); place();
+      say(1); place();
       if (pill && LE.fb && LE.fb.own) LE.fb.own();
       EV.forEach(function (k) { w.addEventListener(k, soon, cap); });
       iv = setInterval(soon, 300);
       if (io) io.observe(host);
-      w.requestAnimationFrame(function () { host.classList.add('is-on'); if (pill) pill.classList.add('is-on'); });
+      [host, pill].forEach(function (e) { if (e) { e.style.setProperty('--d', (opts.delay || 0) + 'ms'); w.getComputedStyle(e).opacity; e.classList.add('is-on'); } });
     }
     function end(cls, ms) {
       if (dead) return;
       dead = 1;
-      clearTimeout(timer); clearInterval(iv);
+      clearTimeout(st); clearInterval(iv);
       EV.forEach(function (k) { w.removeEventListener(k, soon, cap); });
       if (cls) host.classList.add(cls); else host.classList.remove('is-on');
       if (pill) pill.classList.remove('is-on');
       setTimeout(function () { if (pin) pin(); host.remove(); if (pill) pill.remove(); }, ms);
     }
     me.setProgress = function (f) { frac = f == null || !isFinite(f) ? null : Math.max(0, Math.min(1, f)); say(); };
-    me.setText = function (t) { label = t || label; say(); };
+    me.setText = function (t) { if (t && t !== label) { label = t; say(1); } };
     me.place = function () { soon({ type: 1 }); };
     me.done = function () { end('is-done', 800); };
     me.stop = function () { end('', 260); };
-    if (opts.delay) timer = setTimeout(show, opts.delay); else show();
+    show();
     return me;
   };
   LE.wave.dress = function (o, small) { if (o && o.isConnected && !o.querySelector('u')) { o.classList.add('le-wave'); if (small) o.classList.add('is-fine'); o.insertAdjacentHTML('beforeend', '<u><u></u></u>'); } };

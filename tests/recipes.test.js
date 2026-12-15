@@ -583,21 +583,21 @@ cases['/recipes/studio/ the working overlay shows while a look renders and leave
   const r = await page.evaluate(() => ({ attached: window.__wv.attached, shown: window.__wv.shown, left: document.querySelectorAll('[data-le-shimmer], .le-shim-cv, .le-wave, .le-wave-pill').length, live: LE.aiShimmer.count() }));
   h.assert(r.attached >= 1 && r.shown >= 1, 'an overlay was attached during the render: ' + JSON.stringify(r));
   h.assert(r.left === 0 && r.live === 0, 'no overlay or canvas is left after: ' + JSON.stringify(r));
-  /* Directly: a canvas over the photo while it runs, the pill text, gone after stop(). */
+  /* Directly: the dotted overlay over the photo while it runs (CSS layers the compositor moves, no canvas:
+     tests/ai-shimmer-smooth.test.js), the pill text, gone after stop(). */
   const d = await page.evaluate(async () => {
     const hd = LE.aiShimmer.attach(document.getElementById('rx-compare'), { text: 'Applying the look on this device' });
     hd.setProgress(0.4);
     await new Promise((r) => setTimeout(r, 500));
-    const on = document.querySelector('#rx-compare .le-shim.is-on canvas') ? 1 : 0;
+    const band = document.querySelector('#rx-compare .le-shim.is-on .le-shim-b');
+    const on = band && getComputedStyle(band).animationName === 'le-shim-b' && !document.querySelector('#rx-compare .le-shim canvas') ? 1 : 0;
     const pill = (document.querySelector('#rx-compare .le-shim-pill') || {}).textContent;
-    const st = LE.aiShimmer.stats();
     hd.stop();
     await new Promise((r) => setTimeout(r, 400));
-    return { on, pill, frames: st.frames, avg: st.avg, left: document.querySelectorAll('[data-le-shimmer]').length };
+    return { on, pill, left: document.querySelectorAll('[data-le-shimmer]').length };
   });
-  h.assert(d.on === 1 && d.frames > 3, 'the overlay draws: ' + JSON.stringify(d));
+  h.assert(d.on === 1, 'the overlay moves: ' + JSON.stringify(d));
   h.assert(/on this device… 40%$/.test(d.pill), 'progress in the pill: ' + d.pill);
-  h.assert(d.avg < 4, 'a frame costs little: ' + d.avg.toFixed(2) + ' ms');
   h.assert.equal(d.left, 0, 'stop() removes the overlay');
   h.assert.noErrors(page);
 };

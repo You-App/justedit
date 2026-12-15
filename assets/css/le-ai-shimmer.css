@@ -1,24 +1,64 @@
-/* JustEdit: the "working on this device" overlay (le-ai-shimmer.js). Loaded with it, on demand. Prefix: le-shim. */
-.le-shim { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; border-radius: inherit; opacity: 0; transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1); contain: strict; }
+/* JustEdit: the "working on this device" overlay (le-ai-shimmer.js). Loaded with it, on demand. Prefix: le-shim.
+   Only transform and opacity are animated, every moving layer is at most the overlay's size, and nothing uses a blend mode
+   or a backdrop filter: the compositor runs all of it, also while the page's thread is busy (the file's notes say why). */
+.le-shim { --s: 8px; --h: calc(var(--s) * 1.7320508); position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; border-radius: inherit; contain: strict; opacity: 0; }
 .le-shim.is-rect { inset: auto; left: 0; top: 0; border-radius: 0; }
-.le-shim.is-on { opacity: 1; }
-.le-shim.is-off { opacity: 0; transition: opacity 0.2s cubic-bezier(0.4, 0, 1, 1); }
+.le-shim.is-on { animation: le-shim-in 0.25s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) both; }
+.le-shim.is-off { animation: le-shim-out 0.2s cubic-bezier(0.4, 0, 1, 1) both; }
+.le-shim.is-done { animation: le-shim-out 0.45s cubic-bezier(0.4, 0, 0.2, 1) 0.05s both; }
+@keyframes le-shim-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes le-shim-out { from { opacity: 1; } to { opacity: 0; } }
+.le-shim > i, .le-shim > b, .le-shim > b > i { position: absolute; top: 0; bottom: 0; display: block; }
 /* A light veil so the dots read on bright photos; the photo stays visible below. */
-.le-shim-veil { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 45%, rgba(12, 10, 24, 0.14), rgba(12, 10, 24, 0.32)); }
-.le-shim-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; mix-blend-mode: screen; }
+.le-shim-veil { left: 0; right: 0; background: radial-gradient(120% 90% at 50% 45%, rgba(12, 10, 24, 0.16), rgba(12, 10, 24, 0.34)); }
+/* Resting dots on a hexagonal grid: two lattices of one radial gradient each. */
+.le-shim-dots { left: 0; right: 0; background:
+  radial-gradient(circle, rgba(255, 255, 255, 0.3) calc(var(--s) * 0.09), transparent calc(var(--s) * 0.09 + 0.8px)) 0 0 / var(--s) var(--h),
+  radial-gradient(circle, rgba(255, 255, 255, 0.3) calc(var(--s) * 0.09), transparent calc(var(--s) * 0.09 + 0.8px)) calc(var(--s) / 2) calc(var(--h) / 2) / var(--s) var(--h); }
+/* The travelling waves: a window of soft stripes that slides one period per loop (so the loop has no seam), and in it
+   larger, brighter dots that slide back by the same amount, so they stay on the grid and seem to swell as a stripe passes. */
+.le-shim-w { --p: 120px; left: calc(var(--p) * -1); width: calc(100% + var(--p)); transform-origin: 0 0;
+  -webkit-mask: repeating-linear-gradient(70deg, transparent 0 22px, rgba(0, 0, 0, 0.85) 56.38px, transparent 90.76px 112.76px); mask: repeating-linear-gradient(70deg, transparent 0 22px, rgba(0, 0, 0, 0.85) 56.38px, transparent 90.76px 112.76px);
+  animation: le-shim-w1 4.6s linear infinite; }
+.le-shim-w > i { left: var(--p); right: 0; animation: le-shim-w1i 4.6s linear infinite; background:
+  radial-gradient(circle, rgba(190, 228, 255, 0.8) calc(var(--s) * 0.2), transparent calc(var(--s) * 0.2 + 0.8px)) 0 0 / var(--s) var(--h),
+  radial-gradient(circle, rgba(226, 204, 255, 0.8) calc(var(--s) * 0.2), transparent calc(var(--s) * 0.2 + 0.8px)) calc(var(--s) / 2) calc(var(--h) / 2) / var(--s) var(--h); }
+.le-shim-w.is-2 { --p: 168px; -webkit-mask: repeating-linear-gradient(118deg, transparent 0 30px, rgba(0, 0, 0, 0.65) 74.17px, transparent 118.34px 148.34px); mask: repeating-linear-gradient(118deg, transparent 0 30px, rgba(0, 0, 0, 0.65) 74.17px, transparent 118.34px 148.34px); animation: le-shim-w2 7.2s linear infinite; }
+.le-shim-w.is-2 > i { animation: le-shim-w2i 7.2s linear infinite; background-position: calc(var(--s) / 2) calc(var(--h) / 2), 0 0; }
+@keyframes le-shim-w1 { from { transform: translateX(0); } to { transform: translateX(120px); } }
+@keyframes le-shim-w1i { from { transform: translateX(0); } to { transform: translateX(-120px); } }
+@keyframes le-shim-w2 { from { transform: translateX(168px); } to { transform: translateX(0); } }
+@keyframes le-shim-w2i { from { transform: translateX(-168px); } to { transform: translateX(0); } }
+/* The band of light: a slanted window with a soft glow sweeps across and back; the dots in it are larger and tinted from
+   blue to violet to warm. The window and the dots move by the same amount in opposite directions. */
+.le-shim-b { left: 0; width: 60%; transform-origin: 0 0; background: linear-gradient(90deg, transparent 8%, rgba(255, 248, 240, 0.16) 50%, transparent 92%);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 38%, #000 62%, transparent); mask: linear-gradient(90deg, transparent, #000 38%, #000 62%, transparent);
+  animation: le-shim-b 3.4s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; }
+.le-shim-b > i { left: 0; width: 166.667%; transform-origin: 0 0; animation: le-shim-bi 3.4s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; background:
+  radial-gradient(circle, rgba(196, 230, 255, 0.95) calc(var(--s) * 0.27), transparent calc(var(--s) * 0.27 + 0.8px)) 0 0 / var(--s) var(--h),
+  radial-gradient(circle, rgba(236, 206, 255, 0.95) calc(var(--s) * 0.27), transparent calc(var(--s) * 0.27 + 0.8px)) calc(var(--s) / 2) calc(var(--h) / 2) / var(--s) var(--h),
+  linear-gradient(180deg, rgba(160, 210, 255, 0.10), rgba(214, 168, 255, 0.12) 50%, rgba(255, 196, 168, 0.10)); }
+@keyframes le-shim-b { from { transform: translateX(-110%) skewX(-14deg); } to { transform: translateX(240%) skewX(-14deg); } }
+@keyframes le-shim-bi { from { transform: skewX(14deg) translateX(66%); } to { transform: skewX(14deg) translateX(-144%); } }
+/* The pill: solid and translucent (no backdrop filter); the share done is in tabular figures (a single digit padded with a
+   figure space), so the pill does not change size as it counts up. */
 .le-shim-pill {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 9px;
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center;
   max-width: calc(100% - 24px); box-sizing: border-box; padding: 9px 16px 9px 13px; border-radius: 999px;
-  background: rgba(16, 14, 28, 0.62); color: #fff; font: 600 13.5px/1.25 var(--font, system-ui, sans-serif); letter-spacing: 0.005em;
+  background: rgba(16, 14, 28, 0.8); color: #fff; font: 600 13.5px/1.25 var(--font, system-ui, sans-serif); letter-spacing: 0.005em;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-  -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3);
-  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden;
 }
-.le-shim-t { overflow: hidden; text-overflow: ellipsis; }
+.le-shim-t { overflow: hidden; text-overflow: ellipsis; margin-left: 9px; }
+.le-shim-n { flex: none; white-space: pre; }
 .le-shim-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: conic-gradient(from 0deg, #9fd8ff, #d7a8ff, #ffc2a8, #b5ffd9, #9fd8ff); box-shadow: 0 0 10px rgba(190, 170, 255, 0.9); animation: le-shim-pulse 1.6s ease-in-out infinite; }
 @keyframes le-shim-pulse { 0%, 100% { transform: scale(0.8); opacity: 0.7; } 50% { transform: scale(1.15); opacity: 1; } }
-/* Reduced motion: a still dotted veil that slowly breathes. */
-.le-shim.is-still.is-on { animation: le-shim-breathe 2.8s ease-in-out infinite; }
+/* Reduced motion or Pause motion: the dots hold still and the veil breathes slowly. */
+.le-shim.is-still .le-shim-dots { animation: le-shim-breathe 2.8s ease-in-out infinite; }
 .le-shim.is-still .le-shim-dot { animation: none; }
-@keyframes le-shim-breathe { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .le-shim, .le-shim.is-off { transition-duration: 0.01s; } }
+@keyframes le-shim-breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+.lh-still .le-shim-w, .lh-still .le-shim-b { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .le-shim-w, .le-shim-b { display: none; }
+  .le-shim.is-on, .le-shim.is-off, .le-shim.is-done { animation-duration: 0.01s; }
+}

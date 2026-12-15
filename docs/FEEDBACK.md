@@ -122,7 +122,19 @@ rules of its own in studio-shell.css, so it needs no extra file.
   the band passes. Three layers of CSS, no canvas, no blur, no backdrop filter. Every
   `LE.fb.stale` preview, every waiting card and the sweep on the canvas wear the same look once the kit is here.
   It replaces the canvas overlay of `le-ai-shimmer.js`, which stays only as the fallback for a page without
-  `le-feedback.js`.
+  `le-feedback.js` (CSS layers too now: dots, two travelling waves and a band of light, no canvas).
+- **Smooth while the AI works** (owner, 15 December 2026: on an iPhone the loading animation slowed and glitched while
+  a model loaded). Both overlays move by `transform` and `opacity` alone, so the compositor runs them while the page's
+  thread is held by the model starting or a 12 MP photo being read. Every moving layer is at most the size of the
+  picture it covers (the band slides across one picture's width: it was three widths wide). WebKit can draw a large
+  layer as tiles (over 2048 px wide, and over 1024 px when an iPhone runs short of memory, as it does while a model
+  loads), and tiles that come into view are painted by the page's own thread: when that thread is busy they come late,
+  a likely part of the glitches. The fade in waits in CSS (`--d`, the `delay` option), not in a timer, so a wave asked for
+  just before a long task still appears on time. The pill's words change at most five times a second, its share in
+  tabular figures (a single digit padded with a figure space) so it does not change size as it counts. Downloads report
+  progress at most ten times a second (`le-model-fetch.js`), the panels' progress bars move by `transform`, and the
+  background remover hands its working picture to the worker without a copy. `tests/ai-shimmer-smooth.test.js` blocks the
+  page's thread and watches the overlay keep moving in Chromium's screencast, whose frames come from the compositor.
 - **Where it is wired** besides the above: cut-out touch-ups and Fix edges, depth, face and people maps
   (`LE.aiWhile(c, layerId, words, job)` in le-studio-lazy.js: the wave for as long as a promise runs; a job that keeps
   the page busy is given as a function and starts once the wave is painted), the cut-out editor and the photo workspace
