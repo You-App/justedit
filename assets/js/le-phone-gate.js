@@ -342,7 +342,18 @@
     else d.addEventListener('DOMContentLoaded', show);
   }
   setTimeout(later, controlled ? 700 : 120);
-  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
+  /* The studio's list needs the page's own scripts, deferred ones included. readyState is already "interactive" before
+     deferred scripts run, so it does not say they have: the navigation entry's DOMContentLoaded end does. */
+  function dclDone() {
+    if (d.readyState === 'complete') return true;
+    try { var n = performance.getEntriesByType('navigation')[0]; return !!(n && n.domContentLoadedEventEnd > 0); } catch (e) { return false; }
+  }
+  if (dclDone()) start();
+  else {
+    var once = function () { if (!started) start(); };
+    d.addEventListener('DOMContentLoaded', function () { setTimeout(once, 0); });
+    w.addEventListener('load', once);
+  }
 
   LE.phoneGate = {
     done: donePromise,

@@ -674,7 +674,45 @@ Measured 15 Dec 2026 on this machine (busy with other test runs), Playwright, re
 | Chromium, CPU 4x, 4 MP, Amber Glow | 2423 / 3059 / 5173; long tasks up to 2.9 s | 34 / 39 / 448; longest task 0.49 s (the full-size draw on release) |
 | Chromium, CPU 4x, 12 MP, Expert look (x-teal-orange) | 584 / 1146 / 1580 | 90 / 103 / 243 |
 
-Not done: the Design Studio's own Adjust drag on a 12 MP photo still holds frames for 0.3 to 0.5 s in WebKit on this machine
-(and 0.6 to 0.9 s at CPU 4x), with or without the gate; the engine's adjust is no longer the main cost there (2.5 s → 0.7 s
-of a 60-move drag), the rest is the scene's own drawing. The gate removes the download in front of it (Adjust opened in
-5.5 s → 1.8 s on a throttled first visit), not that cost.
+### Design Studio sliders (Adjust on a phone)
+
+Profiled on a 12 MP photo on a phone (390 x 844, the studio's "mid" level: 1600 px previews), Contrast moved 60 times:
+
+- **Every move made the 1600 px preview again** (a copy, the engine's adjust pass, and its upload to the screen), about ten
+  times the pixels the screen shows (the photo is about 340 CSS px wide). The scene already drew once a frame with only the
+  newest value (`_scheduleImage`), so that part stayed.
+- **Every move restyled the whole studio.** The photo panel's hidden home page wrote its status lines and pressed states on
+  every scene change, even when nothing changed (a new text node each time), and the shell set `hidden` again on the mini
+  bar and the photo credit. The shell's `:has()` rules (`studio-shell.css`, the Download button's colour and the sheet head)
+  then invalidated all of `#sx` and `#sx-panel`: style and layout were about half of each frame.
+- **The busy sweep** (`le-feedback.js`) wrapped each move's picture and read the layout to place itself.
+
+Now:
+
+- **Live drafts** (`le-objects.js`): an update with a gesture key that changes `adjust` or `filter` marks the photo live for
+  240 ms. While live, its picture is made at the size it is shown (the view's zoom times the canvas's pixel ratio, 256 px
+  at least) from a copy of the preview kept for that size (made when the page is idle after the full picture, so the first
+  move does not pay for it). 240 ms after the last move it is made again at the preview size; the cache marks drafts, so
+  nothing else ever keeps one. Downloads and exports never use drafts: they draw their own bitmaps.
+- **The full picture in a worker** (`LE.applyStepsAsync` in `le-engine.js`): the engine itself loaded into a worker that
+  draws on OffscreenCanvas, for the pixel steps (light and colour, filters, sharpening, crop, blur, grain, vignette) of
+  pictures of 1 MP and more shown on screen. Same code, same numbers: the tests compare every pixel. Browsers without
+  worker canvases (Safari before 16.4; the Windows WebKit build Playwright ships) and any failure run it on the page as
+  before.
+- **No-op writes are skipped**: the photo panel's home page (`le-studio-photo.js`) and the mini bar and credit line
+  (`le-studio.js`, `le-studio-collage.js`) write only what changed. No CSS changed.
+- **No sweep for drafts** or for the full picture that replaces one (`le-feedback.js`): the change is already on screen.
+
+Measured 15 Dec 2026 (a busy machine; two runs each, before = this branch before the change), latency from a move to the
+first frame that shows a picture made for it, and the longest frames:
+
+| Case | Before: p50 / p90 / max ms, longest frames | After |
+|---|---|---|
+| Chromium 390 x 844, CPU 4x | 146 / 372 / 550, 650 ms; 126 / 177 / 375, 433 ms (a long task on every move) | 20 / 25 / 135, 200 ms; 24 / 197 / 378, 417 ms (one long task, the first move) |
+| WebKit, iPhone 13 profile | 87 / 164 / 258, 281 ms; 78 / 133 / 165, 189 ms | 39 / 129 / 192, 171 ms; 44 / 149 / 217, 236 ms |
+
+In Chromium the per-move work went from about 200 ms to about 25 ms at CPU 4x and the full picture after release no longer
+holds the page. In this WebKit build the frames are bounded by the engine itself: with nothing moving, the page's frames
+already reach 80 ms, and a bare redraw of the view canvas costs 20 to 35 ms a frame; the JavaScript of a move is 2 to 5 ms
+there. That build has no OffscreenCanvas, so its full picture after release (about 150 ms) still runs on the page; on an
+iPhone with iOS 16.4 or later it runs in the worker.

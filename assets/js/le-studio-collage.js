@@ -1708,7 +1708,7 @@
     var l = c.one();
     var s = l && l.type === 'image' && c.S.tool !== 'crop' && !c.S.preview ? sourceOf(c, l.src)
       : l && l.type === 'svg' && !c.S.preview ? svgSource(l) : null;
-    if (!s) { attrEl.hidden = true; return; }
+    if (!s) { if (!attrEl.hidden) attrEl.hidden = true; return; }
     var who = s.photographer ? c.esc(s.photographer) : (l.type === 'svg' ? 'Vector' : 'Photo');
     var whoUrl = safeUrl(s.photographerUrl);
     var pageUrl = safeUrl(s.pageUrl);

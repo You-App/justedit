@@ -482,6 +482,7 @@
 
   /* ---------- Home ---------- */
   /* card(host, { id, title, sub, icon, help, onOpen, drill, half, quick: [{ label, icon | art, help, onClick, pressed, cls }] }) */
+  function setAttr(el, name, v) { if (el.getAttribute(name) !== v) el.setAttribute(name, v); }
   function card(c, host, o) {
     var box = el('section', 'ph-card' + (o.half ? ' is-half' : '') + (o.cls ? ' ' + o.cls : ''));
     box.setAttribute('data-tool', o.id);
@@ -516,7 +517,13 @@
       box.appendChild(q);
     }
     host.appendChild(box);
-    return { el: box, head: h, quick: q, sub: function (t) { h.querySelector('small').textContent = t; if (o.drill) h.setAttribute('aria-label', o.title + (t ? ': ' + t : '') + '. Open ' + o.title); } };
+    /* Written only when it changes: this runs on every scene change (each move of a slider), and a no-op write still
+       replaces the text node, which restyled the whole panel through the shell's :has() rules. */
+    return { el: box, head: h, quick: q, sub: function (t) {
+      var sm = h.querySelector('small');
+      if (sm.textContent !== t) sm.textContent = t;
+      if (o.drill) setAttr(h, 'aria-label', o.title + (t ? ': ' + t : '') + '. Open ' + o.title);
+    } };
   }
 
   function home(c, body, img, o) {
@@ -676,7 +683,7 @@
       if (!wrap.isConnected) return;
       var l = c.L(id);
       if (!l) return;
-      var k = adjustCount(l);
+      var k = adjustCount(l), pressed = function (b, on) { if (b) setAttr(b, 'aria-pressed', String(!!on)); };
       cards.adjust.sub(k ? k + (k === 1 ? ' change' : ' changes') : 'Light, colour and detail');
       cards.filters.sub(list(filterNames(l), 'One-tap colour presets'));
       var r = recipeOf(l);
@@ -684,8 +691,8 @@
       if (cards.effects) {
         cards.effects.sub(list(effectNames(l), 'Shadow, frame'));
         var qs = cards.effects.quick;
-        qs.querySelector('[data-id=shadow]').setAttribute('aria-pressed', String(!!l.shadow));
-        qs.querySelector('[data-id=round]').setAttribute('aria-pressed', String(!!l.radius));
+        pressed(qs.querySelector('[data-id=shadow]'), l.shadow);
+        pressed(qs.querySelector('[data-id=round]'), l.radius);
       }
       cards.remove.sub(removeSub(l));
       cards.crop.sub(cropSub(l));
@@ -693,10 +700,10 @@
       cards.crop.head.classList.toggle('is-on', isCropped(l));
       var cutT = cards.remove.head.querySelector('b'), cutL = l.cutout ? 'Cut-out options' : 'Remove background';
       if (cutT.textContent !== cutL) cutT.textContent = cutL;
-      cards.remove.quick.querySelector('[data-id=plain]').setAttribute('aria-pressed', String(!!l.removeBg));
-      cards.crop.quick.querySelector('[data-id=flip]').setAttribute('aria-pressed', String(!!l.flipX));
-      [].forEach.call(cards.filters.quick ? cards.filters.quick.children : [], function (b) { b.setAttribute('aria-pressed', String(!!(l.filter && l.filter.name === b.getAttribute('data-id')))); });
-      [].forEach.call(cards.looks.quick ? cards.looks.quick.children : [], function (b) { b.setAttribute('aria-pressed', String(!!(r && r.id === b.getAttribute('data-id')))); });
+      pressed(cards.remove.quick.querySelector('[data-id=plain]'), l.removeBg);
+      pressed(cards.crop.quick.querySelector('[data-id=flip]'), l.flipX);
+      [].forEach.call(cards.filters.quick ? cards.filters.quick.children : [], function (b) { pressed(b, l.filter && l.filter.name === b.getAttribute('data-id')); });
+      [].forEach.call(cards.looks.quick ? cards.looks.quick.children : [], function (b) { pressed(b, r && r.id === b.getAttribute('data-id')); });
     };
     var off = c.scene.on ? c.scene.on('change', function () { if (!wrap.isConnected) { if (off) off(); return; } ST.homeSync(); }) : null;
     hold('home', off, wrap);

@@ -245,6 +245,84 @@ cases['recipes on a phone: a slider draws while it moves (small, once a frame), 
   await page.context().close();
 };
 
+/* The Design Studio's Adjust on a phone (le-objects.js "Live drafts", le-engine.js LE.applyStepsAsync). */
+async function studioPhoto(browser, base, h, file) {
+  const page = await phone(browser, base, '/studio/');
+  await waitGate(page);
+  await page.waitForFunction(() => window.LEStudio && window.LEStudio.scene);
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-s=open]')]);
+  await fc.setFiles(file);
+  await page.waitForFunction(() => window.LEStudio.scene.layers().length === 1, null, { timeout: 30000 });
+  await page.waitForFunction(() => { const s = window.LEStudio.scene, l = s.layers()[0], c = s._imageCache[l.id]; return c && c.canvas && c.canvas.width > 1000; }, null, { timeout: 30000 });
+  return page;
+}
+cases['Design Studio on a phone: Adjust draws screen-size drafts while it moves, then the same full picture as a fresh one, and the same download'] = async ({ browser, base, h }) => {
+  const file = await h.makeJpeg(browser, base, 4000, 3000, 'phone-preload-4000.jpg');
+  const page = await studioPhoto(browser, base, h, file);
+  await page.evaluate(() => { const S = window.LEStudio; S.scene.select([S.scene.layers()[0].id]); S.openPanel('adjust'); });
+  await page.waitForFunction(() => [...document.querySelectorAll('#sx-panel-body input[type=range]')].some((i) => /contrast/i.test(i.getAttribute('aria-label') || '')), null, { timeout: 20000 });
+  const seen = [];
+  for (let i = 1; i <= 16; i++) {
+    seen.push(await page.evaluate((v) => {
+      const s = window.LEStudio.scene, id = s.layers()[0].id, l = [...document.querySelectorAll('#sx-panel-body input[type=range]')].find((x) => /contrast/i.test(x.getAttribute('aria-label') || ''));
+      l.value = String(v); l.dispatchEvent(new Event('input', { bubbles: true }));
+      return new Promise((ok) => requestAnimationFrame(() => setTimeout(() => { const c = s._imageCache[id]; ok({ draft: !!(c && c.draft), w: c && c.canvas ? c.canvas.width : 0, live: s._isLive(id) }); }, 0)));
+    }, i * 3));
+  }
+  await page.evaluate(() => [...document.querySelectorAll('#sx-panel-body input[type=range]')].find((x) => /contrast/i.test(x.getAttribute('aria-label') || '')).dispatchEvent(new Event('change', { bubbles: true })));
+  const drafts = seen.filter((x) => x.draft);
+  h.assert(drafts.length >= 6, 'drafts while the slider moves: ' + JSON.stringify(seen.slice(0, 6)));
+  h.assert(drafts.every((x) => x.w > 0 && x.w < 1000), 'a draft is the size the photo is shown, not the preview size: ' + drafts.map((x) => x.w).join(','));
+  await page.waitForFunction(() => { const s = window.LEStudio.scene, c = s._imageCache[s.layers()[0].id]; return c && !c.draft && c.canvas.width > 1000; }, null, { timeout: 15000 });
+  const r = await page.evaluate(async () => {
+    const s = window.LEStudio.scene, id = s.layers()[0].id;
+    const read = () => { const c = s._imageCache[id].canvas; return { w: c.width, h: c.height, d: Array.from(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.filter((v, i) => i % 97 === 0)) }; };
+    const after = read();
+    const contrast = s.layers()[0].adjust.contrast;
+    /* the same picture made from nothing, once on this thread and once by the worker */
+    const fresh = async (worker) => { window.LE._stepsWorker = worker; s._clearBitmaps(); s._mark(); await new Promise((ok) => { const t = setInterval(() => { const c = s._imageCache[id]; if (c && c.canvas && !c.draft) { clearInterval(t); ok(); } }, 30); }); return read(); };
+    const main = await fresh(false), work = await fresh(true);
+    delete window.LE._stepsWorker;
+    const same = (a, b) => a.w === b.w && a.h === b.h && a.d.length === b.d.length && a.d.every((v, i) => v === b.d[i]);
+    return { contrast, size: after.w, releaseSame: same(after, main), workerSame: same(work, main) };
+  });
+  h.assert(r.contrast === 48, 'the last value is kept: ' + r.contrast);
+  h.assert(r.releaseSame, 'the picture left after the drag is the full picture, pixel for pixel (' + r.size + ' px)');
+  h.assert(r.workerSame, 'the worker makes the same picture as the page');
+  const dragged = await h.capture(page, () => page.evaluate(() => window.LEStudio.exportImage({ format: 'png' })));
+  await page.context().close();
+  /* the same edit made in one step, never dragged */
+  const p2 = await studioPhoto(browser, base, h, file);
+  await p2.evaluate(() => { const s = window.LEStudio.scene, l = s.layers()[0]; s.update(l.id, { adjust: Object.assign({}, l.adjust || {}, { contrast: 48 }) }); });
+  await p2.waitForTimeout(500);
+  const direct = await h.capture(p2, () => p2.evaluate(() => window.LEStudio.exportImage({ format: 'png' })));
+  h.assert(dragged.size > 1000 && Buffer.compare(dragged.buf, direct.buf) === 0, 'the download is the same file whether the slider was dragged or set (' + dragged.size + ' / ' + direct.size + ' bytes)');
+  h.assert.noErrors(p2);
+  await p2.context().close();
+};
+
+cases['engine: LE.applyStepsAsync (the pixel worker) gives exactly the pixels of LE.applySteps'] = async ({ browser, base, h }) => {
+  const page = await h.open(browser, base, '/studio/', 'desktop');
+  const r = await page.evaluate(async () => {
+    const W = 1300, H = 900; let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const src = document.createElement('canvas'); src.width = W; src.height = H; const x = src.getContext('2d');
+    const im = x.createImageData(W, H); for (let i = 0; i < im.data.length; i++) im.data[i] = i % 4 === 3 ? 255 : (rnd() * 256) | 0; x.putImageData(im, 0, 0);
+    const sets = [[{ operation: 'adjust', parameters: { contrast: 30 } }], [{ operation: 'adjust', parameters: { contrast: -20, saturation: 30, vignette: 0.4, grain: 20, shadows: 15 } }, { operation: 'sharpen', parameters: { amount: 30 } }],
+      [{ operation: 'filter', parameters: { name: 'cinematic', intensity: 80 } }], [{ operation: 'crop', parameters: { x: 0.1, y: 0.1, w: 0.7, h: 0.6 } }, { operation: 'adjust', parameters: { exposure: 0.3, clarity: 40 } }]];
+    const out = [];
+    for (const st of sets) {
+      const a = await LE.applySteps(src, st), b = await LE.applyStepsAsync(src, st);
+      const da = a.canvas.getContext('2d').getImageData(0, 0, a.canvas.width, a.canvas.height).data, db = b.canvas.getContext('2d').getImageData(0, 0, b.canvas.width, b.canvas.height).data;
+      out.push({ worker: !!b.canvas._leWorker, same: da.length === db.length && da.every((v, i) => v === db[i]) });
+    }
+    return { out, oc: typeof OffscreenCanvas !== 'undefined' };
+  });
+  h.assert(r.out.every((x) => x.same), 'same pixels: ' + JSON.stringify(r.out));
+  if (r.oc) h.assert(r.out.every((x) => x.worker), 'the work ran in the worker where the browser has worker canvases');
+  h.assert.noErrors(page);
+  await page.context().close();
+};
+
 cases['engine: the adjust lookup tables give exactly the pixels of the full chain'] = async ({ browser, base, h }) => {
   const page = await h.open(browser, base, '/recipes/studio/', 'desktop');
   const r = await page.evaluate(async () => {
