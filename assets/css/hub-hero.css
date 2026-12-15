@@ -39,7 +39,8 @@
 .hs-eyebrow { display: inline-flex; align-items: center; gap: 10px; }
 .hs-eyebrow > i { width: 8px; height: 8px; border-radius: 50%; background: var(--k-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--k-accent) 18%, transparent); }
 .hs-eyebrow > span { padding: 3px 9px; border-radius: 99px; background: color-mix(in srgb, var(--k-ink) 7%, transparent); color: var(--k-ink); font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; }
-.hs h1 { max-width: 24ch !important; font-size: clamp(2.2rem, 1.2rem + 2.9vw, 3.9rem); line-height: 1.05; text-wrap: balance; }
+/* Hero pass, December 2026: a larger, tighter headline (2.5rem on a phone, up to 4.25rem). */
+.hs h1 { max-width: 22ch !important; font-size: clamp(2.5rem, 1.1rem + 3.3vw, 4.25rem); line-height: 1.03; letter-spacing: -0.035em; text-wrap: balance; }
 .hs .hs-answer { margin: -4px auto 4px; max-width: 56ch !important; font-size: var(--k-fs-md); color: var(--k-muted); text-wrap: balance; }
 
 /* ---------- The drop card, with the pet rising from behind it ---------- */
@@ -111,7 +112,7 @@
 .hs-drop-h { margin: 0; font: var(--k-title-weight) clamp(1.3rem, 1.1rem + 0.7vw, 1.65rem)/1.2 var(--k-font-display); letter-spacing: -0.015em; color: var(--k-ink); }
 .hs-drop-s { margin: 0; max-width: 46ch; font-size: 14px; line-height: 1.5; color: var(--k-muted); text-wrap: balance; }
 .hs-pick {
-  margin-top: 8px; display: inline-flex; align-items: center; height: 42px; padding: 0 20px; border-radius: 999px;
+  margin-top: 8px; display: inline-flex; align-items: center; height: 48px; padding: 0 24px; border-radius: 999px;
   border: var(--k-bw) solid color-mix(in srgb, var(--k-ink) 22%, transparent); background: var(--k-card-bg); color: var(--k-ink);
   font: 650 14.5px/1 var(--k-font-body); cursor: pointer; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   transition: transform 140ms var(--hs-ease), border-color 150ms ease, background-color 150ms ease;

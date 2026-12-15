@@ -564,17 +564,21 @@ cases['phone 375x812: the gradient maker tool is visible, with no sideways scrol
 };
 
 /* The studio layout on a phone: the picture stays under the header and never lies over the controls, one group shows at
-   a time behind four tabs, and Download is on screen from the start. */
+   a time behind four tabs, and Download is on screen as soon as the tool is. */
 for (const [w, hh] of [[375, 812], [390, 844]]) {
   cases['phone ' + w + 'x' + hh + ': the gradient studio shows one group at a time, keeps the picture clear of the controls and Download on screen'] = async ({ browser, base, h }) => {
     const page = await h.open(browser, base, '/gradient-maker/', 'phone', { viewport: { width: w, height: hh } });
     await page.waitForFunction(() => window.LEGradientPage && document.querySelector('.lge-bar'), null, { timeout: 15000 });
     const rect = (sel) => page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; }, sel);
     const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-    /* Before any scrolling: the picture and the labelled Download button are both on screen. */
+    /* The tool sits under the page's hero (December 2026): the hero's picture and main button fill the first screen. With
+       the tool scrolled to, its picture and the labelled Download button are both on screen. */
     h.assert.equal(await page.evaluate(() => Math.round(scrollY)), 0);
+    h.assert(await page.evaluate(() => document.querySelector('.pg-hero').getBoundingClientRect().bottom <= document.querySelector('.tw').getBoundingClientRect().top), 'the tool follows the hero');
+    await page.evaluate(() => window.scrollTo(0, document.querySelector('.tw').getBoundingClientRect().top + scrollY - 8));
+    await page.waitForTimeout(250);
     const png = await rect('[data-tw-png]'), cv = await rect('.tw-canvas');
-    h.assert(png.height >= 44 && png.top >= 0 && png.bottom <= hh, 'Download PNG is on screen without scrolling: ' + JSON.stringify(png));
+    h.assert(png.height >= 44 && png.top >= 0 && png.bottom <= hh, 'Download PNG is on screen once the tool is: ' + JSON.stringify(png));
     h.assert(/Download PNG/.test(await page.textContent('[data-tw-png]')), 'the button says what it does');
     h.assert(cv.width > 100 && cv.top >= 0 && cv.bottom <= png.top, 'the picture is on screen, above the download bar: ' + JSON.stringify(cv));
     h.assert(await fits(), 'no sideways scroll');

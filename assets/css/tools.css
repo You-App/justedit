@@ -120,8 +120,10 @@
 .tl-trust { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .tl-trust li { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 9px; border-radius: var(--tl-r-chip); background: var(--tl-chip-bg); border: var(--tl-bw) solid var(--tl-chip-edge); color: var(--tl-chip-ink); font-size: var(--text-sm); font-weight: 600; }
 .tl-trust svg { width: 15px; height: 15px; color: var(--k-ok, var(--ok)); flex: none; }
-.tl-page .breadcrumbs, .tl-page .breadcrumbs a { color: var(--ink); }
-.tl-page .breadcrumbs { opacity: 0.86; }
+/* Hero pass, December 2026: tool pages show no breadcrumb (the BreadcrumbList stays in each page's JSON-LD, and the header
+   marks the section from body[data-tl-cat]). */
+.tl-page .breadcrumbs { display: none; }
+@media (max-width: 639px) { .tl-page .tl-hero { padding-top: var(--s-4); } }
 
 /* The illustration: the tool's cut-out (assets/photos/tools/<slug>/hero.webp) on a blob of the theme's hues.
    Graphite and Folio square it off with their hard frame shadow; Paper lays it down like a print. */

@@ -226,7 +226,7 @@ def main():
         del used[:]; cv = Canvas(); ART[slug](cv); im = cv.fitted()
         for w in (1040, 640):
             o = im if w == W else im.resize((w, round(H * w / W)), Image.LANCZOS)
-            f = '%s/%s-%d.webp' % (OUT, slug, w); o.save(f, 'WEBP', quality=80 if w == W else 82, method=6, alpha_quality=90)
+            f = '%s/%s-%d.webp' % (OUT, slug, w); o.save(f, 'WEBP', quality=74 if w == W else 80, method=6, alpha_quality=90)
             print(f, os.path.getsize(f) // 1024, 'KB')
         cred['images'][slug] = {'files': [slug + '-640.webp', slug + '-1040.webp'], 'made_from': sorted(set(used)), 'license': 'As the sources (see their credits files); composition is JustEdit\'s own'}
     json.dump(cred, open(cf, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)

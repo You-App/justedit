@@ -54,9 +54,9 @@ Short, lowercase, hyphenated, one level deep, never renamed once live.
   "widget": "trust-proof",           // optional live part under the hero: trust-proof (/privacy-proof/) | it-kit (/it-teams/); see WIDGETS in build-pages.js
   "tool": "remover",                 // optional working tool on the page: see "Inline tools" below and INLINE_TOOLS in build-pages.js
   "toolOpts": { "target": "200kb" }, // optional settings for that tool on this page (reach the tool as JSON in data-tw-opts)
-  "toolLead": "…",                   // optional: the compact hero's one-line lead, instead of the summary's first sentence
+  "toolLead": "…",                   // optional: the hero's one line, instead of the summary's first sentence (or the tagline, when that sentence runs past 150 characters)
   "art": "collage",                  // hero composition, see ART in build-pages.js
-  "parents": ["photo"],              // category ids; the first live one is the breadcrumb
+  "parents": ["photo"],              // category ids; the first live one is the parent in the BreadcrumbList data and sets the header section
   "audiences": ["social"],           // audience hub ids ("Part of …")
   "does": ["…"],                     // features: 3 to 5 plain bullets
   "steps": ["…", "…", "…"],          // features: exactly 3
@@ -125,7 +125,7 @@ Several of these share pixels with an existing size (Story / Reel is 1080 × 192
 
 ## Inline tools
 
-A feature entry with `"tool"` puts the working tool on its own page: a compact hero (no picture; the gold button goes to `#tool`, the ghost button is the entry's studio launch, checked as before), then `<section class="tw" id="tool" data-tw="…">`, which the tool script fills. The scripts load deferred, only on that page; heavy engines and models load when first used, exactly as in the studio. Nothing is uploaded and the tools add no storage keys.
+A feature entry with `"tool"` puts the working tool on its own page: the feature hero (the gold button goes to `#tool`, the entry's studio launch is a text link under it, checked as before), then `<section class="tw" id="tool" data-tw="…">`, which the tool script fills. The scripts load deferred, only on that page; heavy engines and models load when first used, exactly as in the studio. Nothing is uploaded and the tools add no storage keys.
 
 | Tool | Script | Pages | "Open in" |
 | --- | --- | --- | --- |
@@ -134,7 +134,7 @@ A feature entry with `"tool"` puts the working tool on its own page: a compact h
 
 Shared parts: le-tool-kit.js (`window.LETW`: drop zone with samples and paste, lazy script loader, the studio hand-off record, download, `busy()` so a site update never reloads a page with work on it) and le-tool-pages.css (`.tw-*`). The gradient controls (stop bar, angle dial, type switch, swatches, readability line) are le-grad-editor.js and .css, shared with the studio's Gradient maker. Each tool exposes a small hook for tests (`LERemoverPage`, `LEGradientPage`); tests/inline-tools.test.js covers them. Hand-off records are `{ blob, meta }` under IndexedDB "localeditor" / "kv" / "handoff"; the cut-out adds `meta.cutout { mask, model, feather, backdrop }`, the gradient sends `{ blob: null, meta: { kind: 'gradient', spec, w, h } }`.
 
-**Studio layout** (`studioLayout: true` in `INLINE_TOOLS`, the Gradient maker): the hero is only a heading (`pg-hero-studio`, no card, no jump button) and the tool lays itself out as a workspace (`tw--studio`, `.tw-grad` rules in le-tool-pages.css). The controls are four groups in the order of the decisions: Style (shape, all shapes, ready-made), Colours (stop bar, selected colour, swatches, readability), Adjust (direction, the shape's sliders, grain and vignette), Download. From 960 px the picture and its download bar (size, Download PNG, Download SVG, Copy CSS) stay in view on the left and the groups scroll on the right. Under 960 px the picture stays pinned under the header on a solid ground, one group shows at a time behind four tabs, and a bar with Download PNG and Copy CSS stays at the bottom of the screen; the size boxes and Download SVG move into the Download tab (`applyMode` in le-tool-gradient.js). Nothing is pinned in a window shorter than 560 px except that bar. Everything is scoped to `.tw-grad`, so the studio's gradient panel keeps its own look. Tests: the phone cases in tests/inline-tools.test.js.
+**Studio layout** (`studioLayout: true` in `INLINE_TOOLS`, the Gradient maker): the page has the same feature hero as every other (its gold button opens the tool's own studio) and the tool lays itself out as a workspace (`tw--studio`, `.tw-grad` rules in le-tool-pages.css). The controls are four groups in the order of the decisions: Style (shape, all shapes, ready-made), Colours (stop bar, selected colour, swatches, readability), Adjust (direction, the shape's sliders, grain and vignette), Download. From 960 px the picture and its download bar (size, Download PNG, Download SVG, Copy CSS) stay in view on the left and the groups scroll on the right. Under 960 px the picture stays pinned under the header on a solid ground, one group shows at a time behind four tabs, and a bar with Download PNG and Copy CSS stays at the bottom of the screen; the size boxes and Download SVG move into the Download tab (`applyMode` in le-tool-gradient.js). Nothing is pinned in a window shorter than 560 px except that bar. Everything is scoped to `.tw-grad`, so the studio's gradient panel keeps its own look. Tests: the phone cases in tests/inline-tools.test.js.
 
 ## Adding a category or feature
 
@@ -211,6 +211,17 @@ Sections, in order: hero with the live editor demo, templates marquee, What are 
 - **Sizes and fingerprints appear once.** Keep writing them in `LICENSES.md` as before ("(…, 15,737,423 bytes, sha256 `…`)" in the name, "`file` (… bytes, sha256 `…`)" in the source). `render.js` lifts them out: the name cell shows the name, the leftover words as a short descriptor, and one mono line with the size and a shortened fingerprint whose button copies the full sha256; upstream files' sizes and fingerprints move into "Files and notes". A note such as "sizes and sha256 pinned in PACKS" stays as text. `tests/legal-pages.test.js` fails if a byte count or a full fingerprint is left in the page text.
 - **Hero.** Both pages use the shared full-width hero (below) with the same self-hosted Pexels photo (`assets/photos/pages/hub/legal-hero-leaves-{960,1920}.{avif,webp}`, Bruno Casttro), credited in the hero, in the Illustrations table of `LICENSES.md` and in `assets/photos/pages/credits.json`.
 - **Contents list.** The shared numbered, folding list (below), in groups: licences by kind, the policy in three parts.
+
+## The feature hero (December 2026)
+
+Every feature page and comparison page opens with the same hero (`featureHero` in build-pages.js, `.pg-ph` in pages.css). It has no card and no breadcrumb on screen: the `BreadcrumbList` stays in the JSON-LD, and `body[data-le-section]` tells the header which section the page is in (the header used to read that from the breadcrumb).
+
+- **Order.** The tool's name (a small pill), the headline, one line (`toolLead`, else the summary's first sentence, else the tagline), one filled button, an optional second way in as a text link, the privacy line, then the picture. On a phone it is centred and the picture follows the copy; from 900 px the copy is on the left and the picture on the right. The long answer-first paragraph (`.pg-answer`, the speakable one) is the "In short" block right under the hero, after the inline tool where the page has one.
+- **Type.** The display face at `clamp(2.5rem, 1.2rem + 6.4vw, 4.25rem)` on a phone and up to 4.5rem on wide screens, leading 1.02. A headline longer than 44 characters gets `pg-ph--long`, one step smaller.
+- **The picture** is small, pre-made and sized in the markup, and loads with the page (`fetchpriority="high"`, never lazy, no fade-in, so it is the first large paint). In order: the page's own art, `assets/photos/pages/hero/<slug>-640.webp` and `-1040.webp`; else the family still with the family's cut-out standing large on its edge; a page with an inline tool and no art of its own shows the cut-out alone. `sizes` is set so phones take the 640 px file.
+- **Making art.** `python scripts/gen-media/hero-art.py [slug ...]` composes a page's picture from pictures already in the repository (cut-outs, document samples, template previews, mesh gradients): a soft panel, two or three cards, and a large cut-out that breaks the panel's edge. Add a function and an entry in `ART`, add the alt text to `HERO_ART_ALT` in build-pages.js, and rebuild. Sources are listed in `assets/photos/pages/hero/credits.json`. Keep the phone file under 72 KB and the large one under 110 KB (`tests/page-heroes.test.js`).
+- **Motion.** One rise on load, finished inside 600 ms; then a slow drift on the picture and its chip, paused while off screen (`PH_JS` sets `.is-off`). Nothing moves under `prefers-reduced-motion` or the site's "Pause motion" (`html.lh-still`).
+- **Hubs.** `/photo/`, `/pdf/` and `/tools/` keep the full-width showcase hero below; the other hubs keep their card and stage, without the breadcrumb. Tool pages (`.tl-page`) and the two landing pages (`svg-shape-generator/`, `mockup-generator/`) show no breadcrumb either.
 
 ## Full-width hero and contents list (shared)
 

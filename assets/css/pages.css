@@ -485,6 +485,7 @@
    the copy is on the left and the picture on the right. Hub heroes (.pg-hero-job) keep their card. */
 .pg-kit .pg-hero { display: block; grid-template-columns: none; margin-top: var(--k-s-5); padding: 0; }
 .pg-kit .pg-hero-job { border-radius: var(--k-r-xl); border: var(--k-bw) solid var(--k-card-border); box-shadow: var(--k-card-shadow); }
+.pg-kit .pg-hero-job h1 { font-size: clamp(2.25rem, 1.1rem + 4.6vw, 3.75rem); line-height: 1.03; text-wrap: balance; }
 .pg-kit .pg-hero-grid { display: grid; gap: var(--k-s-6); align-items: center; padding: clamp(18px, 3.4vw, 56px); }
 .pg-kit .pg-hero-copy { min-width: 0; max-width: none; display: grid; gap: var(--k-s-4); justify-items: start; align-content: center; }
 .pg-kit .pg-hero h1 { margin: 0; font-size: clamp(2rem, 1.15rem + 2.9vw, 3.5rem); line-height: 1.05; letter-spacing: var(--k-display-tracking); font-weight: var(--k-display-weight); font-family: var(--k-font-display); }

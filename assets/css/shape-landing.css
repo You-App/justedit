@@ -59,10 +59,7 @@
 
 .sg-hero-in { display: grid; gap: var(--s-8); }
 .sg-hero-copy { display: grid; justify-items: center; max-width: 920px; margin: 0 auto; text-align: center; min-width: 0; }
-.sg-crumbs { margin: 0 0 var(--s-5); font-size: 13px; font-weight: 600; color: var(--muted); }
-.sg-crumbs a { color: inherit; text-decoration: none; }
-@media (hover: hover) { .sg-crumbs a:hover { color: var(--ink); text-decoration: underline; } }
-.sg-hero h1 { max-width: 13ch; margin: 0 auto var(--s-6); font-size: clamp(2.6rem, 1.2rem + 6.4vw, 6.2rem); line-height: 1.05; letter-spacing: -0.035em; font-weight: var(--hero-weight, 720); color: var(--ink); }
+.sg-hero h1 { max-width: 13ch; margin: 0 auto var(--s-6); font-size: clamp(2.6rem, 1.2rem + 6.4vw, 6.2rem); line-height: 1.02; letter-spacing: -0.035em; font-weight: var(--hero-weight, 720); color: var(--ink); }
 .sg-hero h1 em { font-size: var(--hero-accent-size, 1em); line-height: 1.05; font-style: var(--accent-style, normal); }
 :root[data-skin="lapis"] .sg-hero h1 em { color: var(--accent); font-style: italic; }
 .sg-alt { max-width: 46ch; margin: calc(-1 * var(--s-2)) auto var(--s-4); font-size: clamp(var(--text-md), 0.98rem + 0.45vw, 1.22rem); font-weight: 600; line-height: 1.4; letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; }
@@ -82,7 +79,7 @@
 .sg-hero-on .le-top .le-cta { background: var(--surface-2); border-color: var(--line); color: var(--ink); box-shadow: none; transition: none; }
 @media (hover: hover) { .sg-hero-on .le-top .le-cta:hover { background: var(--surface-3, var(--surface-2)); } }
 @media (max-width: 479px) {
-  .sg-crumbs, .sg-hero .sg-wide { display: none; }
+  .sg-hero .sg-wide { display: none; }
   .sg-alt { margin-bottom: var(--s-3); }
   .sg-lead { margin-bottom: var(--s-4); }
   .sg-hero .sg-ctas { flex-wrap: nowrap; gap: 10px; width: 100%; }

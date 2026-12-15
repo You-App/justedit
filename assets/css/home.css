@@ -2195,3 +2195,17 @@ html:not(.lh-still) .lh-demo:not(.is-saved) .lh-d-saved { opacity: 0; }
 @media (max-width: 520px) { .lh-cta > .btn { flex: 1 1 100%; justify-content: center; } }
 /* Never the thing that covers the page: a dialog inside .lh-home (the search) would be stopped on the first, see-through frame of its own opening. */
 .le-covered .lh-home :not(dialog, dialog *, [popover], [popover] *), .le-covered .lh-home :not(dialog, dialog *)::before, .le-covered .lh-home :not(dialog, dialog *)::after { animation-play-state: paused !important; }
+
+/* ---------- Hero pass (December 2026): larger type, a calmer phone hero ----------
+   On a phone the three promise chips go (the lead line says the same three things), the headline grows and tightens, and the
+   hero starts higher, so the buttons and the top of the live demo stay in the first screen. Wide screens get a larger headline. */
+@media (max-width: 599px) {
+  :root .home > .hp-hero.lh-hero { padding-top: var(--s-6); }
+  .lh-hero .lh-kicker { display: none; }
+  :root .lh-hero h1.lh-kin.lh-kin-long { font-size: clamp(2.6rem, 1rem + 6.6vw, 3.25rem); line-height: 1.02; max-width: 14ch; margin-bottom: var(--s-4); }
+  :root .lh-hero .lh-lead { font-size: 1.0625rem; line-height: 1.5; max-width: 34ch; }
+  .lh-hero .hp-cta .btn { min-height: 56px; }
+}
+@media (min-width: 960px) {
+  :root .lh-hero h1.lh-kin.lh-kin-long { font-size: clamp(3.25rem, 0.4rem + 3.9vw, 5rem); line-height: 1.02; }
+}

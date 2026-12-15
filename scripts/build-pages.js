@@ -925,7 +925,7 @@ const HERO_ART_ALT = {
 /* Which header section a page belongs to (assets/js/app.js SECTION_OF; it used to read this from the breadcrumb). */
 const NAV_SECTION = { photo: 'photo', photographers: 'photo', social: 'photo', sellers: 'photo', expert: 'photo', pdf: 'pdf', office: 'pdf', 'convert-to-pdf': 'convert', 'convert-pdf': 'convert', tools: 'tools', recipes: 'recipes' };
 function navSection(parent) { return parent ? (NAV_SECTION[parent.url.replace(/\/$/, '')] || '') : ''; }
-function withSection(html, parent) { return html.replace(/<body class="([^"]*)"(?![^>]*data-le-section)/, '<body class="$1" data-le-section="' + navSection(parent) + '"'); }
+function withSection(html, parent) { return html.replace('<body class="le-built pg-body pg-kit">', '<body data-le-section="' + navSection(parent) + '" class="le-built pg-body pg-kit">'); }
 function heroArtFor(e) {
   const b = 'assets/photos/pages/hero/' + e.url.replace(/\/$/, '');
   if (!has(b + '-640.webp') || !has(b + '-1040.webp')) return null;
@@ -2118,7 +2118,7 @@ function build(opts) {
   for (const e of site.pages) {
     let html = e.redirect ? redirectPage(e) : e.kind === 'feature' ? featurePage(site, e) : hubPage(site, e);
     const cat = catOf(e);
-    if (cat && !e.redirect) html = html.replace(/<body class="([^"]*)">/, '<body class="$1" data-cat="' + cat + '">');
+    if (cat && !e.redirect) html = html.replace(/<body( data-le-section="[^"]*")? class="([^"]*)">/, '<body$1 class="$2" data-cat="' + cat + '">');
     /* A handmade page (site.json "handmade": true) keeps its own file: its entry still feeds menus, search and sitemaps. */
     if (e.handmade) continue;
     if (write(path.join(ROOT, e.url, 'index.html'), movedLinks(site, html))) changed.push(e.url);

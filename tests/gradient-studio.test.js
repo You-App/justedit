@@ -263,8 +263,9 @@ cases['deep links: ?preset= and ?shape=; the landing page leads into the studio 
   const cta = page.locator('.pg-hero .btn-gold');
   h.assert(/Open the gradient studio/.test(await cta.textContent()) && /\/gradient-maker\/studio\/$/.test(await cta.evaluate((a) => a.href)) && await cta.isVisible(), 'the hero\'s main button opens the studio');
   h.assert(await page.isVisible('.pg-hero a[href*="studio/?tool=gradient-maker"]'), 'the Design Studio button is still there');
-  const pic = await page.evaluate(() => { const r = document.querySelector('.tw-canvas').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, vh: innerHeight }; });
-  h.assert(pic.top < pic.vh / 2 && pic.bottom <= pic.vh, 'the quick maker\'s picture starts in the top half and is whole on the first screen: ' + JSON.stringify(pic));
+  /* The quick maker sits right under the hero (December 2026): its card starts inside the first screen and a half, and its picture fits one screen. */
+  const pic = await page.evaluate(() => { const r = document.querySelector('.tw-canvas').getBoundingClientRect(), t = document.querySelector('.tw').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, card: t.top, hero: document.querySelector('.pg-hero').getBoundingClientRect().bottom, vh: innerHeight }; });
+  h.assert(pic.card >= pic.hero && pic.card < pic.vh * 1.5 && pic.bottom - pic.top <= pic.vh, 'the quick maker follows the hero and its picture fits one screen: ' + JSON.stringify(pic));
   h.assert(/Quick maker/.test(await page.textContent('.gs-bar-l')) && /Open the full studio/.test(await page.textContent('[data-gs-full]')), 'the tool says it is the quick one and links to the full studio');
   await page.click('.lge-types [data-type="radial"]');
   await page.evaluate(() => LEGradientPage.setSize(1080, 1350));
