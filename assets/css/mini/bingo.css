@@ -154,3 +154,124 @@
 .mp-bingo .bg-sl { flex: none; margin-right: 0.3em; font-size: 0.7em; font-weight: var(--bg-wt); color: var(--bg-a-text); line-height: 1; }
 /* words need air at the sides of a square */
 .mp-bingo.bg-k-words .bg-cell { padding: 0.8mm 1.7mm; }
+
+/* ---------- the picture by the title ---------- */
+.mp-bingo .bg-art { flex: none; max-width: none; object-fit: contain; }
+.mp-bingo .bg-artgap { flex: none; display: block; }
+.mp-bingo .bg-ticket .bg-art { margin-right: -1mm; }
+
+/* ---------- design styles (docs/MINIAPPS.md, "Design styles") ----------
+   A page in a style has .bg-lk, .mp-look and .mp-look-<id>; the card is drawn by the style. --bg-head is the style's
+   heading face, used for the title, the numbers and the letters; words are in its body face, bold. The card stays white
+   and every number and word dark, so the cards are as easy to read and mark in print as the originals. */
+.mp-bingo.bg-lk .bg-title, .mp-bingo.bg-lk .bg-n, .mp-bingo.bg-lk .bg-letter, .mp-bingo.bg-lk .bg-ft, .mp-bingo.bg-lk .bg-m.bg-ft,
+.mp-bingo.bg-lk .bg-clabel, .mp-bingo.bg-lk .bg-bh, .mp-bingo.bg-lk .bg-bc, .mp-bingo.bg-lk .bg-sl, .mp-bingo.bg-lk .bg-no { font-family: var(--bg-head); }
+.mp-bingo.bg-lk .bg-card { background: #FFFFFF; color: var(--mp-ink); border: 0.3mm solid var(--mp-ink); border-radius: 2mm; }
+.mp-bingo.bg-lk .bg-grid, .mp-bingo.bg-lk .bg-letters { gap: var(--bg-tile); }
+.mp-bingo.bg-lk .bg-grid { border-left: 0.3mm solid var(--mp-ink); border-top: 0.3mm solid var(--mp-ink); }
+.mp-bingo.bg-lk .bg-cell { border-right: 0.3mm solid var(--mp-ink); border-bottom: 0.3mm solid var(--mp-ink); }
+.mp-bingo.bg-lk .bg-blank { background: var(--mp-soft); }
+.mp-bingo.bg-lk .bg-letter { color: var(--mp-accent-deep); }
+.mp-bingo.bg-lk .bg-letter > span { width: var(--bg-lh); height: var(--bg-lh); }
+.mp-bingo.bg-free-solid .bg-cell.bg-free { background: var(--bg-a); color: var(--bg-a-on); }
+.mp-bingo.bg-free-soft .bg-cell.bg-free { background: var(--bg-a-soft); color: var(--bg-a-text); }
+.mp-bingo.bg-lk .bg-bar { flex: none; display: flex; gap: 0.6mm; width: 40%; margin-left: auto; margin-right: auto; }
+.mp-bingo.bg-lk .bg-bar > i { flex: 1 1 0; display: block; border-radius: 9mm; }
+.mp-bingo.bg-lk .bg-bar0 { background: var(--bg-a); }
+.mp-bingo.bg-lk .bg-bar1 { background: var(--bg-b); }
+.mp-bingo.bg-lk .bg-bar2 { background: var(--mp-accent-2); }
+.mp-bingo.bg-lk .bg-chead { border-bottom-color: var(--mp-accent); }
+
+/* Colour pop: a sticker card with a sunny shadow, a colour for every column, round letter badges */
+.mp-bingo.mp-look-colour-pop .bg-card { border: 0.6mm solid var(--mp-ink); border-radius: 4mm; box-shadow: 1.4mm 1.4mm 0 var(--bg-b); }
+.mp-bingo.mp-look-colour-pop .bg-grid, .mp-bingo.mp-look-colour-pop .bg-cell { border: 0; }
+.mp-bingo.mp-look-colour-pop .bg-cell { border-radius: 2mm; }
+.mp-bingo.mp-look-colour-pop .bg-cell.bg-c0 { background: var(--bg-c0s); }
+.mp-bingo.mp-look-colour-pop .bg-cell.bg-c1 { background: var(--bg-c1s); }
+.mp-bingo.mp-look-colour-pop .bg-cell.bg-c2 { background: var(--bg-c2s); }
+.mp-bingo.mp-look-colour-pop .bg-cell.bg-c3 { background: var(--bg-c3s); }
+.mp-bingo.mp-look-colour-pop .bg-cell.bg-c4 { background: var(--bg-c4s); }
+.mp-bingo.mp-look-colour-pop .bg-cell.bg-free { background: var(--bg-a); }
+.mp-bingo.mp-look-colour-pop .bg-cell.bg-blank { background: transparent; border: 0.25mm dashed var(--mp-line); }
+.mp-bingo.mp-look-colour-pop .bg-letter > span { border-radius: 50%; font-size: 0.82em; }
+.mp-bingo.mp-look-colour-pop .bg-letter.bg-c0 > span { background: var(--bg-c0); color: var(--bg-c0o); }
+.mp-bingo.mp-look-colour-pop .bg-letter.bg-c1 > span { background: var(--bg-c1); color: var(--bg-c1o); }
+.mp-bingo.mp-look-colour-pop .bg-letter.bg-c2 > span { background: var(--bg-c2); color: var(--bg-c2o); }
+.mp-bingo.mp-look-colour-pop .bg-letter.bg-c3 > span { background: var(--bg-c3); color: var(--bg-c3o); }
+.mp-bingo.mp-look-colour-pop .bg-letter.bg-c4 > span { background: var(--bg-c4); color: var(--bg-c4o); }
+.mp-bingo.mp-look-colour-pop .bg-bar2 { background: #2CC6A0; }
+
+/* Comic: heavy outlines, a yellow caption box for the title, hard shadows */
+.mp-bingo.mp-look-comic .bg-card { border: 0.8mm solid var(--mp-ink); border-radius: 1.2mm; box-shadow: 1.6mm 1.6mm 0 var(--mp-ink); }
+.mp-bingo.mp-look-comic .bg-head { border: 0.5mm solid var(--mp-ink); background: #FFD21F; }
+.mp-bingo.mp-look-comic .bg-title { color: var(--mp-ink); letter-spacing: 0.04em; }
+.mp-bingo.mp-look-comic .bg-head .bg-sub { color: var(--mp-ink); }
+.mp-bingo.mp-look-comic .bg-letters { border-left: 0.5mm solid var(--mp-ink); border-top: 0.5mm solid var(--mp-ink); }
+.mp-bingo.mp-look-comic .bg-letter { border-right: 0.5mm solid var(--mp-ink); background: var(--bg-a); color: var(--bg-a-on); letter-spacing: 0.04em; }
+.mp-bingo.mp-look-comic .bg-grid { border-left-width: 0.5mm; border-top-width: 0.5mm; }
+.mp-bingo.mp-look-comic .bg-cell { border-right-width: 0.5mm; border-bottom-width: 0.5mm; }
+.mp-bingo.mp-look-comic .bg-n { letter-spacing: 0.03em; }
+.mp-bingo.mp-look-comic .bg-ticket .bg-head { border: 0; border-bottom: 0.5mm solid var(--mp-ink); }
+
+/* Gradient: soft colour, round tiles and a gradient for the letters and the free square */
+.mp-bingo.mp-look-gradient .bg-card { border: 0.3mm solid var(--mp-line); border-radius: 5mm; box-shadow: 0 1mm 3.5mm rgba(24, 20, 47, 0.12); }
+.mp-bingo.mp-look-gradient .bg-grid, .mp-bingo.mp-look-gradient .bg-cell { border: 0; }
+.mp-bingo.mp-look-gradient .bg-cell { border-radius: 2.4mm; background: var(--mp-accent-soft); }
+.mp-bingo.mp-look-gradient .bg-cell.bg-alt { background: var(--mp-soft); }
+.mp-bingo.mp-look-gradient .bg-cell.bg-free { background-image: linear-gradient(135deg, var(--mp-accent), var(--mp-accent-3)); color: #FFFFFF; }
+.mp-bingo.mp-look-gradient .bg-cell.bg-blank { background: transparent; border: 0.25mm dashed var(--mp-line); }
+.mp-bingo.mp-look-gradient .bg-letter > span { border-radius: 2mm; background-image: linear-gradient(135deg, var(--mp-accent), var(--mp-accent-2)); color: #FFFFFF; font-size: 0.8em; }
+.mp-bingo.mp-look-gradient .bg-bar { height: 1.4mm; background-image: linear-gradient(90deg, var(--mp-accent), var(--mp-accent-2), var(--mp-accent-3)); border-radius: 9mm; }
+.mp-bingo.mp-look-gradient .bg-bar > i { visibility: hidden; }
+.mp-bingo.mp-look-gradient .bg-title { letter-spacing: -0.02em; }
+
+/* Watercolour: a painted feel, soft lines and a serif with character */
+.mp-bingo.mp-look-watercolour .bg-card { border: 0.3mm solid var(--mp-line); border-radius: 3mm 6mm 4mm 7mm; }
+.mp-bingo.mp-look-watercolour .bg-title { color: var(--mp-accent-deep); }
+.mp-bingo.mp-look-watercolour .bg-grid { border-color: var(--mp-line); }
+.mp-bingo.mp-look-watercolour .bg-cell { border-color: var(--mp-line); }
+.mp-bingo.mp-look-watercolour .bg-letter > span { border-radius: 50%; background: var(--mp-accent-soft); color: var(--mp-accent-deep); }
+.mp-bingo.mp-look-watercolour .bg-cell.bg-alt { background: #FBFDFD; }
+
+/* Origami: a folded corner, a ribbon for the title and faceted letters */
+.mp-bingo.mp-look-origami .bg-card { border: 0; border-radius: 0; box-shadow: 0 0 0 0.3mm var(--mp-line); }
+.mp-bingo.mp-look-origami .bg-card::after { content: ""; position: absolute; top: 0; right: 0; width: 0; height: 0; border-style: solid; border-width: 0 5mm 5mm 0; border-color: transparent var(--mp-paper) var(--mp-line) transparent; }
+.mp-bingo.mp-look-origami .bg-head { background-image: linear-gradient(170deg, var(--mp-accent) 0, var(--mp-accent) 60%, var(--mp-accent-deep) 60%, var(--mp-accent-deep) 100%); }
+.mp-bingo.mp-look-origami .bg-title, .mp-bingo.mp-look-origami .bg-head .bg-sub { color: var(--mp-accent-ink); }
+.mp-bingo.mp-look-origami .bg-letter { color: var(--mp-accent-ink); }
+.mp-bingo.mp-look-origami .bg-letter > span { width: 100%; height: 100%; background-image: linear-gradient(135deg, var(--mp-accent) 0, var(--mp-accent) 50%, var(--mp-accent-deep) 50%, var(--mp-accent-deep) 100%); }
+.mp-bingo.mp-look-origami .bg-cell.bg-alt { background: var(--mp-soft); }
+.mp-bingo.mp-look-origami .bg-ticket .bg-head { background: none; border-bottom: 0.6mm solid var(--mp-accent); }
+.mp-bingo.mp-look-origami .bg-ticket .bg-title, .mp-bingo.mp-look-origami .bg-ticket .bg-head .bg-sub { color: var(--mp-ink); }
+
+/* Minimal: hairlines and one colour */
+.mp-bingo.mp-look-minimal .bg-card { border: 0.25mm solid var(--mp-ink); border-radius: 0; }
+.mp-bingo.mp-look-minimal .bg-title { letter-spacing: -0.02em; }
+.mp-bingo.mp-look-minimal .bg-letter { color: var(--mp-ink); border-bottom: 0.6mm solid var(--mp-accent); letter-spacing: 0.1em; font-size: 0.8em; }
+.mp-bingo.mp-look-minimal .bg-grid { border-left-width: 0.22mm; border-top-width: 0.22mm; }
+.mp-bingo.mp-look-minimal .bg-cell { border-right-width: 0.22mm; border-bottom-width: 0.22mm; }
+
+/* Japanese: white space, thin ink lines and one red accent */
+.mp-bingo.mp-look-japanese .bg-card { border-radius: 0; }
+.mp-bingo.mp-look-japanese .bg-letter { color: var(--mp-accent-deep); }
+.mp-bingo.mp-look-japanese .bg-letter > span { border: 0.3mm solid var(--mp-accent); border-radius: 0.8mm; }
+.mp-bingo.mp-look-japanese .bg-grid, .mp-bingo.mp-look-japanese .bg-cell { border-color: var(--mp-ink); }
+
+/* Paper: warm paper, a soft serif and dashed edges */
+.mp-bingo.mp-look-paper .bg-card { border: 0.3mm dashed var(--mp-muted); border-radius: 1.5mm; background: #FFFDF8; }
+.mp-bingo.mp-look-paper .bg-title { color: var(--mp-ink); }
+.mp-bingo.mp-look-paper .bg-letter { color: var(--mp-accent-deep); }
+.mp-bingo.mp-look-paper .bg-letter > span { border-bottom: 0.5mm solid var(--mp-accent); }
+.mp-bingo.mp-look-paper .bg-grid, .mp-bingo.mp-look-paper .bg-cell { border-color: var(--mp-muted); }
+.mp-bingo.mp-look-paper .bg-cell.bg-alt { background: #FBF5E8; }
+
+/* save ink in a style: tiles get an outline in place of their colour */
+.mp-bingo.bg-lk.bg-ink.mp-look-colour-pop .bg-cell, .mp-bingo.bg-lk.bg-ink.mp-look-gradient .bg-cell { border: 0.3mm solid var(--bg-a-text); }
+.mp-bingo.bg-lk.bg-ink .bg-card { box-shadow: none; }
+.mp-bingo.bg-lk.bg-ink .bg-letter > span { border: 0.3mm solid var(--bg-a-text); background-image: none; }
+.mp-bingo.bg-lk.bg-ink.mp-look-origami .bg-head, .mp-bingo.bg-lk.bg-ink.mp-look-comic .bg-head { background-image: none; border: 0.3mm solid var(--mp-ink); }
+/* numbers in a style: lining figures, and the call board on white over any decoration */
+.mp-bingo.bg-lk .bg-n, .mp-bingo.bg-lk .bg-bc, .mp-bingo.bg-lk .bg-sl { font-variant-numeric: lining-nums; }
+.mp-bingo.bg-lk .bg-board, .mp-bingo.bg-lk .bg-slips { background: #FFFFFF; }
+.mp-bingo.mp-look-paper .bg-board, .mp-bingo.mp-look-paper .bg-slips { background: #FFFDF8; }
+.mp-bingo.mp-look-japanese .bg-n, .mp-bingo.mp-look-japanese .bg-bc:not(.bg-bh), .mp-bingo.mp-look-japanese .bg-sl { font-family: var(--mp-body-font); font-weight: 700; }
