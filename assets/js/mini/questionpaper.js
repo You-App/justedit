@@ -1587,6 +1587,8 @@
   /* ---------- ready-made layouts: a template's look, put on the questions already on the paper ---------- */
   var LAYOUT_KEYS = ['look', 'decor', 'header', 'secStyle', 'numStyle', 'optStyle', 'marksStyle', 'columns', 'numbering', 'totals', 'border', 'frame', 'answerLines', 'lineStyle', 'ruleGap', 'font', 'size', 'spacing', 'gap', 'accent', 'footer', 'pto'];
   var DEF = null, LAYOUT_PICS = {};
+  /* what a person writes on a paper, as opposed to how it looks */
+  var CONTENT_KEYS = ['sections', 'instructions', 'school', 'tagline', 'exam', 'subject', 'klass', 'date', 'time', 'maxMarks', 'code', 'setLabel', 'logo', 'showName', 'showRoll', 'showSection', 'showScore', 'answerKey', 'lang', 'sets', 'shuffleQuestions', 'shuffleOptions', 'seed'];
   function isDeva(f) { return /Devanagari/.test(String(f || '')); }
   function layoutPatch(s, tid) {
     var t = M.templateSpec(DEF, tid), p = {};
@@ -2452,6 +2454,27 @@
       label: 'Write the questions with ChatGPT, Gemini or Grok',
       addLabel: 'Add to the paper',
       replaceLabel: 'Replace the questions'
+    },
+    /* carry(prev, next, { from, to }): opening another template keeps what the person made (questions, heading details,
+       answer key), but only what they changed from the template they came from, so an untouched sample gives way to the
+       new template's sample. The new template's layout and look always come in. */
+    carry: function (prev, next, info) {
+      if (!prev || !next) return next;
+      var from = info && info.from && DEF.templates.some(function (t) { return t.id === info.from; }) ? M.templateSpec(DEF, info.from) : M.clean(DEF, null);
+      var out = M.clone(next), kept = false;
+      CONTENT_KEYS.forEach(function (k) {
+        if (!Object.prototype.hasOwnProperty.call(prev, k)) return;
+        if (JSON.stringify(prev[k]) === JSON.stringify(from[k])) return;
+        out[k] = M.clone(prev[k]); kept = true;
+      });
+      if (!kept) return next;
+      /* questions that are kept bring their language with them */
+      if (JSON.stringify(out.sections) === JSON.stringify(prev.sections)) out.lang = prev.lang;
+      /* Hindi words keep a Devanagari font behind them */
+      if (out.lang === 'hi' && !isDeva(out.font)) out.font = isDeva(prev.font) ? prev.font : 'Noto Serif Devanagari';
+      if (out.lang === 'en' && isDeva(out.font) && !isDeva(prev.font)) out.font = prev.font;
+      if (out.lang === 'hi' && out.optStyle !== 'ka' && out.optStyle !== 'bubble') out.optStyle = 'ka';
+      return out;
     },
     clean: function (s) {
       s.sets = Math.round(M.clamp(M.num(s.sets, 1), 1, 4));

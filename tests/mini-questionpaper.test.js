@@ -241,6 +241,28 @@ cases['old saved work opens: new settings take their defaults and the questions 
   h.assert.noErrors(page);
 };
 
+cases['carry: another template keeps what the person changed and takes the new layout; an untouched sample gives way'] = async ({ browser, base, h }) => {
+  const page = await preview(browser, base, h);
+  const r = await page.evaluate(() => {
+    const M = window.LE.mini, def = M.get('questionpaper');
+    const prev = M.templateSpec(def, 'unit-test'), next = M.templateSpec(def, 'pop-maths');
+    const untouched = def.carry(prev, next, { from: 'unit-test', to: 'pop-maths' });
+    const mine = M.clone(prev);
+    mine.school = 'Hilltop School'; mine.sections[0].questions[0].text = 'My own question?'; mine.answerKey = true;
+    const kept = M.clean(def, def.carry(mine, next, { from: 'unit-test', to: 'pop-maths' }));
+    const hi = M.clone(M.templateSpec(def, 'hindi-paper')); hi.sections[0].note = 'अपठित गद्यांश पढ़िए';
+    const toEn = M.clean(def, def.carry(hi, M.templateSpec(def, 'minimal-physics'), { from: 'hindi-paper', to: 'minimal-physics' }));
+    return { same: untouched === next, school: kept.school, q: kept.sections[0].questions[0].text, key: kept.answerKey, exam: kept.exam, look: kept.look, header: kept.header, hiFont: toEn.font, hiLang: toEn.lang, hiQ: toEn.sections[0].title };
+  });
+  h.assert(r.same, 'an untouched sample gives way to the new template as it is');
+  h.assert.equal(r.school + '|' + r.q + '|' + r.key, 'Hilltop School|My own question?|true', 'the changed school, questions and answer key are kept');
+  h.assert.equal(r.exam, 'My Maths Test', 'what was not changed comes from the new template');
+  h.assert.equal(r.look + '|' + r.header, 'colour-pop|card', 'the new layout and style come in');
+  h.assert.equal(r.hiLang + '|' + r.hiQ, 'hi|खंड क', 'a Hindi paper keeps its language and questions');
+  h.assert(/Devanagari/.test(r.hiFont), 'and a Devanagari font (' + r.hiFont + ')');
+  h.assert.noErrors(page);
+};
+
 cases['styles: every style dresses every part, with long text, and nothing leaves the page'] = async ({ browser, base, h }) => {
   const page = await preview(browser, base, h);
   const bad = await page.evaluate(async () => {
