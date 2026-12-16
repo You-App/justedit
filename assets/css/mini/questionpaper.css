@@ -107,3 +107,230 @@
 .mp-questionpaper .qp-k-or { font-weight: 700; margin-right: 1.5mm; }
 .mp-questionpaper .qp-k-blank { display: inline-block; width: 30mm; max-width: 100%; height: 0.85em; border-bottom: 0.2mm solid var(--qp-ruleink); }
 .mp-questionpaper .qp-key-total { margin-top: 2.4mm; padding-top: 1mm; border-top: 0.2mm solid var(--mp-line); text-align: right; font-weight: 700; }
+
+/* ======================================================================================================================
+   Layout choices beyond the classic paper. The page has classes for each choice: qp-h-<heading>, qp-s-<section heading>,
+   qp-n-<number style>, qp-o-<option letters>, qp-m-<marks>, qp-l-<answer space>, qp-f-<border>. The page also sets
+   --qp-head (the heading face), --qp-soft and --qp-tint (pale shades of the heading colour), --qp-on (text on the heading
+   colour) and --qp-deep (the heading colour, dark enough for text). The classic choices draw exactly as before.
+   ====================================================================================================================== */
+.mp-questionpaper .qp-tagline { margin-top: 0.6mm; font-size: 0.86em; line-height: 1.3; color: var(--mp-muted); }
+.mp-questionpaper .qp-school, .mp-questionpaper .qp-exam, .mp-questionpaper .qp-c-title, .mp-questionpaper .qp-sec-title, .mp-questionpaper .qp-key-title { font-family: var(--qp-head); }
+
+/* ---------- borders ---------- */
+.mp-questionpaper.qp-f-double .qp-frame.qp-bordered { border: 1.3mm double var(--mp-accent); }
+.mp-questionpaper.qp-f-round .qp-frame.qp-bordered { border-width: 0.5mm; border-radius: 4mm; }
+.mp-questionpaper.qp-f-dashed .qp-frame.qp-bordered { border-style: dashed; border-width: 0.45mm; }
+
+/* ---------- heading: banner ---------- */
+.mp-questionpaper .qp-banner { display: flex; align-items: center; gap: 4mm; padding: 4mm 5mm; border-radius: 2.5mm; background: var(--mp-accent); color: var(--qp-on); }
+.mp-questionpaper .qp-banner .qp-logo { flex: none; width: 16mm; height: 16mm; padding: 1mm; border-radius: 2mm; background: #FFFFFF; }
+.mp-questionpaper .qp-bn-main { flex: 1 1 0; min-width: 0; }
+.mp-questionpaper .qp-banner .qp-school { font-size: 1.65em; font-weight: 700; line-height: 1.15; color: var(--qp-on); }
+.mp-questionpaper .qp-banner .qp-tagline { color: var(--qp-on); opacity: 0.85; }
+.mp-questionpaper .qp-banner .qp-exam { margin-top: 1mm; font-size: 1.1em; }
+.mp-questionpaper .qp-banner .qp-set { flex: none; align-self: center; border-color: var(--qp-on); }
+.mp-questionpaper .qp-chips { display: flex; flex-wrap: wrap; gap: 1.6mm; margin-top: 2.4mm; }
+.mp-questionpaper .qp-chip { display: inline-flex; align-items: baseline; gap: 1.4mm; max-width: 100%; padding: 0.7mm 2.6mm 0.9mm; border-radius: 99mm; background: var(--qp-tint); line-height: 1.3; }
+.mp-questionpaper .qp-chip-k { flex: none; font-size: 0.76em; letter-spacing: 0.04em; text-transform: uppercase; color: var(--mp-muted); }
+.mp-questionpaper .qp-chip-v { min-width: 0; font-weight: 700; }
+.mp-questionpaper.qp-hi .qp-chip-k { text-transform: none; letter-spacing: 0; }
+
+/* ---------- heading: card ---------- */
+.mp-questionpaper .qp-card { display: flex; align-items: center; gap: 4mm; padding: 3.6mm 4.4mm; border-radius: 4mm; background: var(--qp-tint); border: 0.3mm solid var(--qp-soft); }
+.mp-questionpaper .qp-card .qp-logo { flex: none; width: 17mm; height: 17mm; border-radius: 50%; object-fit: contain; background: #FFFFFF; }
+.mp-questionpaper .qp-card .qp-school { font-size: 1.5em; font-weight: 700; line-height: 1.15; color: var(--qp-deep); }
+.mp-questionpaper .qp-card .qp-exam { margin-top: 0.8mm; font-size: 1.12em; font-weight: 700; }
+.mp-questionpaper .qp-card .qp-chips { margin-top: 1.8mm; }
+.mp-questionpaper .qp-card .qp-chip { background: #FFFFFF; }
+.mp-questionpaper .qp-badge { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 19mm; height: 19mm; border-radius: 50%; background: var(--mp-accent); color: var(--qp-on); text-align: center; line-height: 1.05; }
+.mp-questionpaper .qp-badge-v { max-width: 16mm; overflow: hidden; font-family: var(--qp-head); font-size: 1.55em; font-weight: 700; white-space: nowrap; }
+.mp-questionpaper .qp-badge-set { font-size: 0.95em; white-space: normal; }
+.mp-questionpaper .qp-badge-k { font-size: 0.72em; letter-spacing: 0.05em; text-transform: uppercase; }
+.mp-questionpaper .qp-card .qp-set { margin-left: auto; }
+.mp-questionpaper.qp-h-card .qp-student, .mp-questionpaper.qp-h-banner .qp-student { margin-top: 3.6mm; }
+
+/* ---------- section headings: band, label, title and line ---------- */
+.mp-questionpaper .qp-sec.qp-sec2 { display: block; }
+.mp-questionpaper .qp-sec-bar { display: flex; align-items: center; gap: 3mm; min-width: 0; }
+.mp-questionpaper .qp-sec2 .qp-sec-title { flex: 0 1 auto; min-width: 0; text-align: left; }
+.mp-questionpaper .qp-sec-gap { flex: 1 1 0; }
+.mp-questionpaper .qp-sec-fill { flex: 1 1 0; min-width: 6mm; height: 0; border-top: 0.3mm solid var(--mp-accent); opacity: 0.55; }
+.mp-questionpaper .qp-sec2 .qp-sec-total { flex: none; }
+.mp-questionpaper .qp-sec2 .qp-sec-note { margin-top: 0.8mm; text-align: left; }
+.mp-questionpaper .qp-sec2 .qp-sec-note.qp-in-bar { margin-top: 0; flex: 0 1 auto; min-width: 0; }
+.mp-questionpaper.qp-s-band .qp-sec-bar { padding: 1.3mm 2.6mm 1.4mm; border-left: 1.1mm solid var(--mp-accent); border-radius: 0.8mm; background: var(--qp-tint); }
+.mp-questionpaper.qp-s-band .qp-sec2 .qp-sec-note { padding: 0 2.6mm 0 3.7mm; }
+.mp-questionpaper:not(.mp-look).qp-s-pill .qp-sec-title { padding: 0.5mm 3.2mm 0.7mm; border-radius: 99mm; background: var(--mp-accent); color: var(--qp-on); }
+.mp-questionpaper.qp-s-line .qp-sec-title { color: var(--qp-deep); }
+
+/* ---------- numbers in a circle or a box ---------- */
+.mp-questionpaper.qp-n-circle .qp-num, .mp-questionpaper.qp-n-box .qp-num { text-align: right; }
+.mp-questionpaper .qp-nb { display: inline-block; min-width: 1.6em; height: 1.6em; padding: 0 0.3em; box-sizing: border-box; border-radius: 99mm; background: var(--mp-accent); color: var(--qp-on); font-size: 0.82em; line-height: 1.6em; text-align: center; vertical-align: 0.05em; }
+.mp-questionpaper.qp-n-box .qp-nb { border-radius: 0.6mm; background: none; border: 0.3mm solid currentColor; color: var(--mp-ink); line-height: calc(1.6em - 0.6mm); }
+
+/* ---------- option letters to colour in ---------- */
+.mp-questionpaper.qp-o-bubble .qp-opt { grid-template-columns: 2.1em minmax(0, 1fr); align-items: start; }
+.mp-questionpaper.qp-o-bubble .qp-opt-l { display: inline-block; width: 1.45em; height: 1.45em; box-sizing: border-box; border: 0.3mm solid var(--mp-accent); border-radius: 50%; color: var(--qp-deep); font-size: 0.78em; font-weight: 700; line-height: calc(1.45em - 0.6mm); text-align: center; margin-top: 0.12em; }
+
+/* ---------- marks in a soft label ---------- */
+.mp-questionpaper .qp-mb { display: inline-block; padding: 0.15em 0.6em 0.2em; border-radius: 99mm; background: var(--qp-tint); color: var(--qp-deep); font-size: 0.8em; font-weight: 700; line-height: 1.35; white-space: nowrap; }
+
+/* ---------- answer space: dotted lines, a box or squares ---------- */
+.mp-questionpaper.qp-l-dots .qp-line { border-bottom: 0.4mm dotted var(--qp-ruleink); }
+.mp-questionpaper .qp-ans { box-sizing: border-box; border-left: 0.25mm solid var(--qp-ruleink); border-right: 0.25mm solid var(--qp-ruleink); border-bottom: 0; }
+.mp-questionpaper .qp-ans.qp-line-x { height: var(--qp-rule); }
+.mp-questionpaper .qp-ans-first { margin-top: 1mm; border-top: 0.25mm solid var(--qp-ruleink); border-radius: 2mm 2mm 0 0; }
+.mp-questionpaper .qp-ans-last { border-bottom: 0.25mm solid var(--qp-ruleink); border-radius: 0 0 2mm 2mm; }
+.mp-questionpaper .qp-ans-first.qp-ans-last { border-radius: 2mm; }
+.mp-questionpaper .qp-ans-top { border-top: 0.25mm dashed var(--qp-ruleink); }
+.mp-questionpaper .qp-ans-end { border-bottom: 0.25mm dashed var(--qp-ruleink); }
+.mp-questionpaper.qp-l-grid .qp-ans { border-radius: 0; background-image: linear-gradient(rgba(120, 130, 160, 0.32) 0.2mm, transparent 0.2mm), linear-gradient(90deg, rgba(120, 130, 160, 0.32) 0.2mm, transparent 0.2mm); background-size: calc(var(--qp-rule) / 2) calc(var(--qp-rule) / 2); background-position: -0.1mm -0.1mm; }
+
+/* while a question with parts is typed on the page, its text is shown whole in the first row */
+.mp-questionpaper .qp-q:has([data-ed-on]) > .qp-part-row { display: none; }
+
+/* ======================================================================================================================
+   Design styles (docs/MINIAPPS.md, "Design styles"): the faces and colours come from the page variables; here each
+   style shapes the paper's own parts. Every rule starts .mp-questionpaper.mp-look so it wins over the plain paper.
+   ====================================================================================================================== */
+.mp-questionpaper.mp-look { --qp-ruleink: var(--mp-line); }
+.mp-questionpaper.mp-look .qp-school { color: var(--mp-accent-deep); }
+.mp-questionpaper.mp-look .qp-banner .qp-school { color: var(--mp-accent-ink); }
+.mp-questionpaper.mp-look .qp-sec-title:not(.mp-h2) { color: var(--mp-accent-deep); }
+.mp-questionpaper.mp-look .qp-num { color: var(--mp-ink); }
+.mp-questionpaper.mp-look .qp-mk { color: var(--mp-muted); }
+.mp-questionpaper.mp-look .qp-opt-l { color: var(--mp-accent-deep); }
+.mp-questionpaper.mp-look .qp-meta { border-top-color: var(--mp-accent); border-bottom-color: var(--mp-line); }
+.mp-questionpaper.mp-look .qp-hr { background: var(--mp-line); }
+.mp-questionpaper.mp-look .qp-match th { background: var(--mp-accent-soft); font-family: var(--qp-head); }
+.mp-questionpaper.mp-look .qp-match th, .mp-questionpaper.mp-look .qp-match td { border-color: var(--mp-ink); }
+.mp-questionpaper.mp-look .qp-pair-l { color: var(--mp-accent-deep); font-weight: 700; }
+.mp-questionpaper.mp-look .qp-key-title { color: var(--mp-accent-deep); }
+.mp-questionpaper.mp-look .qp-sec-title.mp-h2 { font-size: 1.1em; line-height: 1.25; }
+.mp-questionpaper.mp-look-japanese .qp-sec-title.mp-h2, .mp-questionpaper.mp-look-watercolour .qp-sec-title.mp-h2 { font-size: 1.3em; }
+.mp-questionpaper.mp-look-comic .qp-sec-title.mp-h2 { font-size: 1.2em; }
+.mp-questionpaper.mp-look .qp-match td { background: var(--mp-paper); }
+.mp-questionpaper.qp-h-card .qp-head, .mp-questionpaper.qp-h-banner .qp-head { padding-bottom: 2.4mm; }
+.mp-questionpaper.mp-look .qp-box, .mp-questionpaper.mp-look .qp-box .qp-student, .mp-questionpaper.mp-look .qp-cells { border-color: var(--mp-ink); }
+.mp-questionpaper.mp-look .qp-cell { background: var(--mp-paper); }
+
+/* Colour pop: round shapes, a sunny shadow, bright labels */
+.mp-questionpaper.mp-look-colour-pop .qp-card { border: 0.6mm solid var(--mp-ink); background: var(--mp-accent-soft); box-shadow: 1.2mm 1.2mm 0 #FFC83D; }
+.mp-questionpaper.mp-look-colour-pop .qp-banner { border-radius: 5mm; box-shadow: 1.2mm 1.2mm 0 #FFC83D; }
+.mp-questionpaper.mp-look-colour-pop .qp-chip { background: #FFF3D1; }
+.mp-questionpaper.mp-look-colour-pop .qp-badge { box-shadow: 0.8mm 0.8mm 0 var(--mp-ink); }
+.mp-questionpaper.mp-look-colour-pop.qp-s-band .qp-sec-bar { border-left: 0; border-radius: 99mm; padding-left: 4mm; background: var(--mp-accent-soft); }
+.mp-questionpaper.mp-look-colour-pop .qp-nb { background: var(--mp-accent); color: var(--mp-accent-ink); }
+.mp-questionpaper.mp-look-colour-pop .qp-mb { background: #FFF3D1; color: var(--mp-ink); }
+.mp-questionpaper.mp-look-colour-pop .qp-ans { border-color: var(--mp-accent-2); }
+.mp-questionpaper.mp-look-colour-pop .qp-ans-first { border-radius: 3.5mm 3.5mm 0 0; }
+.mp-questionpaper.mp-look-colour-pop .qp-ans-last { border-radius: 0 0 3.5mm 3.5mm; }
+.mp-questionpaper.mp-look-colour-pop .qp-ans-first.qp-ans-last { border-radius: 3.5mm; }
+.mp-questionpaper.mp-look-colour-pop .qp-tick { border-radius: 1mm; border-color: var(--mp-accent); }
+
+/* Comic: ink outlines, caption boxes, a punchy banner */
+.mp-questionpaper.mp-look-comic .qp-banner { border: 0.8mm solid var(--mp-ink); border-radius: 1.2mm; box-shadow: 1.4mm 1.4mm 0 var(--mp-ink); }
+.mp-questionpaper.mp-look-comic .qp-banner .qp-school { font-size: 2.1em; letter-spacing: 0.04em; font-weight: 400; }
+.mp-questionpaper.mp-look-comic .qp-exam { font-family: var(--mp-body-font); font-size: 1.15em; }
+.mp-questionpaper.mp-look-comic .qp-card { border: 0.7mm solid var(--mp-ink); border-radius: 1.2mm; background: #FFFFFF; box-shadow: 1.2mm 1.2mm 0 var(--mp-ink); }
+.mp-questionpaper.mp-look-comic .qp-school, .mp-questionpaper.mp-look-comic .qp-c-title, .mp-questionpaper.mp-look-comic .qp-key-title { font-weight: 400; letter-spacing: 0.03em; }
+.mp-questionpaper.mp-look-comic .qp-chip { border: 0.4mm solid var(--mp-ink); background: #FFF4BF; }
+.mp-questionpaper.mp-look-comic .qp-sec-title:not(.mp-h2) { font-weight: 400; letter-spacing: 0.05em; }
+.mp-questionpaper.mp-look-comic.qp-s-band .qp-sec-bar { border: 0.6mm solid var(--mp-ink); border-left-width: 2mm; border-radius: 0; background: #FFF4BF; }
+.mp-questionpaper.mp-look-comic .qp-nb { background: #FFD21F; color: var(--mp-ink); border: 0.4mm solid var(--mp-ink); line-height: calc(1.6em - 0.8mm); }
+.mp-questionpaper.mp-look-comic .qp-o-bubble .qp-opt-l, .mp-questionpaper.mp-look-comic.qp-o-bubble .qp-opt-l { border: 0.45mm solid var(--mp-ink); color: var(--mp-ink); }
+.mp-questionpaper.mp-look-comic .qp-mb { border: 0.35mm solid var(--mp-ink); background: #FFFFFF; color: var(--mp-ink); }
+.mp-questionpaper.mp-look-comic .qp-match th, .mp-questionpaper.mp-look-comic .qp-match td { border-width: 0.4mm; }
+.mp-questionpaper.mp-look-comic .qp-match th { background: #FFD21F; font-weight: 400; letter-spacing: 0.05em; }
+.mp-questionpaper.mp-look-comic .qp-badge { border: 0.6mm solid var(--mp-ink); }
+
+/* Notebook: handwritten headings, a highlighter band, pencil-grey lines */
+.mp-questionpaper.mp-look-notebook .qp-school, .mp-questionpaper.mp-look-notebook .qp-c-title { color: var(--mp-ink); }
+.mp-questionpaper.mp-look-notebook .qp-sec-title:not(.mp-h2) { font-size: 1.18em; color: var(--mp-accent-deep); }
+.mp-questionpaper.mp-look-notebook.qp-s-band .qp-sec-bar { border-left: 0; border-radius: 0.6mm; background: #FFF4B0; }
+.mp-questionpaper.mp-look-notebook .qp-sec-fill { border-top: 0.35mm dashed var(--mp-muted); opacity: 1; }
+.mp-questionpaper.mp-look-notebook .qp-card { background: #FFF4B0; border: 0; box-shadow: 0.5mm 0.9mm 0 #E4D58A; border-radius: 0.6mm; }
+.mp-questionpaper.mp-look-notebook .qp-compact { border-bottom: 0.6mm solid var(--mp-accent); }
+.mp-questionpaper.mp-look-notebook .qp-c-title { font-size: 1.75em; }
+.mp-questionpaper.mp-look-notebook .qp-line { border-bottom-color: #9DB5DA; }
+
+/* Gradient: colour that flows, soft round cards */
+.mp-questionpaper.mp-look-gradient .qp-banner { background-image: linear-gradient(110deg, var(--mp-accent), var(--mp-accent-2)); border-radius: 5mm; }
+.mp-questionpaper.mp-look-gradient .qp-card { border: 0.3mm solid #FFFFFF; border-radius: 5mm; background: rgba(255, 255, 255, 0.82); box-shadow: 0 1mm 3.5mm rgba(24, 20, 47, 0.1); }
+.mp-questionpaper.mp-look-gradient .qp-chip { background: rgba(255, 255, 255, 0.85); border: 0.25mm solid var(--mp-line); }
+.mp-questionpaper.mp-look-gradient .qp-nb, .mp-questionpaper.mp-look-gradient .qp-badge { background-image: linear-gradient(135deg, var(--mp-accent), var(--mp-accent-2)); color: #FFFFFF; }
+.mp-questionpaper.mp-look-gradient.qp-s-band .qp-sec-bar { border-left: 0; border-radius: 3mm; background-image: linear-gradient(90deg, var(--mp-accent-soft), rgba(255, 255, 255, 0.6)); }
+.mp-questionpaper.mp-look-gradient .qp-sec-fill { height: 0.7mm; border: 0; border-radius: 99mm; opacity: 1; background-image: linear-gradient(90deg, var(--mp-accent), var(--mp-accent-2), var(--mp-accent-3)); }
+.mp-questionpaper.mp-look-gradient .qp-col2 { border-left-color: var(--mp-line); }
+
+/* Watercolour: soft washes, an elegant display face */
+.mp-questionpaper.mp-look-watercolour .qp-school, .mp-questionpaper.mp-look-watercolour .qp-sec-title, .mp-questionpaper.mp-look-watercolour .qp-c-title { font-weight: 400; }
+.mp-questionpaper.mp-look-watercolour .qp-card { border: 0; border-radius: 3mm 7mm 4mm 8mm; background: var(--mp-accent-soft); }
+.mp-questionpaper.mp-look-watercolour.qp-s-band .qp-sec-bar { border-left: 0; border-radius: 2mm 5mm 3mm 6mm; background: var(--mp-accent-soft); }
+.mp-questionpaper.mp-look-watercolour .qp-sec-title:not(.mp-h2) { font-size: 1.22em; }
+.mp-questionpaper.mp-look-watercolour .qp-nb { background: var(--mp-accent-soft); color: var(--mp-accent-deep); }
+.mp-questionpaper.mp-look-watercolour .qp-banner { border-radius: 3mm 8mm 4mm 9mm; }
+
+/* Editorial: fine rules, tracked capitals, a big serif */
+.mp-questionpaper.mp-look-editorial .qp-school { font-size: 1.9em; font-weight: 800; letter-spacing: -0.01em; color: var(--mp-ink); }
+.mp-questionpaper.mp-look-editorial .qp-tagline { font-size: 0.74em; letter-spacing: 0.16em; text-transform: uppercase; color: var(--mp-accent-deep); }
+.mp-questionpaper.mp-look-editorial .qp-meta { border-top: 0.9mm solid var(--mp-ink); border-bottom: 0.25mm solid var(--mp-ink); }
+.mp-questionpaper.mp-look-editorial .qp-sec-title:not(.mp-h2) { font-family: var(--mp-body-font); font-size: 0.86em; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
+.mp-questionpaper.mp-look-editorial .qp-sec-fill { border-top: 0.25mm solid var(--mp-ink); opacity: 1; }
+.mp-questionpaper.mp-look-editorial.qp-s-band .qp-sec-bar { border-left: 0; border-top: 0.7mm solid var(--mp-ink); border-bottom: 0.25mm solid var(--mp-ink); border-radius: 0; background: none; padding-left: 0; padding-right: 0; }
+.mp-questionpaper.mp-look-editorial.qp-s-band .qp-sec2 .qp-sec-note { padding-left: 0; }
+.mp-questionpaper.mp-look-editorial .qp-sec-note { color: var(--mp-muted); }
+.mp-questionpaper.mp-look-editorial .qp-passage { padding-left: 4mm; border-left: 0.6mm solid var(--mp-accent); }
+.mp-questionpaper.mp-look-editorial .qp-passage.qp-first::first-letter { float: left; margin: 0.5mm 0.8mm 0 0; font-family: var(--qp-head); font-size: 2.9em; font-weight: 800; line-height: 0.82; color: var(--mp-accent-deep); }
+.mp-questionpaper.mp-look-editorial .qp-match th { background: none; border-bottom-width: 0.6mm; letter-spacing: 0.1em; text-transform: uppercase; font-size: 0.85em; }
+
+/* Minimal: hairlines, one colour, a precise grid */
+.mp-questionpaper.mp-look-minimal .qp-school { font-weight: 600; letter-spacing: -0.015em; color: var(--mp-ink); }
+.mp-questionpaper.mp-look-minimal .qp-box { border-width: 0.25mm; }
+.mp-questionpaper.mp-look-minimal .qp-cells { gap: 0.2mm; }
+.mp-questionpaper.mp-look-minimal .qp-cell-k { color: var(--mp-accent-deep); }
+.mp-questionpaper.mp-look-minimal .qp-sec-title:not(.mp-h2) { font-weight: 600; color: var(--mp-ink); }
+.mp-questionpaper.mp-look-minimal.qp-s-band .qp-sec-bar { border-left: 0.8mm solid var(--mp-accent); border-radius: 0; background: var(--mp-soft); }
+.mp-questionpaper.mp-look-minimal .qp-num { color: var(--mp-accent-deep); font-weight: 600; }
+.mp-questionpaper.mp-look-minimal .qp-match th { background: var(--mp-soft); font-weight: 600; }
+.mp-questionpaper.mp-look-minimal .qp-match th, .mp-questionpaper.mp-look-minimal .qp-match td { border-width: 0.2mm; }
+
+/* Japanese: white space, a red dot, an ink line */
+.mp-questionpaper.mp-look-japanese .qp-c-title, .mp-questionpaper.mp-look-japanese .qp-school { font-weight: 600; font-size: 1.85em; color: var(--mp-ink); }
+.mp-questionpaper.mp-look-japanese .qp-compact { border-bottom: 0.3mm solid var(--mp-ink); }
+.mp-questionpaper.mp-look-japanese .qp-sec-title:not(.mp-h2) { font-size: 1.28em; color: var(--mp-ink); }
+.mp-questionpaper.mp-look-japanese.qp-s-band .qp-sec-bar { border-left: 0.7mm solid var(--mp-accent); border-radius: 0; background: var(--mp-soft); }
+.mp-questionpaper.mp-look-japanese .qp-sec-fill { border-top-color: var(--mp-ink); opacity: 1; }
+.mp-questionpaper.mp-look-japanese .qp-num { color: var(--mp-accent-deep); }
+.mp-questionpaper.mp-look-japanese .qp-match th { background: none; }
+
+/* Marble: carved capitals, gold rules */
+.mp-questionpaper.mp-look-marble .qp-school { font-size: 1.55em; letter-spacing: 0.08em; color: var(--mp-ink); }
+.mp-questionpaper.mp-look-marble .qp-tagline { font-family: var(--qp-head); letter-spacing: 0.12em; color: var(--mp-accent-deep); }
+.mp-questionpaper.mp-look-marble .qp-meta { border-top: 0.9mm double var(--mp-accent); border-bottom: 0.9mm double var(--mp-accent); background: rgba(255, 255, 255, 0.7); }
+.mp-questionpaper.mp-look-marble .qp-sec-title:not(.mp-h2) { letter-spacing: 0.12em; color: var(--mp-ink); }
+.mp-questionpaper.mp-look-marble .qp-sec:not(.qp-sec2) .qp-sec-title:not(.mp-h2) { padding-bottom: 0.6mm; border-bottom: 0.25mm solid var(--mp-accent); justify-self: center; }
+.mp-questionpaper.mp-look-marble.qp-s-band .qp-sec-bar { border: 0; border-top: 0.25mm solid var(--mp-accent); border-bottom: 0.25mm solid var(--mp-accent); border-radius: 0; background: rgba(255, 255, 255, 0.75); }
+.mp-questionpaper.mp-look-marble .qp-card { border: 0.9mm double var(--mp-accent); border-radius: 0; background: rgba(255, 255, 255, 0.8); }
+
+/* Paper: warm and textured, dashed rules */
+.mp-questionpaper.mp-look-paper .qp-school { color: var(--mp-ink); }
+.mp-questionpaper.mp-look-paper .qp-meta { border-top: 0.4mm solid var(--mp-accent); border-bottom: 0.3mm dashed var(--mp-muted); }
+.mp-questionpaper.mp-look-paper.qp-s-band .qp-sec-bar { border-left: 0; border: 0.3mm dashed var(--mp-muted); border-radius: 1.5mm; background: rgba(255, 253, 246, 0.65); }
+.mp-questionpaper.mp-look-paper .qp-sec-fill { border-top-style: dashed; }
+.mp-questionpaper.mp-look-paper .qp-passage { padding: 2mm 3mm; border-radius: 1.5mm; background: rgba(255, 253, 246, 0.7); border: 0.3mm dashed var(--mp-line); font-style: italic; }
+.mp-questionpaper.mp-look-paper .qp-match th { background: rgba(241, 231, 211, 0.8); }
+.mp-questionpaper.mp-look-paper .qp-cell { background: rgba(255, 253, 246, 0.9); }
+
+/* Origami: crisp folded cards and a triangle marker */
+.mp-questionpaper.mp-look-origami .qp-card { position: relative; border: 0; border-radius: 0; background: var(--mp-soft); }
+.mp-questionpaper.mp-look-origami .qp-card::after { content: ""; position: absolute; top: 0; right: 0; border-style: solid; border-width: 0 6mm 6mm 0; border-color: transparent var(--mp-paper) var(--mp-line) transparent; }
+.mp-questionpaper.mp-look-origami .qp-badge { border-radius: 0; transform: rotate(45deg) scale(0.86); }
+.mp-questionpaper.mp-look-origami .qp-badge > * { transform: rotate(-45deg); }
+.mp-questionpaper.mp-look-origami .qp-chip { border-radius: 0; background: #FFFFFF; }
+.mp-questionpaper.mp-look-origami .qp-sec-title:not(.mp-h2) { letter-spacing: 0.06em; text-transform: uppercase; }
+.mp-questionpaper.mp-look-origami.qp-s-band .qp-sec-bar { border-left: 0; border-radius: 0; background: var(--mp-soft); }
+.mp-questionpaper.mp-look-origami .qp-nb { border-radius: 0; }
+.mp-questionpaper.mp-look-origami .qp-mb { border-radius: 0; }
+.mp-questionpaper.mp-look-origami .qp-banner { border-radius: 0; }
