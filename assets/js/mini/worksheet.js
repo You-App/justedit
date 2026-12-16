@@ -14,7 +14,17 @@
   var SIGN = { '+': '+', '-': MINUS, 'x': TIMES, '/': DIVIDE };
   var OPS = { add: ['+'], sub: ['-'], mul: ['x'], div: ['/'], addsub: ['+', '-'], muldiv: ['x', '/'], all: ['+', '-', 'x', '/'] };
   var FONTS = ['Lexend', 'Quicksand', 'Nunito', 'Comic Neue', 'Atkinson Hyperlegible', 'Patrick Hand', 'Jost', 'Inter'];
-  var KIND_NAMES = { maths: 'Maths drill', tables: 'Times tables', number: 'Number skills', time: 'Telling the time', writing: 'Handwriting', words: 'Word practice', blank: 'Blank helper' };
+  var KIND_NAMES = { maths: 'Maths drill', tables: 'Times tables', number: 'Number skills', time: 'Telling the time', writing: 'Handwriting', words: 'Word practice', blank: 'Blank helper', topic: 'Topic exercises' };
+  /* the kinds of exercise a topic worksheet holds: id, name on the page, the AI tag, the icon in the settings */
+  var SEC = [
+    ['blanks', 'Fill in the blanks', 'BLANKS', 'text'], ['match', 'Match the columns', 'MATCH', 'cols2'], ['tf', 'True or false', 'TRUE-FALSE', 'check'],
+    ['choice', 'Choose the right answer', 'CHOICE', 'list'], ['oneword', 'Answer in one word', 'ONE-WORD', 'line'], ['short', 'Answer these questions', 'SHORT', 'lines'],
+    ['unscramble', 'Unscramble the words', 'UNSCRAMBLE', 'grid'], ['passage', 'Read the passage', 'PASSAGE', 'text']
+  ];
+  var SEC_NAME = {}, SEC_TAG = {};
+  SEC.forEach(function (x) { SEC_NAME[x[0]] = x[1]; SEC_TAG[x[2]] = x[0]; });
+  /* the design styles that suit a worksheet: colourful ones for young classes, quiet ones for older children */
+  var LOOKS = ['colour-pop', 'comic', 'notebook', 'watercolour', 'origami', 'minimal', 'editorial', 'paper', 'japanese'];
 
   /* ---------- small helpers ---------- */
   function r2(v) { return Math.round(v * 100) / 100; }
@@ -27,6 +37,8 @@
     return out.length ? out : dflt.slice();
   }
   function tidy(list) { return (list || []).map(function (x) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim(); }).filter(function (x) { return x; }); }
+  /* where each entry tidy() keeps sits in the original list, so a word on the page can be typed over in its own place */
+  function tidyAt(list) { var out = []; (list || []).forEach(function (x, i) { if (String(x == null ? '' : x).trim()) out.push(i); }); return out; }
   /* the letters of a word as people see them (so accents and Indian scripts stay whole) */
   function chars(w) {
     try { if (window.Intl && Intl.Segmenter) return Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(w), function (x) { return x.segment; }); } catch (e) { /* older browsers */ }
@@ -45,12 +57,23 @@
 
   /* ---------- the drawing context for one render ---------- */
   function context(s, env) {
-    var p = env.paper, small = p.w < 180, pad = small ? 10 : 14;
-    var name = String(s.font || 'Lexend').replace(/["'\\;{}<>]/g, '').slice(0, 60) || 'Lexend';
+    var p = env.paper, small = p.w < 180, pad = small ? 10 : 14, lk = env.look || null;
+    /* in a design style the style's body face sets the questions; handwriting keeps the face chosen for its letters */
+    var own = !lk || s.kind === 'writing';
+    var name = own ? String(s.font || 'Lexend').replace(/["'\\;{}<>]/g, '').slice(0, 60) || 'Lexend' : lk.fonts.body[0];
     var family = '"' + name + '", "Inter", "Segoe UI", Roboto, Arial, "Noto Sans", sans-serif';
+    var bodyW = r2(p.w - pad * 2), bodyH = p.h - pad * 2;
+    if (lk) {
+      /* a style raises the margin to make room for its decoration: measure the room that is really left */
+      var probe = env.page({ pad: pad }), pb = env.body(probe);
+      env.mount(probe);
+      bodyW = Math.floor(pb.getBoundingClientRect().width / PX * 100) / 100;
+      bodyH = pb.getBoundingClientRect().height / PX;
+      if (probe.parentNode) probe.parentNode.removeChild(probe);
+    }
     mfont = '';
     return {
-      s: s, env: env, small: small, pad: pad, bodyW: r2(p.w - pad * 2), pageH: p.h, family: family,
+      s: s, env: env, small: small, pad: pad, bodyW: bodyW, bodyH: bodyH, pageH: p.h, family: family, look: lk,
       accent: s.accent, soft: M.lighten(s.accent, 0.88), mid: M.lighten(s.accent, 0.5),
       tw: function (t, w) { return measure(t, family, w).width / 100; },
       d0: measure('0', family, 400).width / 100
@@ -126,18 +149,44 @@
 
   /* ---------- the page: header, body, footer ---------- */
   function makePage(R, o) {
-    var s = R.s, env = R.env;
-    var pg = env.page({ pad: R.pad, cls: 'ws-look-' + s.look + (o.key ? ' ws-keypage' : '') + (R.small ? ' ws-small' : '') });
+    var s = R.s, env = R.env, lk = R.look, edit = env.edit || function (n) { return n; };
+    /* the sheet's own heading looks (plain, colour band, border) give way to a design style's own treatment */
+    var hl = lk ? 'plain' : s.headLook;
+    var pg = env.page({ pad: R.pad, cls: 'ws-look-' + hl + (o.key ? ' ws-keypage' : '') + (R.small ? ' ws-small' : '') });
     pg.style.fontFamily = R.family;
-    if (s.look === 'frame') pg.appendChild(el('div', 'ws-frame'));
+    if (hl === 'frame') pg.appendChild(el('div', 'ws-frame'));
     var title = null;
     if (o.head) {
-      var h = el('div', 'ws-head');
+      var h = el('div', 'ws-head' + (lk ? ' ws-head-look' : '')), top = h, picUrl = !o.key && s.picture ? env.image(s.picture) : null;
+      if (picUrl) {
+        /* a picture beside the heading: the words take the room that is left */
+        h.className += ' ws-has-pic';
+        top = el('div', 'ws-hmain');
+        var pic = el('div', 'ws-pic'), im = el('img');
+        im.alt = ''; im.src = picUrl; pic.appendChild(im);
+        h.appendChild(top); h.appendChild(pic);
+      }
+      if (!o.key) {
+        var school = s.school.trim(), logoUrl = s.logo ? env.image(s.logo) : null;
+        if (school || logoUrl) {
+          var sr = el('div', 'ws-school');
+          if (logoUrl) { var lg = el('img', 'ws-logo'); lg.alt = ''; lg.src = logoUrl; sr.appendChild(lg); }
+          if (school) sr.appendChild(edit(el('span', 'ws-school-n', school), 'school', { max: 120 }));
+          top.appendChild(sr);
+        }
+        var tags = [['klass', s.klass.trim()], ['subject', s.subject.trim()]].filter(function (x) { return x[1]; });
+        if (tags.length) {
+          var tr = el('div', 'ws-tags');
+          tags.forEach(function (x) { tr.appendChild(edit(el('span', 'ws-tag' + (lk ? ' mp-tag' : ''), x[1]), x[0], { max: 60 })); });
+          top.appendChild(tr);
+        }
+      }
       var text = o.key ? (s.title.trim() ? 'Answers: ' + s.title.trim() : 'Answers') : s.title.trim();
       if (text) {
-        title = el('div', 'ws-title', text);
-        if (s.look === 'band') title.style.color = M.readable(s.accent);
-        h.appendChild(title);
+        title = el('div', 'ws-title' + (lk ? ' mp-h1' : ''), text);
+        if (hl === 'band') title.style.color = M.readable(s.accent);
+        if (!o.key) edit(title, 'title', { max: 200 });
+        top.appendChild(title);
       }
       if (!o.key) {
         var f = el('div', 'ws-fields');
@@ -150,15 +199,16 @@
           if (o.total) sc.appendChild(el('b', 'ws-of', '/ ' + o.total));
           f.appendChild(sc);
         }
-        if (f.children.length) h.appendChild(f);
-        if (s.instruction.trim()) h.appendChild(el('div', 'ws-instr', s.instruction.trim()));
+        if (f.children.length) top.appendChild(f);
+        if (s.instruction.trim()) top.appendChild(edit(el('div', 'ws-instr', s.instruction.trim()), 'instruction', { lines: true, max: 400 }));
       }
-      if (h.children.length) pg.appendChild(h);
+      if (lk && top.children.length) h.appendChild(el('div', 'mp-rule ws-rule'));
+      if (top.children.length) pg.appendChild(h);
     }
     var body = env.body(pg, 'ws-body');
     pg.appendChild(el('div', 'mp-foot'));
     env.mount(pg);
-    if (title) env.fit(title, o.key ? (R.small ? 13 : 15) : (R.small ? 16 : 21), 10);
+    if (title) env.fit(title, o.key ? (R.small ? 13 : 15) : lk ? (R.small ? 20 : 27) : (R.small ? 16 : 21), 10);
     return { page: pg, body: body };
   }
   function footers(R, pages) {
@@ -497,7 +547,7 @@
     }
     var entries = tidy(s.hwText), blocks = [];
     if (!entries.length) {
-      var n = Math.max(3, Math.floor((R.pageH - R.pad * 2 - 60) / rowH));
+      var n = Math.max(3, Math.floor((R.bodyH - 60) / rowH));
       for (i = 0; i < n; i++) blocks.push(row());
       return { blocks: blocks, answers: [], total: 0 };
     }
@@ -531,18 +581,20 @@
   }
   function letterName(i) { var s = ''; i += 1; while (i > 0) { s = String.fromCharCode(65 + (i - 1) % 26) + s; i = Math.floor((i - 1) / 26); } return s; }
   function genWords(R, p) {
-    var s = R.s, task = s.wordTask, rnd = R.env.rng('words-' + task + p), sp = s.spacing, blocks = [], answers = [], items, list;
+    var s = R.s, task = s.wordTask, rnd = R.env.rng('words-' + task + p), sp = s.spacing, blocks = [], answers = [], items, list, at;
+    var edit = R.env.edit || function (n) { return n; };
     if (task === 'match') {
       var pairs = [];
-      tidy(s.pairs).forEach(function (line) { var i = line.indexOf('|'); if (i < 1) return; var a = line.slice(0, i).trim(), b = line.slice(i + 1).trim(); if (a && b) pairs.push([a, b]); });
+      at = tidyAt(s.pairs);
+      tidy(s.pairs).forEach(function (line, j) { var i = line.indexOf('|'); if (i < 1) return; var a = line.slice(0, i).trim(), b = line.slice(i + 1).trim(); if (a && b) pairs.push([a, b, 'pairs.' + at[j]]); });
       if (!pairs.length) return { blocks: [note('Add pairs in the settings, one on each line, with a | between the two sides.')], answers: [], total: 0 };
       var order = M.shuffle(pairs.map(function (x, i) { return i; }), rnd);
       if (pairs.length > 1) for (var t = 0; t < 8 && order.every(function (v, i) { return v === i; }); t++) order = M.shuffle(order, rnd);
       pairs.forEach(function (pr, i) {
         var row = el('div', 'ws-match');
         row.style.fontSize = s.size + 'pt'; row.style.minHeight = r2(2.3 * sp) + 'em'; row.setAttribute('data-grow', '1.2');
-        var L = el('div', 'ws-m-l'); L.appendChild(el('span', 'ws-n', (i + 1) + '.')); L.appendChild(el('span', 'ws-m-t', pr[0]));
-        var Rt = el('div', 'ws-m-r'); Rt.appendChild(el('span', 'ws-n ws-n-l', letterName(i) + '.')); Rt.appendChild(el('span', 'ws-m-t', pairs[order[i]][1]));
+        var L = el('div', 'ws-m-l'); L.appendChild(el('span', 'ws-n', (i + 1) + '.')); L.appendChild(edit(el('span', 'ws-m-t', pr[0]), pr[2], { max: 200 }));
+        var Rt = el('div', 'ws-m-r'); Rt.appendChild(el('span', 'ws-n ws-n-l', letterName(i) + '.')); Rt.appendChild(edit(el('span', 'ws-m-t', pairs[order[i]][1]), pairs[order[i]][2], { max: 200 }));
         row.appendChild(L); row.appendChild(el('span', 'ws-dot')); row.appendChild(el('span', 'ws-m-gap')); row.appendChild(el('span', 'ws-dot')); row.appendChild(Rt);
         blocks.push(row);
         answers.push({ n: i + 1, ans: letterName(order.indexOf(i)) });
@@ -551,6 +603,7 @@
     }
     if (task === 'blanks') {
       var sents = tidy(s.sentences), bank = [];
+      at = tidyAt(s.sentences);
       if (!sents.length) return { blocks: [note('Add sentences in the settings. Put underscores around the word to hide, like _this_.')], answers: [], total: 0 };
       sents.forEach(function (line, i) {
         var row = el('div', 'ws-sent'), txt = el('div', 'ws-sent-t'), last = 0, m, re = /_([^_]+)_/g, hid = [];
@@ -562,7 +615,7 @@
           hid.push(m[1].trim()); last = m.index + m[0].length;
         }
         if (last < line.length) txt.appendChild(document.createTextNode(line.slice(last)));
-        row.appendChild(txt); blocks.push(row);
+        row.appendChild(edit(txt, 'sentences.' + at[i], { max: 300 })); blocks.push(row);
         bank = bank.concat(hid);
         if (hid.length) answers.push({ n: i + 1, ans: hid.join(', ') });
       });
@@ -576,31 +629,32 @@
       return { blocks: blocks, answers: answers, total: answers.length };
     }
     list = tidy(s.words);
+    at = tidyAt(s.words);
     if (!list.length) return { blocks: [note('Add words in the settings, one on each line.')], answers: [], total: 0 };
     if (task === 'spell') {
       var head = el('div', 'ws-lcw ws-lcw-h');
       head.style.fontSize = s.size + 'pt'; head.setAttribute('data-keep-next', '');
       ['Look and say', 'Write', 'Cover and write', 'Check'].forEach(function (x) { head.appendChild(el('div', '', x)); });
       blocks.push(head);
-      list.forEach(function (w) {
+      list.forEach(function (w, j) {
         var row = el('div', 'ws-lcw');
         row.style.fontSize = s.size + 'pt'; row.style.minHeight = r2(2.3 * sp) + 'em'; row.setAttribute('data-grow', '0.9');
-        row.appendChild(el('div', 'ws-lcw-w', w)); row.appendChild(el('div', '')); row.appendChild(el('div', '')); row.appendChild(el('div', ''));
+        row.appendChild(edit(el('div', 'ws-lcw-w', w), 'words.' + at[j], { max: 80 })); row.appendChild(el('div', '')); row.appendChild(el('div', '')); row.appendChild(el('div', ''));
         blocks.push(row);
       });
       return { blocks: blocks, answers: [], total: list.length };
     }
     if (task === 'unscramble') {
-      items = list.map(function (w) {
+      items = list.map(function (w, j) {
         var sc = scramble(w, rnd), node = el('span', 'ws-uq'), wEm = R.tw(sc) + chars(sc).length * 0.16;
-        node.appendChild(el('span', 'ws-scr', sc)); node.appendChild(el('span', 'ws-fill'));
+        node.appendChild(edit(el('span', 'ws-scr', sc), 'words.' + at[j], { max: 80 })); node.appendChild(el('span', 'ws-fill'));
         return { node: node, ans: w, w: wEm + 0.8 + Math.max(5, wEm * 0.9) };
       });
       return grid(R, items, { wrap: true, minH: r2(2.3 * sp) + 'em', cellCls: 'ws-cell-wide' });
     }
     /* missing letters */
-    items = list.map(function (w) {
-      var cs = chars(w), idx = [], hide = {}, node = el('span', 'ws-ml');
+    items = list.map(function (w, j) {
+      var cs = chars(w), idx = [], hide = {}, node = edit(el('span', 'ws-ml'), 'words.' + at[j], { max: 80 });
       cs.forEach(function (c, i) { if (LETTER.test(c)) idx.push(i); });
       var pool = idx.length > 2 ? idx.slice(1) : idx, want = idx.length < 2 ? 0 : Math.max(1, Math.round(idx.length * 0.35));
       if (s.hideLetters === 'vowels') { var vs = idx.filter(function (i) { return /^[aeiou]$/i.test(cs[i]); }); if (vs.length && vs.length < idx.length) { pool = vs; want = vs.length; } }
@@ -611,12 +665,181 @@
     return grid(R, items, { wrap: true, minH: r2(2.4 * sp) + 'em' });
   }
 
+  /* ---------- topic exercises: several kinds of exercise on one topic, each under its own heading ---------- */
+  function secType(t) { return SEC_NAME[t] ? t : 'short'; }
+  function tfAnswer(a) {
+    var v = String(a || '').trim().toLowerCase().replace(/[.!]+$/, '');
+    if (/^(t|true|yes|right|correct|सही|सत्य|हाँ|हां)$/.test(v)) return 'True';
+    if (/^(f|false|no|wrong|incorrect|गलत|ग़लत|असत्य|नहीं)$/.test(v)) return 'False';
+    return String(a || '').trim();
+  }
+  function choiceAt(it) {
+    var a = String(it.a || '').trim(), low = a.toLowerCase(), k;
+    if (!a) return -1;
+    for (k = 0; k < it.opts.length; k++) if (String(it.opts[k]).trim().toLowerCase() === low) return k;
+    var m = /^\(?([a-f])\)?[.)]?$/.exec(low);
+    if (m && m[1].charCodeAt(0) - 97 < it.opts.length) return m[1].charCodeAt(0) - 97;
+    m = /^\(?([1-6])\)?[.)]?$/.exec(low);
+    if (m && +m[1] <= it.opts.length) return +m[1] - 1;
+    return -1;
+  }
+  /* a circle to ring: a tick for true, a cross for false (no words, so it suits every language) */
+  function tfMark(yes) {
+    var kids = [svg('circle', { cx: 10, cy: 10, r: 8.6, fill: 'none', stroke: INK, 'stroke-width': 1 })];
+    kids.push(yes ? svg('path', { d: 'M5.6 10.4 L8.7 13.4 L14.6 6.9', fill: 'none', stroke: INK, 'stroke-width': 1.7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })
+      : svg('path', { d: 'M6.6 6.6 L13.4 13.4 M13.4 6.6 L6.6 13.4', fill: 'none', stroke: INK, 'stroke-width': 1.7, 'stroke-linecap': 'round' }));
+    var g = svg('svg', { viewBox: '0 0 20 20', 'aria-hidden': 'true' }, kids);
+    g.style.width = '1.45em'; g.style.height = '1.45em';
+    return g;
+  }
+  function genTopic(R) {
+    var s = R.s, env = R.env, lk = R.look, edit = env.edit || function (n) { return n; }, fs = s.size, sp = s.spacing;
+    var blocks = [], groups = [], total = 0, letter = 0;
+    s.sections.forEach(function (sec, si) {
+      var type = secType(sec.type), list = [], base = 'sections.' + si, ans = [], rnd = env.rng('topic' + si);
+      sec.items.forEach(function (it, ii) { if (String(it.q).trim() || (type === 'match' && String(it.a).trim())) list.push({ it: it, i: ii }); });
+      if (!list.length) return;
+      var L = ALPHA[letter % 26], name = String(sec.heading).trim() || SEC_NAME[type];
+      letter++;
+      function P(ii, k) { return base + '.items.' + ii + '.' + k; }
+      function row(cls) { var r = el('div', 'ws-ti ' + cls); r.style.fontSize = fs + 'pt'; return r; }
+      function q(x, cls) { return edit(el('span', 'ws-tq' + (cls ? ' ' + cls : ''), String(x.it.q).trim()), P(x.i, 'q'), { max: 400 }); }
+      var hd = el('div', 'ws-sec' + (lk ? ' mp-h2' : '') + (blocks.length ? '' : ' ws-sec-first'));
+      hd.style.fontSize = r2(clamp(fs * 0.86, 11, 16)) + 'pt';
+      hd.appendChild(el('span', 'ws-sec-l', L));
+      hd.appendChild(edit(el('span', 'ws-sec-t', name), base + '.heading', { max: 120 }));
+      hd.setAttribute('data-keep-next', '');
+      blocks.push(hd);
+      if (type === 'passage') {
+        list.forEach(function (x, k) {
+          var b = row('ws-para' + (k ? '' : ' ws-para-first') + (k === list.length - 1 ? ' ws-para-last' : ''));
+          b.appendChild(edit(el('div', 'ws-para-t', String(x.it.q).trim()), P(x.i, 'q'), { lines: true, max: 3000 }));
+          if (k < list.length - 1) b.setAttribute('data-keep-next', '');
+          blocks.push(b);
+        });
+        groups.push({ label: L + '. ' + name, list: [] });
+        return;
+      }
+      if (type === 'unscramble') {
+        var g = grid(R, list.map(function (x) {
+          var w = String(x.it.q).trim(), sc = scramble(w, rnd), node = el('span', 'ws-uq'), wEm = R.tw(sc) + chars(sc).length * 0.16;
+          node.appendChild(edit(el('span', 'ws-scr', sc), P(x.i, 'q'), { max: 80 })); node.appendChild(el('span', 'ws-fill'));
+          return { node: node, ans: w, w: wEm + 0.8 + Math.max(5, wEm * 0.9) };
+        }), { wrap: true, cols: 2, fs: fs, minH: r2(2.1 * sp) + 'em', cellCls: 'ws-cell-wide', grow: false, numbered: true });
+        g.blocks.forEach(function (b) { b.removeAttribute('data-grow'); b.classList.add('ws-ti'); blocks.push(b); });
+        total += list.length;
+        groups.push({ label: L + '. ' + name, list: g.answers });
+        return;
+      }
+      if (type === 'blanks') {
+        var bank = [], made = [];
+        list.forEach(function (x, k) {
+          var r = row('ws-sent'), txt = el('div', 'ws-sent-t'), line = String(x.it.q).trim(), spare = String(x.it.a || '').split(/\s*[,;]\s*/).filter(Boolean);
+          var re = /_([^_\n]+)_|_{3,}|\.{4,}|…+/g, last = 0, m, hid = [];
+          r.style.paddingBottom = r2(0.3 + 0.5 * sp) + 'em';
+          r.appendChild(el('span', 'ws-n', (k + 1) + '.'));
+          while ((m = re.exec(line))) {
+            var word = m[1] ? m[1].trim() : (spare.shift() || '');
+            if (m.index > last) txt.appendChild(document.createTextNode(line.slice(last, m.index)));
+            txt.appendChild(blank(word ? clamp(R.tw(word) + 1.6, 4, 13) : 6, 'ws-blank-in'));
+            if (word) hid.push(word);
+            last = m.index + m[0].length;
+          }
+          if (last < line.length) txt.appendChild(document.createTextNode(line.slice(last)));
+          if (!last) { var w2 = spare.shift() || ''; txt.appendChild(document.createTextNode(' ')); txt.appendChild(blank(w2 ? clamp(R.tw(w2) + 1.6, 4, 13) : 6, 'ws-blank-in')); if (w2) hid.push(w2); }
+          r.appendChild(edit(txt, P(x.i, 'q'), { max: 400 }));
+          made.push(r);
+          bank = bank.concat(hid);
+          ans.push({ n: k + 1, ans: hid.join(', ') || '' });
+        });
+        if (s.wordBank && bank.length > 1) {
+          var bx = row('ws-bank'), ws = el('div', 'ws-bank-w');
+          bx.appendChild(el('div', 'ws-bank-h', 'Word bank'));
+          M.shuffle(bank, rnd).forEach(function (w) { ws.appendChild(el('span', '', w)); });
+          bx.appendChild(ws); bx.setAttribute('data-keep-next', '');
+          blocks.push(bx);
+        }
+        made.forEach(function (r) { blocks.push(r); });
+      } else if (type === 'match') {
+        var order = M.shuffle(list.map(function (x, i) { return i; }), rnd);
+        if (list.length > 1) for (var t = 0; t < 8 && order.every(function (v, i) { return v === i; }); t++) order = M.shuffle(order, rnd);
+        list.forEach(function (x, i) {
+          var r = row('ws-match'), y = list[order[i]];
+          r.style.minHeight = r2(1.9 * sp) + 'em';
+          var Lt = el('div', 'ws-m-l'); Lt.appendChild(el('span', 'ws-n', (i + 1) + '.')); Lt.appendChild(edit(el('span', 'ws-m-t', String(x.it.q).trim()), P(x.i, 'q'), { max: 200 }));
+          var Rt = el('div', 'ws-m-r'); Rt.appendChild(el('span', 'ws-n ws-n-l', letterName(i) + '.')); Rt.appendChild(edit(el('span', 'ws-m-t', String(y.it.a).trim()), P(y.i, 'a'), { max: 200 }));
+          r.appendChild(Lt); r.appendChild(el('span', 'ws-dot')); r.appendChild(el('span', 'ws-m-gap')); r.appendChild(el('span', 'ws-dot')); r.appendChild(Rt);
+          blocks.push(r);
+          ans.push({ n: i + 1, ans: letterName(order.indexOf(i)) });
+        });
+      } else if (type === 'tf') {
+        list.forEach(function (x, k) {
+          var r = row('ws-tf-row');
+          r.style.minHeight = r2(1.8 * sp) + 'em';
+          r.appendChild(el('span', 'ws-n', (k + 1) + '.'));
+          r.appendChild(q(x, 'ws-tf-q'));
+          var tf = el('span', 'ws-tf');
+          tf.appendChild(tfMark(true)); tf.appendChild(tfMark(false));
+          r.appendChild(tf);
+          blocks.push(r);
+          ans.push({ n: k + 1, ans: tfAnswer(x.it.a) });
+        });
+      } else if (type === 'choice') {
+        list.forEach(function (x, k) {
+          var r = row('ws-choice'), head = el('div', 'ws-ch-q'), opts = x.it.opts.map(function (o) { return String(o).trim(); });
+          r.style.paddingBottom = r2(0.35 + 0.55 * sp) + 'em';
+          head.appendChild(el('span', 'ws-n', (k + 1) + '.')); head.appendChild(q(x));
+          r.appendChild(head);
+          var box = el('div', 'ws-opts'), shown = 0;
+          opts.forEach(function (o, oi) {
+            if (!o) return;
+            var op = el('span', 'ws-opt');
+            op.appendChild(el('span', 'ws-opt-l', String.fromCharCode(97 + oi)));
+            op.appendChild(edit(el('span', 'ws-opt-t', o), P(x.i, 'opts.' + oi), { max: 160 }));
+            box.appendChild(op); shown++;
+          });
+          if (shown) r.appendChild(box);
+          else { head.appendChild(document.createTextNode(' ')); head.appendChild(blank(7, 'ws-blank-in')); }
+          blocks.push(r);
+          var at = choiceAt(x.it);
+          ans.push({ n: k + 1, ans: at >= 0 ? String.fromCharCode(97 + at) + ') ' + opts[at] : String(x.it.a || '').trim() });
+        });
+      } else if (type === 'oneword') {
+        list.forEach(function (x, k) {
+          var r = row('ws-sent'), txt = el('div', 'ws-sent-t');
+          r.style.paddingBottom = r2(0.3 + 0.5 * sp) + 'em';
+          r.appendChild(el('span', 'ws-n', (k + 1) + '.'));
+          txt.appendChild(q(x)); txt.appendChild(document.createTextNode(' ')); txt.appendChild(blank(7.5, 'ws-blank-in'));
+          r.appendChild(txt);
+          blocks.push(r);
+          ans.push({ n: k + 1, ans: String(x.it.a || '').trim() });
+        });
+      } else {
+        var lines = Math.max(1, Math.round(2 * sp));
+        list.forEach(function (x, k) {
+          var r = row('ws-short'), head = el('div', 'ws-sent');
+          head.appendChild(el('span', 'ws-n', (k + 1) + '.')); head.appendChild(q(x, 'ws-sent-t'));
+          r.appendChild(head);
+          var box = el('div', 'ws-lines');
+          for (var j = 0; j < lines; j++) box.appendChild(el('div', 'ws-line'));
+          r.appendChild(box);
+          blocks.push(r);
+          ans.push({ n: k + 1, ans: String(x.it.a || '').trim() });
+        });
+      }
+      total += list.length;
+      groups.push({ label: L + '. ' + name, list: ans.filter(function (a) { return a.ans; }) });
+    });
+    return { blocks: blocks, answers: [], groups: groups, total: total };
+  }
+
   /* ---------- the answer key ---------- */
-  function keyBlocks(R, sets, starts) {
-    var blocks = [], many = sets.filter(function (x) { return x.length; }).length > 1, fs = R.small ? 9 : 10;
+  /* labels: a heading for each set (the exercises of a topic sheet); without them a set is headed by its page */
+  function keyBlocks(R, sets, starts, labels) {
+    var blocks = [], many = labels || sets.filter(function (x) { return x.length; }).length > 1, fs = R.small ? 9 : 10;
     sets.forEach(function (list, si) {
       if (!list.length) return;
-      if (many) { var h = el('div', 'ws-key-h', 'Page ' + (starts[si] + 1)); h.setAttribute('data-keep-next', ''); blocks.push(h); }
+      if (many) { var h = el('div', 'ws-key-h', labels ? labels[si] : 'Page ' + (starts[si] + 1)); h.setAttribute('data-keep-next', ''); blocks.push(h); }
       var maxW = 0, clocks = false, room = R.bodyW / (fs * PT);
       list.forEach(function (a) { if (a.key) clocks = true; maxW = Math.max(maxW, R.tw(a.ans) + (a.q ? R.tw(a.q) + 0.6 : 0)); });
       var fit = fitCols(R, Math.min((maxW + 2.6) * 1.06 + (clocks ? 4.4 : 0.4), room), clocks ? 5 : 8, fs, 4), row = null;
@@ -686,26 +909,328 @@
 
   /* ---------- which settings apply ---------- */
   function seeded(x) {
-    return x.kind === 'maths' || x.kind === 'tables' || x.kind === 'number' || x.kind === 'time' || (x.kind === 'words' && x.wordTask !== 'spell') ||
+    return x.kind === 'maths' || x.kind === 'tables' || x.kind === 'number' || x.kind === 'time' || (x.kind === 'words' && x.wordTask !== 'spell') || x.kind === 'topic' ||
       (x.kind === 'blank' && (x.helper === 'hundred' || x.helper === 'multgrid') && x.gridFill === 'some');
   }
-  function paged(x) { return seeded(x) && x.kind !== 'blank'; }
+  /* fresh questions on every page: the drills, not a topic sheet (its questions are the ones typed) */
+  function paged(x) { return seeded(x) && x.kind !== 'blank' && x.kind !== 'topic'; }
+  function keyed(x) { return paged(x) || x.kind === 'topic'; }
   function hasOp(x, ch) { return (OPS[x.op] || []).indexOf(ch) >= 0; }
   function K() { var a = arguments; return function (x) { for (var i = 0; i < a.length; i++) if (x.kind === a[i]) return true; return false; }; }
   function T() { var a = arguments; return function (x) { if (x.kind !== 'number') return false; for (var i = 0; i < a.length; i++) if (x.topic === a[i]) return true; return false; }; }
   function WT() { var a = arguments; return function (x) { if (x.kind !== 'words') return false; for (var i = 0; i < a.length; i++) if (x.wordTask === a[i]) return true; return false; }; }
   function HP() { var a = arguments; return function (x) { if (x.kind !== 'blank') return false; for (var i = 0; i < a.length; i++) if (x.helper === a[i]) return true; return false; }; }
 
+  /* ---------- exercises from an AI assistant: the prompt, and a forgiving reader for its answer ----------
+     The prompt asks for a plain format: a tag line per kind of exercise ("[BLANKS] Fill in the blanks") and numbered
+     lines with | between the parts. The reader also takes what assistants really send back: markdown headings and bold,
+     "Section A: True or False", options on their own lines, "Answer: c" lines, tables, a JSON block, a closing answer
+     key (ignored) and chatter before and after. */
+  function I(q, a, opts) { return { q: q || '', a: a || '', opts: opts || [] }; }
+  var HEAD_WORDS = [
+    ['tf', /\btrue\b.*\bfalse\b|\bt\s*\/\s*f\b|\byes or no\b|सही\s*(या|अथवा|\/)\s*(गलत|ग़लत)|सत्य\s*(या|अथवा|\/)\s*असत्य/i],
+    ['blanks', /\bblanks?\b|\bfill (in|up)\b|\bcomplete the sentences?\b|रिक्त|खाली स्थान/i],
+    ['match', /\bmatch|\bpairs\b|मिलान|मिलाइए|सुमेलित|जोड़ियाँ/i],
+    ['choice', /\bchoose\b|\bchoices?\b|\bmultiple\b|\bmcqs?\b|\boptions?\b|\btick the\b|\bcircle the\b|विकल्प|बहुविकल्पी/i],
+    ['oneword', /\bone word\b|\bsingle word\b|एक शब्द/i],
+    ['unscramble', /scrambl|jumbl|re-?arrange|mixed[- ]up (letters|words)/i],
+    ['passage', /\bpassage\b|\bcomprehension\b|\bread the (story|text|poem)\b|गद्यांश|अनुच्छेद/i],
+    ['short', /\banswer (the|these)\b|\bquestions?\b|\bshort answers?\b|प्रश्न|उत्तर दीजिए|उत्तर दो|उत्तर लिखिए/i]
+  ];
+  function typeOfWords(t) { for (var i = 0; i < HEAD_WORDS.length; i++) if (HEAD_WORDS[i][1].test(t)) return HEAD_WORDS[i][0]; return ''; }
+  function unmark(t) { return String(t).replace(/\*\*([^*]*)\*\*/g, '$1').replace(/__([^_]+)__/g, '$1').replace(/^\*([^*]+)\*$/, '$1').replace(/`+/g, '').replace(/\s+/g, ' ').trim(); }
+  function stripQuote(l) { return l.replace(/^\s*>+\s?/, '').replace(/^\s*#{1,6}\s+/, '').trim(); }
+  /* "1.", "1)", "(1)", "Q1:", "Question 1." and bullets in front of a line */
+  function unnumber(l) {
+    var bullet = /^[-*•·▪◦●]\s+/.exec(l);
+    if (bullet) l = l.slice(bullet[0].length);
+    var m = /^(?:q(?:uestion)?\s*)?\(?\d{1,3}\s*[.):\]]\s*/i.exec(l) || /^q(?:uestion)?\s*\d{1,3}\s+/i.exec(l);
+    if (m) return { t: l.slice(m[0].length), num: true };
+    return { t: l, num: !!bullet };
+  }
+  function cells(t) {
+    t = t.trim();
+    if (/^\|.*\|$/.test(t)) t = t.slice(1, -1);
+    return t.split(t.indexOf('|') >= 0 ? '|' : t.indexOf('\t') >= 0 ? '\t' : '\u0000').map(function (x) { return x.trim(); });
+  }
+  function splitPair(t) {
+    var p = cells(t);
+    if (p.length > 1) return p;
+    var seps = [/\s*→\s*|\s*->\s*|\s*=>\s*/, /\s+[–—]\s+/, /\s+-\s+/, /\s+=\s+/, /:\s+/];
+    for (var i = 0; i < seps.length; i++) { var m = seps[i].exec(t); if (m && m.index > 0) return [t.slice(0, m.index).trim(), t.slice(m.index + m[0].length).trim()]; }
+    return [t];
+  }
+  /* a heading line: returns { type, heading } or null */
+  function headingOf(line, marked, numbered, cur) {
+    var t = unmark(line).replace(/^(?:section|part|exercise|activity|q)\s*[a-z0-9]{0,3}\s*[:.)\-–—]?\s+/i, '').replace(/^[A-H]\s*[.):\-–—]\s+/, '').replace(/^[ivx]{1,4}\s*[.):\-–—]\s+/i, '');
+    var colon = /[:：]\s*$/.test(t);
+    t = t.replace(/\s*[(\[][^)\]]*(?:marks?|\d\s*[x×]\s*\d)[^)\]]*[)\]]\s*$/i, '').replace(/\s*[:：\-–—]\s*$/, '').trim();
+    if (!t || t.length > 70 || /[|_]/.test(t) || /\?\s*$/.test(t)) return null;
+    var words = t.split(/\s+/).length, caps = /[A-Z]/.test(t) && t === t.toUpperCase() && t.length > 3;
+    if (cur && cur.type === 'passage' && !(marked || caps || colon)) return null;
+    if (numbered ? !(words <= 6 && (marked || colon || caps || !cur)) : !(marked || colon || caps || words <= 7)) return null;
+    var type = typeOfWords(t);
+    return type ? { type: type, heading: t } : null;
+  }
+  function itemOf(type, raw) {
+    var t = raw, m, p, a = '';
+    if (type === 'blanks') {
+      t = t.replace(/__([^_]+)__/g, '_$1_');
+      if (!/_([^_\s][^_]*)_/.test(t)) t = t.replace(/\*\*([^*]+)\*\*/g, '_$1_');
+      p = cells(unmark(t.replace(/_([^_\s][^_]*)_/g, '\u0001$1\u0002')).replace(/\u0001/g, '_').replace(/\u0002/g, '_'));
+      t = p[0]; a = p[1] || '';
+      if (!a && /_{3,}|\.{4,}|…/.test(t) && (m = /\s*[(\[]\s*(?:ans(?:wer)?\s*[:\-]\s*)?([^)\]]{1,40})[)\]]\s*\.?$/i.exec(t))) { a = m[1].trim(); t = t.slice(0, m.index).trim(); }
+      if (a && /_{3,}|\.{4,}|…+/.test(t)) {
+        var spare = a.split(/\s*[,;]\s*/).filter(Boolean);
+        t = t.replace(/_{3,}|\.{4,}|…+/g, function (run) { var w = spare.shift(); return w ? '_' + w + '_' : run; });
+        a = spare.join(', ');
+      }
+      return I(t, a);
+    }
+    t = unmark(t);
+    if (type === 'passage') return I(t);
+    if (type === 'match') { p = splitPair(t); return I(p[0], p.slice(1).join(' ')); }
+    if (type === 'unscramble') {
+      p = cells(t);
+      var w = p[p.length - 1];
+      if ((m = /^\S+\s*[(\[]\s*(?:answer\s*[:\-]\s*)?([^)\]]+)[)\]]$/i.exec(w))) w = m[1];
+      return I(w.replace(/[.,;]+$/, '').trim());
+    }
+    if (type === 'tf') {
+      p = cells(t);
+      if (p.length > 1) return I(p[0], tfAnswer(p[1]));
+      if ((m = /\s*(?:[-–—:→]|=>)\s*[(\[]?\s*(true|false|t|f|yes|no|सही|गलत|ग़लत)\s*[)\]]?\s*\.?$/i.exec(t)) || (m = /\s*[(\[]\s*(true|false|t|f|सही|गलत|ग़लत)\s*[)\]]\s*\.?$/i.exec(t)) || (m = /(?:[.!?।])\s+(true|false|सही|गलत|ग़लत)\.?$/i.exec(t))) {
+        var keep = /^[.!?।]/.test(m[0]) ? 1 : 0;
+        return I(t.slice(0, m.index + keep).trim(), tfAnswer(m[1]));
+      }
+      return I(t);
+    }
+    if (type === 'choice') {
+      p = cells(t);
+      var q = p[0], opts = p.slice(1), right = '';
+      if (!opts.length) { var io = inlineOpts(q); if (io) { q = io.q; opts = io.opts; } }
+      opts = opts.map(function (o) {
+        var x = o.replace(/^\(?[a-fA-F][).]\s*/, '').trim(), star = /\s*(?:\*+|\(correct\)|\(right\)|\(answer\)|✓|✔|\[x\])\s*$/i.exec(x);
+        if (star) { x = x.slice(0, star.index).trim(); right = right || x; }
+        return x;
+      }).filter(Boolean).slice(0, 6);
+      if ((m = /\s*[(\[]\s*(?:ans(?:wer)?|correct)\s*[:\-]\s*([^)\]]+)[)\]]\s*$/i.exec(q))) { right = right || m[1].trim(); q = q.slice(0, m.index).trim(); }
+      return I(q, right, opts);
+    }
+    /* one word and short answers */
+    p = cells(t);
+    if (p.length > 1) return I(p[0], p.slice(1).join(' '));
+    if ((m = /\s*[(\[]\s*(?:ans(?:wer)?|answer)\s*[:\-]\s*([^)\]]+)[)\]]\s*$/i.exec(t))) return I(t.slice(0, m.index).trim(), m[1].trim());
+    return I(t);
+  }
+  function inlineOpts(t) {
+    var re = /(?:^|\s)\(?([a-fA-F])[).]\s+/g, marks = [], m, want = 'a';
+    while ((m = re.exec(t))) if (m[1].toLowerCase() === want) { marks.push({ at: m.index, end: re.lastIndex }); want = String.fromCharCode(want.charCodeAt(0) + 1); }
+    if (marks.length < 2) return null;
+    return { q: t.slice(0, marks[0].at).trim(), opts: marks.map(function (k, i) { return t.slice(k.end, i + 1 < marks.length ? marks[i + 1].at : t.length).trim(); }) };
+  }
+  /* a JSON answer: { title, instructions, sections: [{ type, heading, items }] } or one list per kind */
+  function fromJson(data) {
+    var out = { title: '', instruction: '', sections: [] };
+    if (!data || typeof data !== 'object') return out;
+    if (Array.isArray(data)) data = { sections: data };
+    out.title = String(data.title || data.worksheet || '').trim();
+    out.instruction = String(data.instructions || data.instruction || '').trim();
+    function take(type, heading, list) {
+      if (!Array.isArray(list)) return;
+      var sec = { type: type, heading: heading || SEC_NAME[type], items: [] };
+      list.forEach(function (x) {
+        if (typeof x === 'string') { sec.items.push(itemOf(type, x)); return; }
+        if (!x || typeof x !== 'object') return;
+        var q = x.q || x.question || x.sentence || x.statement || x.text || x.left || x.word || x.term || x.paragraph || '';
+        var a = x.a != null ? x.a : x.answer != null ? x.answer : x.right != null ? x.right : x.correct != null ? x.correct : x.solution || '';
+        var opts = x.opts || x.options || x.choices || [];
+        if (type === 'tf') a = typeof a === 'boolean' ? (a ? 'True' : 'False') : tfAnswer(a);
+        var it = type === 'blanks' && String(a) ? itemOf('blanks', String(q) + ' | ' + String(a)) : I(String(q).trim(), String(a).trim(), Array.isArray(opts) ? opts.map(function (o) { return String(o).replace(/^\(?[a-fA-F][).]\s*/, '').trim(); }).filter(Boolean).slice(0, 6) : []);
+        if (typeof a === 'number' && type === 'choice' && it.opts[a]) it.a = it.opts[a];
+        sec.items.push(it);
+      });
+      if (sec.items.length) out.sections.push(sec);
+    }
+    if (Array.isArray(data.sections)) data.sections.forEach(function (sx) {
+      if (!sx || typeof sx !== 'object') return;
+      var raw = String(sx.type || sx.kind || '').toUpperCase().replace(/[\s_]+/g, '-'), type = SEC_TAG[raw] || (SEC_NAME[String(sx.type || '').toLowerCase()] ? String(sx.type).toLowerCase() : '') || typeOfWords(String(sx.type || '') + ' ' + String(sx.heading || sx.title || '')) || 'short';
+      take(type, String(sx.heading || sx.title || '').trim(), sx.items || sx.questions || (sx.text ? [sx.text] : null));
+    });
+    else Object.keys(data).forEach(function (k) { var type = SEC_TAG[k.toUpperCase().replace(/[\s_]+/g, '-')] || typeOfWords(k.replace(/[_-]+/g, ' ')); if (type && Array.isArray(data[k])) take(type, '', data[k]); });
+    return out;
+  }
+  function parseExercises(text) {
+    text = String(text == null ? '' : text).replace(/\r\n?/g, '\n');
+    var json = null, fence = /```(?:json)?\s*([\s\S]*?)```/i.exec(text), m;
+    try { json = JSON.parse(fence ? fence[1] : text); } catch (e) { json = null; }
+    if (!json && !fence) { var a = text.indexOf('{'), b = text.lastIndexOf('}'); if (a >= 0 && b > a) { try { json = JSON.parse(text.slice(a, b + 1)); } catch (e2) { json = null; } } }
+    var got = json && typeof json === 'object' ? fromJson(json) : null;
+    if (!got || !got.sections.length) {
+      got = { title: '', instruction: '', sections: [] };
+      var cur = null, last = null, para = null;
+      var lines = text.split('\n');
+      for (var li = 0; li < lines.length; li++) {
+        var raw = lines[li];
+        if (/^\s*```/.test(raw)) continue;
+        if (!raw.trim()) { para = null; continue; }
+        var marked = /^\s*(?:>\s*)?#{1,6}\s/.test(raw) || /^\s*\*\*[^*]+\*\*\s*:?\s*$/.test(raw) || /^\s*__[^_]+__\s*:?\s*$/.test(raw);
+        var line = stripQuote(raw), plain = unmark(line);
+        if (/^\|?\s*:?-{2,}/.test(plain) || /^[-=*_]{3,}$/.test(plain)) continue;
+        /* a table's header row: | Column A | Column B | */
+        if (/^\|.*\|$/.test(plain) && cells(plain).every(function (c) { return !c || /^(?:column|col\.?)\s*[a-z0-9]?$|^(?:a|b|left|right|word|words|meaning|term|definition|question|answer|statement|no\.?|#)$/i.test(c); })) continue;
+        if (/^(?:answer key|answers|key|solutions?|उत्तर कुंजी|उत्तरमाला)\s*[:：]?\s*$/i.test(plain.replace(/^[\s*#>:.\-–—]+/, ''))) break;
+        if ((m = /^(?:worksheet\s+)?title\s*[:\-–]\s*(.+)$/i.exec(plain)) || (m = /^शीर्षक\s*[:\-–]\s*(.+)$/.exec(plain))) { got.title = m[1].trim(); continue; }
+        if ((m = /^(?:instructions?|directions?|निर्देश)\s*[:\-–]\s*(.+)$/i.exec(plain))) { got.instruction = m[1].trim(); continue; }
+        /* a tag line: [BLANKS] Fill in the blanks */
+        if ((m = /^\[\s*([A-Za-z][A-Za-z\s_-]{1,20})\s*\]\s*[:.\-–]?\s*(.*)$/.exec(plain))) {
+          var tag = SEC_TAG[m[1].toUpperCase().replace(/[\s_]+/g, '-')] || typeOfWords(m[1].replace(/[_-]+/g, ' '));
+          if (tag) { cur = { type: tag, heading: m[2].trim() || SEC_NAME[tag], items: [] }; got.sections.push(cur); last = null; para = null; continue; }
+        }
+        var un = unnumber(line), hd = headingOf(un.t, marked, un.num, cur);
+        if (hd) { cur = { type: hd.type, heading: hd.heading, items: [] }; got.sections.push(cur); last = null; para = null; continue; }
+        if (!cur && !un.num && !/\|/.test(line)) {
+          /* before any exercise: a markdown heading names the sheet; other words are the assistant talking */
+          if (marked && !got.title) got.title = plain.replace(/^worksheet\s*[:\-–]\s*/i, '');
+          continue;
+        }
+        /* "Answer: c" under a question */
+        if (last && ((m = /^(?:ans(?:wer)?|correct answer|right answer|उत्तर)\s*[:.\-–]\s*(.+)$/i.exec(unmark(un.t))) || (cur.type !== 'choice' && (m = /^a\s*:\s*(.+)$/i.exec(unmark(un.t)))))) {
+          var ansT = m[1].trim(), k;
+          if (cur.type === 'choice' && (k = /^\(?([a-fA-F])\)?[.)]?(?:\s+(.*))?$/.exec(ansT))) { var at = k[1].toLowerCase().charCodeAt(0) - 97; ansT = last.opts[at] || (k[2] ? k[2].trim() : k[1]); }
+          if (cur.type === 'tf') ansT = tfAnswer(ansT);
+          last.a = ansT.replace(/^\(?[a-fA-F]\)\s*/, '');
+          continue;
+        }
+        if (cur && cur.type === 'choice' && last && last.opts.length < 6 && (m = /^\(?([a-fA-F])[).]\s+(.+)$/.exec(unmark(line).replace(/^[-*•]\s+/, ''))) && m[1].toLowerCase().charCodeAt(0) - 97 === last.opts.length) {
+          /* one option on the line, or all of them: (a) the sea (b) the sky (c) ... */
+          var row = inlineOpts(m[0]), list = row && !row.q && !last.opts.length ? row.opts : [m[2]];
+          list.forEach(function (o) {
+            var ot = o.trim(), st = /\s*(?:\*+|\(correct\)|✓|✔)\s*$/i.exec(ot);
+            if (st) { ot = ot.slice(0, st.index).trim(); last.a = ot; }
+            if (ot && last.opts.length < 6) last.opts.push(ot);
+          });
+          continue;
+        }
+        if (!cur) {
+          /* numbered lines with no heading: guess the kind from the line itself */
+          var gp = cells(unmark(un.t)), gt = /_([^_]+)_|_{3,}/.test(un.t) ? 'blanks' : gp.length > 2 ? 'choice' : gp.length === 2 && tfAnswer(gp[1]).length < 6 && /^(True|False)$/.test(tfAnswer(gp[1])) ? 'tf' : gp.length === 2 ? (/\?\s*$/.test(gp[0]) ? 'oneword' : 'match') : 'short';
+          cur = { type: gt, heading: SEC_NAME[gt], items: [] }; got.sections.push(cur);
+        }
+        if (cur.type === 'passage') {
+          var pt = unmark(un.num ? un.t : line);
+          if (para) para.q += ' ' + pt; else { para = I(pt); cur.items.push(para); }
+          continue;
+        }
+        if (!un.num && !/\||_([^_]+)_|_{3,}/.test(line)) continue;
+        var it = itemOf(cur.type, un.t);
+        if (!String(it.q).trim() && !(cur.type === 'match' && it.a)) continue;
+        cur.items.push(it); last = it;
+      }
+    }
+    var secs = got.sections.filter(function (x) { return x.items.length; }).slice(0, 12).map(function (x) {
+      return { type: secType(x.type), heading: String(x.heading || '').slice(0, 120), items: x.items.slice(0, 40).map(function (it) { return I(String(it.q).slice(0, 3000), String(it.a || '').slice(0, 200), (it.opts || []).map(function (o) { return String(o).slice(0, 160); }).slice(0, 6)); }) };
+    });
+    var count = 0, noAns = 0;
+    secs.forEach(function (x) { if (x.type !== 'passage') count += x.items.length; if (x.type === 'choice') x.items.forEach(function (it) { if (choiceAt(it) < 0) noAns++; }); });
+    if (!count && !secs.length) throw new Error('No exercises were found. Paste the whole answer: each kind of exercise starts with its tag, like [BLANKS], and each question with its number.');
+    var patch = { kind: 'topic', sections: secs };
+    if (got.title) patch.title = got.title.slice(0, 200);
+    if (got.instruction) patch.instruction = got.instruction.slice(0, 400);
+    var notes = [];
+    if (noAns) notes.push(noAns === 1 ? 'One choice question has no right answer marked, so the answer key leaves it out.' : noAns + ' choice questions have no right answer marked, so the answer key leaves them out.');
+    if (got.sections.length > 12 || got.sections.some(function (x) { return x.items.length > 40; })) notes.push('Only the first 12 exercises, and 40 questions in each, are kept.');
+    return { patch: patch, count: count, summary: 'Found ' + count + (count === 1 ? ' question' : ' questions') + ' in ' + secs.length + (secs.length === 1 ? ' exercise.' : ' exercises.'), notes: notes };
+  }
+  var AI_ORDER = [['passage', 'a short reading passage of two or three paragraphs, which the questions can be about'], ['blanks', 'fill in the blanks'], ['match', 'pairs to match'], ['tf', 'true or false sentences'], ['choice', 'questions with choices'], ['oneword', 'questions to answer in one word'], ['short', 'questions to answer in a sentence or two'], ['unscramble', 'words to unscramble']];
+  var AI_EX = {
+    passage: ['[PASSAGE] Read the passage', 'The passage, in two or three short paragraphs.'],
+    blanks: ['[BLANKS] Fill in the blanks', '1. Plants make their food in the _leaves_.', '(Put underscores around the hidden word, like _leaves_.)'],
+    match: ['[MATCH] Match the columns', '1. Root | grows under the ground', '(Left side | right side, in the right pairs. The sheet mixes them up.)'],
+    tf: ['[TRUE-FALSE] True or false', '1. All plants have flowers. | False'],
+    choice: ['[CHOICE] Choose the right answer', '1. Which part of a plant makes seeds? | root | stem | flower* | leaf', '(The question, then the choices, with a * after the right one.)'],
+    oneword: ['[ONE-WORD] Answer in one word', '1. Which gas do plants give out? | oxygen'],
+    short: ['[SHORT] Answer these questions', '1. Why do plants need sunlight? | They use sunlight to make their food.', '(The question, then a short model answer for the answer key.)'],
+    unscramble: ['[UNSCRAMBLE] Unscramble the words', '1. flower', '(The word written correctly. The sheet mixes up its letters.)']
+  };
+  function aiPrompt(spec, a) {
+    a = a || {};
+    var topic = String(a.topic || '').trim() || String(spec.title || '').trim() || 'a topic of your choice', klass = String(a.klass || '').trim() || String(spec.klass || '').trim();
+    var lang = String(a.lang || '').trim() || 'English', subject = String(spec.subject || '').trim(), want = [], lines = [];
+    AI_ORDER.forEach(function (x) { var n = x[0] === 'passage' ? (a.passage ? 1 : 0) : Math.max(0, Math.round(Number(a[x[0]]) || 0)); if (n) want.push([x[0], n, x[1]]); });
+    if (!want.length) want.push(['short', 5, AI_ORDER[6][1]]);
+    lines.push('Make a worksheet for school children.');
+    lines.push('Topic: ' + topic);
+    if (subject) lines.push('Subject: ' + subject);
+    if (klass) lines.push('Class: ' + klass + '. Use words and ideas that suit this class.');
+    lines.push('Language: ' + lang + '. Write every question, choice and heading in ' + lang + '.');
+    lines.push('');
+    lines.push('Exercises, in this order:');
+    want.forEach(function (w) { lines.push('- ' + (w[0] === 'passage' ? '' : w[1] + ' ') + w[2]); });
+    lines.push('');
+    lines.push('Write it in exactly this plain format, so a worksheet maker can read it:');
+    lines.push('');
+    lines.push('TITLE: a short title');
+    lines.push('INSTRUCTIONS: one line that tells the children what to do');
+    want.forEach(function (w) { lines.push(''); AI_EX[w[0]].forEach(function (l) { lines.push(l); }); });
+    lines.push('');
+    lines.push('Rules:');
+    lines.push('- Keep each tag in square brackets exactly as shown, in English. After the tag, write the heading in ' + lang + '.');
+    lines.push('- One question on each line, numbered 1., 2., 3. in each part, with | between the parts of a line.');
+    lines.push('- No answer key, no notes, no markdown, no tables.');
+    lines.push('Reply with only the worksheet in this format.');
+    return lines.join('\n');
+  }
+  var AI_EXAMPLE = 'TITLE: Plants around us\nINSTRUCTIONS: Read each question carefully and answer in the space given.\n\n[BLANKS] Fill in the blanks\n1. Plants make their food in the _leaves_.\n2. The _roots_ hold a plant firmly in the soil.\n3. A seed grows into a new _plant_.\n\n[MATCH] Match the columns\n1. Root | grows under the ground\n2. Flower | turns into a fruit\n3. Leaf | makes food for the plant\n\n[TRUE-FALSE] True or false\n1. All plants have flowers. | False\n2. A cactus needs very little water. | True\n\n[CHOICE] Choose the right answer\n1. Which part of a plant makes seeds? | root | stem | flower* | leaf\n2. What do plants give out that we breathe in? | smoke | oxygen* | sand | salt';
+
+  /* ---------- topic sheets for the templates (invented, checked by a teacher's eye) ---------- */
+  function sec(type, heading, items) {
+    return { type: type, heading: heading, items: items.map(function (x) { return typeof x === 'string' ? I(x) : I(x[0], x[1], x[2]); }) };
+  }
+  var PLANTS = [
+    sec('blanks', 'Fill in the blanks', ['Plants make their food in the _leaves_.', 'The _roots_ hold a plant firmly in the soil.', 'A seed grows into a new _plant_.', 'Plants need water, air and _sunlight_ to grow.', 'The _stem_ carries water up to the leaves.']),
+    sec('match', 'Match the columns', [['Root', 'grows under the ground'], ['Flower', 'turns into a fruit'], ['Leaf', 'makes food for the plant'], ['Seed', 'grows into a new plant']]),
+    sec('tf', 'True or false? Ring the tick or the cross', [['A cactus needs very little water.', 'True'], ['All plants have flowers.', 'False'], ['Most leaves are green.', 'True'], ['Plants can walk to find water.', 'False']]),
+    sec('choice', 'Choose the right answer', [['Which part of a plant makes seeds?', 'flower', ['root', 'stem', 'flower', 'leaf']], ['What do plants give out that we breathe in?', 'oxygen', ['smoke', 'oxygen', 'sand', 'salt']]])
+  ];
+  var NOUNS = [
+    sec('blanks', 'Choose a naming word from the box', ['The _baby_ is sleeping in the cot.', 'We bought mangoes at the _market_.', 'My _grandmother_ tells the best stories.', 'The school _bus_ was late today.', 'A _parrot_ can copy what we say.']),
+    sec('oneword', 'Answer in one word', [['What do we call a baby dog?', 'puppy'], ['Where do we go to borrow books?', 'library'], ['Who flies an aeroplane?', 'pilot'], ['What do we wear on our feet?', 'shoes']]),
+    sec('unscramble', 'Unscramble the naming words', ['school', 'teacher', 'pencil', 'garden', 'window', 'sister'])
+  ];
+  var WATER = [
+    sec('blanks', 'Fill in the blanks', ['The sun heats water and turns it into _vapour_.', 'Water vapour cools and forms _clouds_.', 'Water that falls from clouds is called _rain_.', 'Rivers carry water back to the _sea_.']),
+    sec('tf', 'True or false? Ring the tick or the cross', [['Clouds are made of tiny drops of water.', 'True'], ['The water cycle stops at night.', 'False'], ['Snow and hail are kinds of rain.', 'True']]),
+    sec('match', 'Match each word to its meaning', [['Evaporation', 'water turns into vapour'], ['Condensation', 'vapour turns back into drops'], ['Precipitation', 'water falls from the sky'], ['Collection', 'water gathers in seas and lakes']]),
+    sec('short', 'Answer these questions', [['Why do puddles dry up on a sunny day?', 'The heat of the sun turns the water into vapour.'], ['Where does the water in a river come from?', 'From rain and melting snow on hills and mountains.']])
+  ];
+  var KITES = [
+    sec('passage', 'Read the passage', [
+      'Every January, the sky over the old town of Rampur fills with colour. Families climb onto their rooftops before sunrise, carrying kites of red, yellow and green, and spools of strong string.',
+      'Meera is nine, and this year she has made her own kite from tissue paper and two thin sticks of bamboo. Her grandfather shows her how to hold the string loosely, so the wind can lift the kite without tearing it.',
+      'By the afternoon, hundreds of kites dance above the town. When Meera’s kite climbs higher than the water tower, the whole family cheers. In the evening they share sweets made of sesame and jaggery, and talk about next year’s kites.'
+    ]),
+    sec('choice', 'Choose the right answer', [['When does the kite festival take place?', 'January', ['January', 'June', 'October', 'December']], ['What did Meera use to make her kite?', 'tissue paper and bamboo', ['cloth and wire', 'tissue paper and bamboo', 'plastic and wood', 'card and string']], ['Who helped Meera fly her kite?', 'her grandfather', ['her teacher', 'her sister', 'her grandfather', 'a neighbour']]]),
+    sec('tf', 'True or false? Ring the tick or the cross', [['Families fly their kites from the rooftops.', 'True'], ['Meera bought her kite from a shop.', 'False'], ['The family shares sweets in the evening.', 'True']]),
+    sec('short', 'Answer in a sentence or two', [['Why should the string be held loosely?', 'So the wind can lift the kite without tearing it.'], ['How do you think Meera felt when her kite flew high? Why?', '']])
+  ];
+  var SPACE = [
+    sec('choice', 'Choose the right answer', [['Which planet is closest to the Sun?', 'Mercury', ['Venus', 'Mercury', 'Earth', 'Mars']], ['Which planet is known as the red planet?', 'Mars', ['Jupiter', 'Mars', 'Saturn', 'Neptune']], ['What is the Sun?', 'a star', ['a planet', 'a moon', 'a star', 'a comet']], ['Which is the largest planet?', 'Jupiter', ['Earth', 'Uranus', 'Jupiter', 'Venus']]]),
+    sec('oneword', 'Answer in one word', [['What do we call the path of a planet around the Sun?', 'orbit'], ['Which natural satellite goes around the Earth?', 'Moon'], ['Which planet has bright rings around it?', 'Saturn'], ['What pulls things towards the ground?', 'gravity']]),
+    sec('match', 'Match the columns', [['Sun', 'gives us light and heat'], ['Earth', 'the planet we live on'], ['Moon', 'shines with the Sun’s light'], ['Comet', 'an icy ball with a long tail']])
+  ];
+
   var ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-  var GEN = { maths: genMaths, tables: genTables, number: genNumber, time: genTime, writing: genWriting, words: genWords };
+  var GEN = { maths: genMaths, tables: genTables, number: genNumber, time: genTime, writing: genWriting, words: genWords, topic: genTopic };
 
   M.define({
     id: 'worksheet',
     css: 'assets/css/mini/worksheet.css',
     maxPages: 60,
     defaults: {
-      paper: 'a4', accent: '#2F4BB2', font: 'Lexend', look: 'plain', seed: 12, kind: 'maths',
+      paper: 'a4', accent: '#2F4BB2', font: 'Lexend', look: '', headLook: 'plain', decor: 'full', seed: 12, kind: 'maths',
       title: 'Addition practice', instruction: 'Add the two numbers and write the answer on the line.',
+      school: '', logo: '', klass: '', subject: '', picture: '',
       showName: true, showClass: false, showDate: true, showScore: true,
       count: 20, pages: 1, answers: true, cols: 2, numbered: true, size: 17, spacing: 1,
       op: 'add', aMin: 1, aMax: 9, bMin: 1, bMax: 9, regroup: 'any', negatives: false, remainders: false, layout: 'across', missing: 'answer',
@@ -717,12 +1242,75 @@
       pairs: ['dog | puppy', 'cat | kitten', 'cow | calf', 'hen | chick', 'sheep | lamb', 'horse | foal', 'duck | duckling', 'frog | tadpole'],
       sentences: ['There are _seven_ days in a week.', 'Bees make _honey_.', 'The sun rises in the _east_.', 'A triangle has _three_ sides.', 'Ice is frozen _water_.', 'Plants need water and _sunlight_ to grow.'],
       wordBank: true,
-      helper: 'hundred', gridSize: '5', gridFill: 'full', multMax: '10', nlFrom: 0, nlTo: 20, nlStep: 1, nlRows: 6, nlNumbers: true
+      helper: 'hundred', gridSize: '5', gridFill: 'full', multMax: '10', nlFrom: 0, nlTo: 20, nlStep: 1, nlRows: 6, nlNumbers: true,
+      sections: PLANTS
     },
-    shapes: { hwText: '', words: '', pairs: '', sentences: '' },
-    fonts: function (s) { return [[s.font, 400], [s.font, 700]]; },
+    shapes: { hwText: '', words: '', pairs: '', sentences: '', sections: { type: 'short', heading: '', items: [] }, 'sections[].items': { q: '', a: '', opts: [] }, 'sections[].items[].opts': '' },
+    maxItems: { sections: 12, 'sections[].items': 40, 'sections[].items[].opts': 6 },
+    styles: LOOKS,
+    fonts: function (s) { return [[s.font, 400], [s.font, 700]].concat(M.lookFonts(s)); },
+    /* the school profile fills the line at the top of the sheet */
+    profile: { school: 'name', logo: 'logo', accent: 'accent' },
+    wizard: [
+      { id: 'school', kind: 'profile', title: 'Your school', note: 'Type your school\'s name once and add its logo. Every worksheet shows them at the top, and you can change them at any time.' },
+      { id: 'start', kind: 'template', title: 'Choose a worksheet', note: 'Pick the sheet closest to what your class needs. You can change everything on it in the next steps.' },
+      { id: 'style', kind: 'style', title: 'Pick a look', ids: ['decor'], note: 'Bright looks suit young children; the quiet ones suit older classes and use less ink. Original keeps the sheet as it is.' },
+      { id: 'about', kind: 'controls', title: 'Topic and class', ids: ['title', 'klass', 'subject', 'instruction', 'picture'], note: 'These go at the top of the sheet. You can also click any words on the page and type.' },
+      { id: 'import', kind: 'import', title: 'Write the exercises with an AI assistant', note: 'Say what you need, copy the prompt into ChatGPT, Gemini or Grok, then paste its answer here. Check every question before you print: assistants make mistakes.' },
+      { id: 'check', kind: 'controls', title: 'Check the exercises', ids: ['kind', 'sections', 'wordBank', 'op', 'aMin', 'aMax', 'bMin', 'bMax', 'tables', 'topic', 'timeStep', 'hwText', 'wordTask', 'words', 'pairs', 'sentences', 'helper', 'count', 'seed', 'answers'], note: 'Change a question here or click it on the page. The answer key at the end follows.' },
+      { id: 'extras', kind: 'elements', title: 'Pictures and stickers', note: 'Add a sticker, an illustration or a QR code that links to a video about the topic, then drag it where you want it.' },
+      { id: 'done', kind: 'review', title: 'Print or download' }
+    ],
+    ai: {
+      name: 'questions',
+      label: 'Write the exercises with ChatGPT or Gemini',
+      addLabel: 'Add to the worksheet',
+      replaceLabel: 'Replace the exercises',
+      ask: [
+        { id: 'topic', type: 'text', label: 'Topic', placeholder: 'Plants around us', max: 120, value: '' },
+        { id: 'klass', type: 'text', label: 'Class', placeholder: 'Class 3', max: 40, value: '' },
+        { id: 'lang', type: 'text', label: 'Language', placeholder: 'English', max: 40, value: 'English' },
+        { id: 'passage', type: 'toggle', label: 'A short reading passage first', value: false },
+        { id: 'blanks', type: 'number', label: 'Fill in the blanks', min: 0, max: 15, step: 1, value: 5 },
+        { id: 'match', type: 'number', label: 'Pairs to match', min: 0, max: 12, step: 1, value: 4 },
+        { id: 'tf', type: 'number', label: 'True or false', min: 0, max: 15, step: 1, value: 4 },
+        { id: 'choice', type: 'number', label: 'Questions with choices', min: 0, max: 15, step: 1, value: 4 },
+        { id: 'oneword', type: 'number', label: 'Answer in one word', min: 0, max: 15, step: 1, value: 0 },
+        { id: 'short', type: 'number', label: 'Answer in a sentence', min: 0, max: 10, step: 1, value: 2 },
+        { id: 'unscramble', type: 'number', label: 'Words to unscramble', min: 0, max: 15, step: 1, value: 0 }
+      ],
+      prompt: aiPrompt,
+      parse: function (text) { return parseExercises(text); },
+      add: function (spec, patch) {
+        var out = { kind: 'topic', sections: (spec.kind === 'topic' ? spec.sections : []).concat(patch.sections || []).slice(0, 12) };
+        if (spec.kind !== 'topic' && patch.title) out.title = patch.title;
+        if (spec.kind !== 'topic' && patch.instruction) out.instruction = patch.instruction;
+        return out;
+      },
+      example: AI_EXAMPLE
+    },
 
     templates: [
+      /* colourful sheets for young classes, each in a design style */
+      { id: 'plants-pop', name: 'Plants around us', group: 'Colourful sheets', note: 'Blanks, matching, true or false and choices in Colour pop',
+        spec: { kind: 'topic', look: 'colour-pop', accent: '#E5386D', title: 'Plants around us', klass: 'Class 3', subject: 'Science', instruction: 'Read each question carefully. Write neatly in the spaces.', sections: PLANTS, size: 12.5, spacing: 0.8, wordBank: false, showScore: true, seed: 7 } },
+      { id: 'maths-heroes', name: 'Maths heroes', group: 'Colourful sheets', note: 'Missing numbers in a Comic look',
+        spec: { kind: 'maths', look: 'comic', accent: '#E5352B', title: 'Maths heroes', klass: 'Class 2', subject: 'Maths', instruction: 'Every hero needs a number. Find the missing one!', op: 'addsub', aMin: 2, aMax: 20, bMin: 1, bMax: 10, missing: 'number', count: 16, cols: 2, size: 19, seed: 202 } },
+      { id: 'naming-words', name: 'Naming words', group: 'Colourful sheets', note: 'A word box, one-word answers and jumbled words on Notebook paper',
+        spec: { kind: 'topic', look: 'notebook', accent: '#D8473F', title: 'Naming words', klass: 'Class 2', subject: 'English', instruction: 'A naming word is the name of a person, a place, an animal or a thing.', sections: NOUNS, size: 14, wordBank: true, seed: 31 } },
+      { id: 'water-cycle', name: 'The water cycle', group: 'Colourful sheets', note: 'Four kinds of exercise with soft Watercolour washes',
+        spec: { kind: 'topic', look: 'watercolour', accent: '#2E86A6', title: 'The water cycle', klass: 'Class 4', subject: 'Science', instruction: 'Think about where water goes after it rains.', sections: WATER, size: 12, spacing: 0.85, wordBank: false, seed: 12 } },
+      { id: 'school-clocks', name: 'Time for school', group: 'Colourful sheets', note: 'Nine clocks to read, with Origami folds',
+        spec: { kind: 'time', look: 'origami', accent: '#E0533D', title: 'Time for school', klass: 'Class 2', subject: 'Maths', instruction: 'Look at each clock and write the time underneath.', timeStep: 'quarter', timeTask: 'read', count: 9, cols: 3, seed: 88, showClass: false } },
+      /* calm sheets for older classes */
+      { id: 'kite-reading', name: 'Reading: the kite festival', group: 'Calm sheets', note: 'A short story with questions, set like a magazine',
+        spec: { kind: 'topic', look: 'editorial', accent: '#B3261E', title: 'The kite festival', klass: 'Class 5', subject: 'English reading', instruction: 'Read the story twice. Then answer the questions.', sections: KITES, size: 12, spacing: 0.85, seed: 5, showDate: false } },
+      { id: 'solar-system', name: 'Our solar system', group: 'Calm sheets', note: 'Choices, one-word answers and matching on warm Paper',
+        spec: { kind: 'topic', look: 'paper', accent: '#A4532A', title: 'Our solar system', klass: 'Class 5', subject: 'Science', instruction: 'Answer every question. Ask your teacher if a word is new to you.', sections: SPACE, size: 12.5, seed: 44 } },
+      { id: 'simplest-form', name: 'Fractions, simplest form', group: 'Calm sheets', note: 'Eighteen fractions to simplify in a Minimal grid',
+        spec: { kind: 'number', topic: 'fracSimplify', look: 'minimal', accent: '#2F5BEA', title: 'Fractions in their simplest form', klass: 'Class 6', subject: 'Mathematics', instruction: 'Divide the top and the bottom by the same number until you cannot go any further.', maxDen: 12, count: 18, cols: 3, size: 16, seed: 66 } },
+      { id: 'calm-handwriting', name: 'Calm handwriting', group: 'Calm sheets', note: 'Kind sentences to copy, in a quiet Japanese look',
+        spec: { kind: 'writing', look: 'japanese', accent: '#C23B2A', font: 'Quicksand', title: 'Calm handwriting', instruction: 'Breathe slowly. Trace each line, then write it once more on your own.', hwText: ['Slow and steady wins the race.', 'Kind words cost nothing.', 'Practice makes progress.', 'Every day is a fresh start.'], hwRule: 'four', hwTrace: 'pale', hwRepeat: 'one', hwModel: false, hwBlank: 1, hwHeight: 11, showScore: false } },
       { id: 'add-single', name: 'Single-digit addition', group: 'Maths drills', note: 'Twenty sums with numbers 1 to 9', spec: {} },
       { id: 'sub-borrow', name: 'Subtraction with borrowing', group: 'Maths drills', note: 'Two-digit sums set out in columns',
         spec: { title: 'Two-digit subtraction', instruction: 'Subtract. You will need to borrow from the tens.', op: 'sub', aMin: 20, aMax: 99, bMin: 11, bMax: 89, regroup: 'always', layout: 'stacked', count: 20, cols: 5, size: 18, seed: 31, accent: '#0F766E' } },
@@ -735,7 +1323,7 @@
       { id: 'division-facts', name: 'Division facts', group: 'Maths drills', note: 'Dividing by 2, 3, 4 and 5',
         spec: { kind: 'tables', title: 'Division facts', instruction: 'Divide and write the answer.', tables: '2, 3, 4, 5', tableUpTo: '12', tableOrder: 'shuffled', tableMode: 'div', cols: 3, size: 15, seed: 77, accent: '#6D28D9' } },
       { id: 'speed-50', name: 'Speed test of 50', group: 'Maths drills', note: 'All four operations against the clock',
-        spec: { title: 'Five-minute challenge', instruction: 'Answer as many as you can in five minutes. Ready, steady, go!', op: 'all', aMin: 2, aMax: 12, bMin: 2, bMax: 10, count: 50, cols: 5, size: 11, look: 'band', accent: '#BE123C', seed: 501 } },
+        spec: { title: 'Five-minute challenge', instruction: 'Answer as many as you can in five minutes. Ready, steady, go!', op: 'all', aMin: 2, aMax: 12, bMin: 2, bMax: 10, count: 50, cols: 5, size: 11, headLook: 'band', accent: '#BE123C', seed: 501 } },
       { id: 'missing-number', name: 'Missing numbers', group: 'Maths drills', note: 'Find the number that makes it true',
         spec: { title: 'Find the missing number', instruction: 'Write the number that makes each sum correct.', op: 'addsub', aMin: 2, aMax: 20, bMin: 1, bMax: 12, missing: 'number', count: 20, cols: 2, seed: 19, accent: '#0E7490' } },
       { id: 'tables-2-5-10', name: 'Times tables 2, 5, 10', group: 'Times tables', note: 'In order, up to twelve times',
@@ -789,11 +1377,34 @@
     ],
 
     controls: function (s) {
-      var words = s.kind === 'words';
+      var words = s.kind === 'words' || s.kind === 'topic';
       return [
-        { id: 'kind', type: 'select', label: 'Worksheet type', group: 'Content', options: [['maths', 'Maths drill'], ['tables', 'Times tables'], ['number', 'Number skills'], ['time', 'Telling the time'], ['writing', 'Handwriting'], ['words', 'Word practice'], ['blank', 'Blank helper']] },
+        { id: 'kind', type: 'select', label: 'Worksheet type', group: 'Content', options: [
+          ['topic', 'Topic exercises', { sample: 'A B C', note: 'Blanks, matching, choices and questions' }], ['maths', 'Maths drill', { sample: '2 + 3' }], ['tables', 'Times tables', { sample: '3 \u00D7 4' }],
+          ['number', 'Number skills', { sample: '\u00BD < \u00BE' }], ['time', 'Telling the time', { sample: '3:15' }], ['writing', 'Handwriting', { sample: 'Aa Bb' }],
+          ['words', 'Word practice', { sample: 'c_t' }], ['blank', 'Blank helper', { icon: 'grid' }]] },
+        { id: 'school', type: 'text', label: 'School name', group: 'Content', max: 120, placeholder: 'Greenfield Public School', help: 'Leave it empty to leave it off the sheet.' },
+        { id: 'logo', type: 'image', label: 'School logo', group: 'Content', tabs: ['upload', 'illus', 'icons'] },
         { id: 'title', type: 'text', label: 'Title', group: 'Content', max: 200, placeholder: 'Addition practice' },
+        { id: 'klass', type: 'text', label: 'Class', group: 'Content', max: 60, placeholder: 'Class 3' },
+        { id: 'subject', type: 'text', label: 'Subject', group: 'Content', max: 60, placeholder: 'Science' },
         { id: 'instruction', type: 'text', label: 'Instruction line', group: 'Content', rows: 2, max: 400, placeholder: 'Tell the child what to do' },
+        { id: 'picture', type: 'image', label: 'Picture beside the title', group: 'Content', tabs: ['illus', 'stock', 'samples', 'upload', 'stickers', 'icons'], samples: ['garden-02', 'garden-05', 'nature-01', 'sky-03', 'books-01', 'still-02'] },
+
+        { id: 'sections', type: 'rows', label: 'Exercises', group: 'Content', when: K('topic'), max: 12, addLabel: 'Add an exercise',
+          blank: { type: 'short', heading: '', items: [I()] },
+          itemLabel: function (it, i) { var n = (it.items || []).length; return ALPHA[i % 26] + '. ' + (String(it.heading || '').trim() || SEC_NAME[secType(it.type)]) + ' (' + n + ')'; },
+          fields: [
+            { id: 'type', type: 'select', label: 'Kind of exercise', options: SEC.map(function (x) { return [x[0], x[1], { icon: x[3] }]; }) },
+            { id: 'heading', type: 'text', label: 'Heading on the page', max: 120, placeholder: 'Fill in the blanks' },
+            { id: 'items', type: 'rows', label: 'Questions', max: 40, addLabel: 'Add a question', blank: I(),
+              itemLabel: function (it, i) { return (i + 1) + '. ' + (String(it.q || '').trim() || 'New question').slice(0, 60); },
+              fields: [
+                { id: 'q', type: 'text', label: 'Question, sentence or word', rows: 2, max: 3000, help: 'In fill in the blanks, put underscores around the hidden word, like _leaves_.' },
+                { id: 'a', type: 'text', label: 'Answer', max: 200, help: 'The right side when matching, True or False, or the right choice. It goes in the answer key.' },
+                { id: 'opts', type: 'lines', label: 'Choices', max: 6, rows: 4, placeholder: 'One choice on each line', help: 'Only for Choose the right answer.' }
+              ] }
+          ] },
 
         { id: 'op', type: 'select', label: 'Sums', group: 'Content', when: K('maths'), options: [['add', 'Addition'], ['sub', 'Subtraction'], ['mul', 'Multiplication'], ['div', 'Division'], ['addsub', 'Addition and subtraction'], ['muldiv', 'Multiplication and division'], ['all', 'All four mixed']] },
         { id: 'aMin', type: 'number', label: 'First number from', group: 'Content', min: 0, max: 9999, step: 1, when: K('maths') },
@@ -840,7 +1451,7 @@
         { id: 'hideLetters', type: 'select', label: 'Letters to hide', group: 'Content', options: [['some', 'Some letters'], ['vowels', 'The vowels']], when: WT('missing') },
         { id: 'pairs', type: 'lines', label: 'Pairs to match', group: 'Content', max: 40, rows: 8, placeholder: 'dog | puppy', help: 'One pair on each line, with a | between the two sides.', when: WT('match') },
         { id: 'sentences', type: 'lines', label: 'Sentences', group: 'Content', max: 60, rows: 8, placeholder: 'Bees make _honey_.', help: 'Put underscores around the word to hide, like _this_.', when: WT('blanks') },
-        { id: 'wordBank', type: 'toggle', label: 'Show a word bank', group: 'Content', when: WT('blanks') },
+        { id: 'wordBank', type: 'toggle', label: 'Show a word bank', group: 'Content', when: function (x) { return (x.kind === 'words' && x.wordTask === 'blanks') || x.kind === 'topic'; }, help: 'The hidden words, mixed up, in a box above the sentences.' },
 
         { id: 'helper', type: 'select', label: 'Helper', group: 'Content', options: [['hundred', 'Hundred square'], ['multgrid', 'Multiplication grid'], ['numberline', 'Number lines'], ['graph', 'Graph paper']], when: K('blank') },
         { id: 'gridFill', type: 'select', label: 'Numbers', group: 'Content', options: [['full', 'All filled in'], ['some', 'Some missing'], ['empty', 'Empty']], when: HP('hundred', 'multgrid') },
@@ -855,7 +1466,7 @@
         { id: 'count', type: 'number', label: 'How many on a page', group: 'Content', min: 1, max: 100, step: 1, when: K('maths', 'number', 'time') },
         { id: 'seed', type: 'seed', label: words ? 'Shuffle again' : 'New numbers', group: 'Content', when: seeded },
         { id: 'pages', type: 'number', label: 'Pages of fresh questions', group: 'Content', min: 1, max: 20, step: 1, when: paged },
-        { id: 'answers', type: 'toggle', label: 'Add an answer key', group: 'Content', help: 'The answers print on their own page at the end.', when: paged },
+        { id: 'answers', type: 'toggle', label: 'Add an answer key', group: 'Content', help: 'The answers print on their own page at the end.', when: keyed },
 
         { id: 'showName', type: 'toggle', label: 'Name line', group: 'Layout' },
         { id: 'showClass', type: 'toggle', label: 'Class line', group: 'Layout' },
@@ -866,14 +1477,21 @@
         { id: 'numbered', type: 'toggle', label: 'Number the questions', group: 'Layout', when: function (x) { return x.kind === 'maths' || x.kind === 'tables' || x.kind === 'number' || x.kind === 'time' || (x.kind === 'words' && (x.wordTask === 'unscramble' || x.wordTask === 'missing')); } },
 
         { id: 'size', type: 'range', label: 'Text size', group: 'Look', min: 10, max: 28, step: 1, unit: 'pt', when: function (x) { return x.kind !== 'writing' && x.kind !== 'blank'; } },
-        { id: 'font', type: 'font', label: 'Font', group: 'Look', options: FONTS },
-        { id: 'look', type: 'select', label: 'Style', group: 'Look', options: [['plain', 'Plain'], ['band', 'Colour band'], ['frame', 'Border']], help: 'Plain uses the least ink.' },
+        { id: 'font', type: 'font', label: 'Font', group: 'Look', options: FONTS, when: function (x) { return !x.look || x.kind === 'writing'; } },
+        { id: 'headLook', type: 'select', label: 'Heading', group: 'Look', options: [['plain', 'Plain', { icon: 'text' }], ['band', 'Colour band', { icon: 'list' }], ['frame', 'Border', { icon: 'boxes' }]], help: 'Plain uses the least ink.', when: function (x) { return !x.look; } },
+        { id: 'decor', type: 'select', label: 'Decoration', group: 'Look', options: [['full', 'Full'], ['quiet', 'Light'], ['none', 'None']], help: 'Light keeps the style on white paper and uses less ink.', when: function (x) { return !!x.look; } },
         { id: 'accent', type: 'color', label: 'Colour', group: 'Look', options: ['#2F4BB2', '#0F766E', '#B45309', '#BE123C', '#6D28D9', '#0E7490', '#16131C'] },
         { id: 'paper', type: 'select', label: 'Paper', group: 'Paper', options: [['a4', 'A4'], ['letter', 'US Letter'], ['a5', 'A5']] }
       ];
     },
 
     clean: function (s) {
+      /* Work saved before the design styles kept the sheet's own heading look under the key "look". It is "headLook"
+         now ("look" is the shared design style), so an old value moves across and the sheet opens as it was. */
+      if (s.look === 'plain' || s.look === 'band' || s.look === 'frame') { s.headLook = s.look; s.look = ''; }
+      if (['plain', 'band', 'frame'].indexOf(s.headLook) < 0) s.headLook = 'plain';
+      if (['full', 'quiet', 'none'].indexOf(s.decor) < 0) s.decor = 'full';
+      s.sections.forEach(function (x) { x.type = secType(x.type); });
       ['aMin', 'aMax', 'bMin', 'bMax', 'count', 'pages', 'cols', 'numMax', 'maxDen', 'bondTotal', 'hwBlank', 'nlFrom', 'nlTo', 'nlStep', 'nlRows'].forEach(function (k) { s[k] = Math.round(s[k]); });
       s.seed = clamp(Math.round(s.seed) || 1, 1, 999999);
       var t;
@@ -888,7 +1506,7 @@
     render: function (s, env) {
       var R = context(s, env);
       if (s.kind === 'blank') return blankPages(R);
-      var gen = GEN[s.kind] || genMaths, sets = env.thumb || !paged(s) ? 1 : s.pages, pages = [], keys = [], starts = [];
+      var gen = GEN[s.kind] || genMaths, sets = env.thumb || !paged(s) ? 1 : s.pages, pages = [], keys = [], starts = [], labels = null;
       function head(total) { return function (n) { return makePage(R, { head: n === 0, total: total }); }; }
       for (var p = 0; p < sets; p++) {
         var out = gen(R, p);
@@ -898,9 +1516,10 @@
         stretch(made);
         pages = pages.concat(made);
         keys.push(out.answers || []);
+        if (out.groups) { keys = out.groups.map(function (g) { return g.list; }); labels = out.groups.map(function (g) { return g.label; }); }
       }
-      if (!env.thumb && s.answers && paged(s) && keys.some(function (k) { return k.length; })) {
-        pages = pages.concat(env.flow({ blocks: keyBlocks(R, keys, starts), make: function (n) { return makePage(R, { head: n === 0, key: true }); } }));
+      if (!env.thumb && s.answers && keyed(s) && keys.some(function (k) { return k.length; })) {
+        pages = pages.concat(env.flow({ blocks: keyBlocks(R, keys, starts, labels), make: function (n) { return makePage(R, { head: n === 0, key: true }); } }));
       }
       footers(R, pages);
       return env.thumb ? pages.slice(0, 1) : pages;
