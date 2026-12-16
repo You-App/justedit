@@ -174,3 +174,6 @@
   .msd, .msd-box { animation: none; }
   .mpk-tile, .mpk-tab, .mpk-chip, .mw-dot { transition: none; }
 }
+/* phones: 16 px so iOS does not zoom into the AI prompt and paste boxes when they are tapped */
+@media (max-width: 979px) { .ms .mw-prompt, .ms .mw-paste { font-size: 16px; } }
+.ms .mw-steps li.is-skip .mw-dot { opacity: 0.45; }

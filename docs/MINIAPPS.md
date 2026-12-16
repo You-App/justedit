@@ -353,6 +353,9 @@ sentences under the title (each kind has a default).
 | `elements` | The Add tiles and a list of what is on the pages. |
 | `review` | Page count and paper, Print, Download PDF, Download pictures, Save a copy. |
 
+A step may have `when(spec) → boolean`: when it says `false` (a sudoku has no words to import), Back and Next step over
+it and its dot is dimmed. It is read each time the person moves, so a choice made in an earlier step counts.
+
 Without `wizard` the studio makes one: `profile` (when the app maps one), `template`, `style` (when allowed), the
 `Content` group, `import` (when the app has `ai`), `review`.
 

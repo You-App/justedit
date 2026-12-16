@@ -162,6 +162,9 @@
         b.addEventListener('click', function () { show(i, true); });
         dots.appendChild(h('li', null, [b]));
       });
+      /* a step with when(spec) false (a sudoku has no words to import) is stepped over by Back and Next, and dimmed */
+      function live(i) { var s = steps[i]; try { return !s || typeof s.when !== 'function' || s.when(ctx.spec()) !== false; } catch (e) { return true; } }
+      function near(i, dir) { var j = i; while (j >= 0 && j < steps.length && !live(j)) j += dir; return j >= 0 && j < steps.length ? j : -1; }
       function leave() { if (cur) { if (cur.view) ctx.dropView(cur.view); if (cur.handle && cur.handle.destroy) { try { cur.handle.destroy(); } catch (e) { /* gone */ } } cur = null; } }
       function show(i, focus) {
         if (dead || !steps.length) return;
@@ -175,7 +178,7 @@
         title.textContent = s.title || s.kind;
         note.textContent = s.note || DEFAULT_NOTE[s.kind] || '';
         note.hidden = !note.textContent;
-        [].forEach.call(dots.children, function (li, k) { var b = li.firstChild; li.className = k < i ? 'is-done' : k === i ? 'is-on' : ''; if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+        [].forEach.call(dots.children, function (li, k) { var b = li.firstChild; li.className = (k < i ? 'is-done' : k === i ? 'is-on' : '') + (k !== i && !live(k) ? ' is-skip' : ''); if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
         body.textContent = '';
         body.className = 'mw-step mw-step-' + s.kind;
         if (s.kind === 'profile') {
@@ -196,8 +199,8 @@
         } else if (s.kind === 'import') cur.handle = importStep(body);
         else if (s.kind === 'elements') cur.handle = elementsStep(body);
         else if (s.kind === 'review') cur.handle = reviewStep(body);
-        backB.disabled = i === 0;
-        var lastStep = i === steps.length - 1;
+        backB.disabled = near(i - 1, -1) < 0;
+        var lastStep = near(i + 1, 1) < 0;
         nextB.querySelector('.mw-next-t').textContent = lastStep ? 'Finish' : 'Next';
         nextB.setAttribute('data-last', lastStep ? '1' : '0');
         scroller.scrollTop = 0;
@@ -212,8 +215,8 @@
         elements: 'Add anything else the page needs, then drag it into place on the page.',
         review: ''
       };
-      backB.addEventListener('click', function () { show(at - 1, true); });
-      nextB.addEventListener('click', function () { if (at >= steps.length - 1) ctx.closeWizard(); else show(at + 1, true); });
+      backB.addEventListener('click', function () { var j = near(at - 1, -1); if (j >= 0) show(j, true); });
+      nextB.addEventListener('click', function () { var j = near(at + 1, 1); if (j < 0) ctx.closeWizard(); else show(j, true); });
       closeB.addEventListener('click', function () { ctx.closeWizard(); });
       var start = 0;
       steps.forEach(function (s, i) { if (o.step && (s.id === o.step || s.kind === o.step) && !start) start = i; });
