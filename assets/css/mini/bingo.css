@@ -275,3 +275,5 @@
 .mp-bingo.bg-lk .bg-board, .mp-bingo.bg-lk .bg-slips { background: #FFFFFF; }
 .mp-bingo.mp-look-paper .bg-board, .mp-bingo.mp-look-paper .bg-slips { background: #FFFDF8; }
 .mp-bingo.mp-look-japanese .bg-n, .mp-bingo.mp-look-japanese .bg-bc:not(.bg-bh), .mp-bingo.mp-look-japanese .bg-sl { font-family: var(--mp-body-font); font-weight: 700; }
+/* typing on a card: one line that scrolls with the caret, so the words being typed are always in view */
+.mp-bingo .bg-title[data-ed-on], .mp-bingo .bg-ft[data-ed-on] { display: block; overflow: hidden; white-space: nowrap; text-overflow: clip; }

@@ -921,7 +921,9 @@
 
   /* ---------- drawing: cryptogram ---------- */
   function cryptoPages(spec, env, C, count) {
-    var el = env.el, k = C.k, pages = [], sets = [], p;
+    var el = env.el, pages = [], sets = [], p;
+    /* a short saying is drawn larger, so it fills the sheet rather than sitting in a corner of it */
+    var len = tidy(spec.quote).length, zoom = len < 70 ? 1.3 : len < 140 ? 1.15 : 1, k = C.k * zoom;
     var bodyW = env.paper.w - C.sides[1] - C.sides[3] - 1.5, unit = 7.6 * k, space = 3.6 * k, most = Math.max(4, Math.floor(bodyW / unit));
     for (p = 0; p < count; p++) {
       var K = cryptoMake(spec, env.rng('crypto' + p)), blocks = [];
@@ -936,7 +938,7 @@
       var line = null, used = 0;
       parts.forEach(function (w) {
         var need = w.length * unit;
-        if (!line || used + space + need > bodyW) { line = el('div', 'pz-cr-line'); line.style.columnGap = mm(space); blocks.push(line); used = need; } else used += space + need;
+        if (!line || used + space + need > bodyW) { line = el('div', 'pz-cr-line'); line.style.columnGap = mm(space); line.style.setProperty('--pz-k', String(Math.round(k * 1000) / 1000)); blocks.push(line); used = need; } else used += space + need;
         var word = el('div', 'pz-cr-w');
         w.forEach(function (ch) {
           var c = el('div', 'pz-cr-c' + (ch.code ? '' : ' pz-cr-p'));
@@ -1199,8 +1201,9 @@
     return out;
   }
   function aiPrompt(spec, a) {
-    var topic = tidy(a.topic) || tidy(spec.title) || 'animals', who = tidy(a.klass) || 'a primary class', lang = tidy(a.language) || 'English', n = M.clamp(Math.round(Number(a.count) || 15), 4, 40);
-    var kind = KIND[spec.kind] && spec.kind !== 'sudoku' && spec.kind !== 'maze' ? KIND[spec.kind].toLowerCase() : 'word search';
+    var named = tidy(String(spec.title || '').replace(/\b(?:word ?search|crossword|word scramble|scramble|missing vowels|cryptogram|sudoku|mazes?|puzzles?)\b/gi, '').replace(/[:\-–]+\s*$/, ''));
+    var topic = tidy(a.topic) || named || 'animals', who = tidy(a.klass) || 'a primary class', lang = tidy(a.language) || 'English', n = M.clamp(Math.round(Number(a.count) || 15), 4, 40);
+    var kind = ({ crossword: 'crossword', scramble: 'word scramble', vowels: 'missing letters puzzle' })[spec.kind] || 'word search';
     if (spec.kind === 'cryptogram') {
       return 'Write one short, well-known saying or proverb about "' + topic + '" for ' + who + ', in ' + lang + '. Keep it under 20 words.\n' +
         'Give it a title too. Use exactly this format:\n' +
