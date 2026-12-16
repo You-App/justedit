@@ -306,10 +306,10 @@
       var b = l.replace(/^#{1,6}\s*/, '').replace(/^>\s*/, '').replace(/^(?:[-*•●▪◦]|\d{1,3}[.)]|[a-z][.)])\s+/i, '').trim();
       var m = /^(?:\*\*|__)?([^:：*_\n]{1,60}?)(?:\*\*|__)?\s*[:：]\s*(?:\*\*|__)?\s*(.+)$/.exec(b) || /^(?:\*\*|__)?(.{1,60}?)(?:\*\*|__)?\s+[–—-]\s+(?:\*\*|__)?\s*(.+)$/.exec(b);
       var nm = m ? stripMd(m[1]) : '';
-      var looksName = function (x) { return x && x.split(/\s+/).length <= 5 && !/[.!?]$/.test(x) && (!isName || isName(x)); };
-      if (m && m[2] && looksName(nm)) { flush(); out.push({ name: nm, remark: stripMd(m[2]) }); return; }
-      var head = /^(\*\*|__)?([^*_:：]{1,60}?)(\*\*|__)?\s*[:：]?$/.exec(b), hn = head ? stripMd(head[2]) : '';
-      if (head && looksName(hn) && (head[1] || /^#/.test(l) || /[:：]$/.test(b) || (isName && isName(hn)))) { flush(); pending = { name: hn, remark: '' }; return; }
+      var looksName = function (x) { return x && x.split(/\s+/).length <= 5 && !/[!?]$/.test(x) && !/[^\s.]{2,}\.$/.test(x) && (!isName || isName(x)); };
+      if (m && stripMd(m[2]) && looksName(nm)) { flush(); out.push({ name: nm, remark: stripMd(m[2]) }); return; }
+      var head = /^(\*\*|__)?([^*_:：]{1,60}?)\s*([:：])?\s*(\*\*|__)?\s*([:：])?$/.exec(b), hn = head ? stripMd(head[2]) : '';
+      if (head && looksName(hn) && (head[1] || /^#/.test(l) || head[3] || head[5] || (isName && isName(hn)))) { flush(); pending = { name: hn, remark: '' }; return; }
       if (pending) pending.remark += (pending.remark ? ' ' : '') + stripMd(b);
     });
     flush();
