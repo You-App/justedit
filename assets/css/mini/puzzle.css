@@ -41,7 +41,7 @@
 /* ---------- word search ---------- */
 .mp-puzzle .pz-stage { display: flex; flex: 1 1 0; align-items: center; justify-content: center; min-width: 0; min-height: 0; overflow: hidden; }
 .mp-puzzle .pz-stage-top { align-items: flex-start; }
-.mp-puzzle .pz-ws { flex: none; border: 0.6mm solid var(--mp-ink); background: var(--mp-paper); }
+.mp-puzzle .pz-ws { flex: none; border: var(--pz-line, 0.6mm) solid var(--mp-ink); border-radius: var(--pz-round, 3mm); background: var(--mp-paper); }
 .mp-puzzle .pz-ws-in { position: relative; }
 .mp-puzzle .pz-ws-in svg { position: absolute; top: 0; left: 0; max-width: none; }
 .mp-puzzle .pz-ws-g { position: relative; display: grid; font-weight: var(--pz-mid); line-height: 1; }
@@ -122,7 +122,7 @@
 .mp-puzzle .pz-ans-key { margin-top: calc(2.4mm * var(--pz-k)); color: var(--mp-muted); font-size: max(8pt, calc(9.5pt * var(--pz-k))); line-height: 1.45; }
 
 /* ---------- sudoku ---------- */
-.mp-puzzle .pz-sd { display: grid; flex: none; overflow: hidden; border: 0.8mm solid var(--mp-ink); border-radius: 1.4mm; background: var(--mp-paper); line-height: 1; }
+.mp-puzzle .pz-sd { display: grid; flex: none; overflow: hidden; border: var(--pz-line, 0.8mm) solid var(--mp-ink); border-radius: 1.4mm; background: var(--mp-paper); line-height: 1; }
 .mp-puzzle .pz-sc { display: flex; align-items: center; justify-content: center; border-right: 0.2mm solid #8F8B9A; border-bottom: 0.2mm solid #8F8B9A; font-weight: 700; }
 .mp-puzzle .pz-s-bc { border-right: 0.55mm solid var(--mp-ink); }
 .mp-puzzle .pz-s-br { border-bottom: 0.55mm solid var(--mp-ink); }
@@ -140,3 +140,157 @@
 .mp-puzzle .pz-mz-v { display: block; flex: none; width: 0; height: 0; border-top: 2.1mm solid var(--pz-deep); border-right: 1.5mm solid transparent; border-left: 1.5mm solid transparent; }
 .mp-puzzle .pz-it-2 .pz-t { min-width: calc(6.8mm * var(--pz-k)); height: calc(7.8mm * var(--pz-k)); font-size: calc(13pt * var(--pz-k)); }
 .mp-puzzle .pz-it-2 .pz-bx { width: calc(7.4mm * var(--pz-k)); height: calc(7.8mm * var(--pz-k)); }
+
+/* ---------- the school line and the picture by the title ---------- */
+.mp-puzzle .pz-school { display: flex; align-items: center; gap: calc(2.6mm * var(--pz-k)); min-height: calc(7mm * var(--pz-k)); max-height: calc(14mm * var(--pz-k)); margin-bottom: calc(2.4mm * var(--pz-k)); padding-bottom: calc(2.2mm * var(--pz-k)); overflow: hidden; border-bottom: 0.25mm solid var(--mp-line); }
+.mp-puzzle .pz-logo { flex: none; width: auto; max-width: calc(24mm * var(--pz-k)); height: calc(10mm * var(--pz-k)); object-fit: contain; }
+.mp-puzzle .pz-school-n { min-width: 0; overflow: hidden; color: var(--mp-ink); font-size: max(9pt, calc(11pt * var(--pz-k))); font-weight: 700; line-height: 1.2; letter-spacing: 0.01em; }
+.mp-puzzle .pz-hmain { display: flex; align-items: center; gap: calc(4mm * var(--pz-k)); min-width: 0; }
+.mp-puzzle .pz-htext { flex: 1 1 0; min-width: 0; }
+.mp-puzzle .pz-art { flex: none; width: calc(30mm * var(--pz-k)); height: calc(26mm * var(--pz-k)); margin-top: calc(1.5mm * var(--pz-k)); object-fit: contain; }
+.mp-puzzle .pz-clue-none { color: var(--mp-muted); font-style: italic; }
+.mp-puzzle .pz-clue-l { color: var(--mp-muted); white-space: nowrap; }
+
+/* ---------- design styles (docs/MINIAPPS.md, "Design styles") ----------
+   A page in a style has .mp-look and .mp-look-<id>. Every part takes the style; letters, numbers and lines stay dark on
+   light paper, so a sheet is as easy to read in print as the original. --pz-head and --pz-hw are the style's heading
+   face and weight (with a Devanagari face behind it); the body face is the page's own font. */
+.mp-puzzle.mp-look .pz-title { font-family: var(--pz-head); font-weight: var(--pz-hw); }
+.mp-puzzle.mp-look .pz-list-t, .mp-puzzle.mp-look .pz-clue-h, .mp-puzzle.mp-look .pz-cr-h, .mp-puzzle.mp-look .pz-ans-h, .mp-puzzle.mp-look .pz-msg-l, .mp-puzzle.mp-look .pz-cap { font-family: var(--pz-head); }
+.mp-puzzle.mp-look .pz-ws, .mp-puzzle.mp-look .pz-sd, .mp-puzzle.mp-look .pz-cw-c, .mp-puzzle.mp-look .pz-bx, .mp-puzzle.mp-look .pz-cr-tb { background: #FFFFFF; }
+.mp-puzzle.mp-look .pz-school-n { font-family: var(--pz-head); }
+
+/* Colour pop: round letters, a sticker-like grid with a sunny shadow, coloured dots and tiles */
+.mp-puzzle.mp-look-colour-pop .pz-tag { padding: calc(1.5mm * var(--pz-k)) calc(4mm * var(--pz-k)); border: 0.5mm solid var(--mp-ink); box-shadow: 0.8mm 0.8mm 0 #FFC83D; letter-spacing: 0.06em; }
+.mp-puzzle.mp-look-colour-pop .pz-title { letter-spacing: -0.005em; }
+.mp-puzzle.mp-look-colour-pop .pz-ws, .mp-puzzle.mp-look-colour-pop .pz-sd { border: 0.7mm solid var(--mp-ink); border-radius: 4mm; box-shadow: 1.6mm 1.6mm 0 #FFC83D; }
+.mp-puzzle.mp-look-colour-pop .pz-list, .mp-puzzle.mp-look-colour-pop .pz-cr-tab { border: 0.6mm solid var(--mp-ink); border-radius: 4mm; background: #FFF3D1; box-shadow: 1.2mm 1.2mm 0 #2CC6A0; }
+.mp-puzzle.mp-look-colour-pop .pz-list-t, .mp-puzzle.mp-look-colour-pop .pz-cr-h { color: var(--mp-ink); font-size: max(9pt, calc(11pt * var(--pz-k))); letter-spacing: 0.02em; text-transform: none; }
+.mp-puzzle.mp-look-colour-pop .pz-list-n { background: var(--mp-accent); color: var(--mp-accent-ink); }
+.mp-puzzle.mp-look-colour-pop .pz-dot { border: 0.45mm solid var(--mp-accent); background: #FFFFFF; }
+.mp-puzzle.mp-look-colour-pop .pz-w:nth-child(4n+2) .pz-dot { border-color: #E0A100; }
+.mp-puzzle.mp-look-colour-pop .pz-w:nth-child(4n+3) .pz-dot { border-color: #1A9E80; }
+.mp-puzzle.mp-look-colour-pop .pz-w:nth-child(4n+4) .pz-dot { border-color: #2F80D8; }
+.mp-puzzle.mp-look-colour-pop .pz-clue-h { display: table; padding: 0.8mm 3.6mm 1mm; border: 0; border-radius: 99mm; background: var(--mp-accent); color: var(--mp-accent-ink); font-size: max(9pt, calc(10.5pt * var(--pz-k))); letter-spacing: 0.04em; }
+.mp-puzzle.mp-look-colour-pop .pz-cw-c { border-color: var(--mp-ink); }
+.mp-puzzle.mp-look-colour-pop .pz-t { border: 0.35mm solid var(--mp-ink); background: #FFE7A8; }
+.mp-puzzle.mp-look-colour-pop .pz-t:nth-child(4n+2) { background: #C9F1E6; }
+.mp-puzzle.mp-look-colour-pop .pz-t:nth-child(4n+3) { background: #D3E8FD; }
+.mp-puzzle.mp-look-colour-pop .pz-t:nth-child(4n+4) { background: #FAD6E1; }
+.mp-puzzle.mp-look-colour-pop .pz-t-gap { border: 0; border-bottom: 0.5mm solid var(--mp-ink); background: none !important; }
+.mp-puzzle.mp-look-colour-pop .pz-s-alt { background: #FFF3D1; }
+.mp-puzzle.mp-look-colour-pop .pz-it-n { border: 0.4mm solid var(--mp-ink); }
+
+/* Comic: heavy outlines, hard shadows and caption boxes */
+.mp-puzzle.mp-look-comic .pz-tag { padding: calc(1mm * var(--pz-k)) calc(3.4mm * var(--pz-k)) calc(0.8mm * var(--pz-k)); border: 0.5mm solid var(--mp-ink); border-radius: 0; background: #FFD21F; box-shadow: 0.8mm 0.8mm 0 var(--mp-ink); color: var(--mp-ink); font-family: var(--pz-head); font-size: max(8pt, calc(11pt * var(--pz-k))); font-weight: 400; letter-spacing: 0.06em; transform: rotate(-1.5deg); }
+.mp-puzzle.mp-look-comic .pz-title { color: var(--mp-accent-deep); letter-spacing: 0.03em; -webkit-text-stroke: 0.3mm var(--mp-ink); paint-order: stroke fill; text-shadow: 0.6mm 0.6mm 0 var(--mp-ink); }
+.mp-puzzle.mp-look-comic .pz-ws, .mp-puzzle.mp-look-comic .pz-sd { border: 0.9mm solid var(--mp-ink); border-radius: 1mm; box-shadow: 1.6mm 1.6mm 0 var(--mp-ink); }
+.mp-puzzle.mp-look-comic .pz-list, .mp-puzzle.mp-look-comic .pz-cr-tab { border: 0.7mm solid var(--mp-ink); border-radius: 1.2mm; background: #FFFFFF; box-shadow: 1.3mm 1.3mm 0 var(--mp-ink); }
+.mp-puzzle.mp-look-comic .pz-list-t, .mp-puzzle.mp-look-comic .pz-cr-h, .mp-puzzle.mp-look-comic .pz-msg-l, .mp-puzzle.mp-look-comic .pz-cap { color: var(--mp-ink); font-size: max(9pt, calc(12pt * var(--pz-k))); font-weight: 400; letter-spacing: 0.06em; }
+.mp-puzzle.mp-look-comic .pz-list-n { border: 0.35mm solid var(--mp-ink); background: #FFD21F; color: var(--mp-ink); }
+.mp-puzzle.mp-look-comic .pz-dot { border: 0.4mm solid var(--mp-ink); border-radius: 0.6mm; }
+.mp-puzzle.mp-look-comic .pz-clue-h { display: table; padding: 0.6mm 3mm 0.3mm; border: 0.5mm solid var(--mp-ink); background: #FFD21F; box-shadow: 0.7mm 0.7mm 0 var(--mp-ink); color: var(--mp-ink); font-size: max(9pt, calc(12pt * var(--pz-k))); font-weight: 400; letter-spacing: 0.06em; }
+.mp-puzzle.mp-look-comic .pz-cw-c { border-color: var(--mp-ink); border-width: 0.4mm; }
+.mp-puzzle.mp-look-comic .pz-t { border: 0.45mm solid var(--mp-ink); border-radius: 1mm; background: #FFFFFF; box-shadow: 0.6mm 0.6mm 0 var(--mp-ink); }
+.mp-puzzle.mp-look-comic .pz-t-gap { border: 0; border-bottom: 0.55mm solid var(--mp-ink); box-shadow: none; background: none; }
+.mp-puzzle.mp-look-comic .pz-it-n { border: 0.4mm solid var(--mp-ink); border-radius: 1mm; font-family: var(--pz-head); font-weight: 400; font-size: max(8pt, calc(11pt * var(--pz-k))); }
+.mp-puzzle.mp-look-comic .pz-s-alt { background: #FFF4BF; }
+.mp-puzzle.mp-look-comic .pz-mz-l { font-family: var(--pz-head); font-weight: 400; font-size: max(8pt, calc(11pt * var(--pz-k))); }
+
+/* Notebook: a handwritten heading and a sticky note for the list, on squared paper */
+.mp-puzzle.mp-look-notebook .pz-tag { padding: 0.2mm 2.6mm 0; border: 0.35mm solid var(--mp-accent); border-radius: 1.2mm; background: #FFFFFF; color: var(--mp-accent-deep); font-family: var(--mp-hand-font); font-size: max(10pt, calc(13pt * var(--pz-k))); font-weight: 600; letter-spacing: 0; text-transform: none; transform: rotate(-2deg); }
+.mp-puzzle.mp-look-notebook .pz-ws, .mp-puzzle.mp-look-notebook .pz-sd { border: 0.5mm solid var(--mp-ink); border-radius: 1mm; }
+.mp-puzzle.mp-look-notebook .pz-list, .mp-puzzle.mp-look-notebook .pz-cr-tab { border: 0; border-radius: 0.6mm; background: #FFF4B0; box-shadow: 0.5mm 0.9mm 0 #E4D58A; }
+.mp-puzzle.mp-look-notebook .pz-list-t, .mp-puzzle.mp-look-notebook .pz-cr-h, .mp-puzzle.mp-look-notebook .pz-msg-l { color: var(--mp-ink); font-family: var(--mp-hand-font); font-size: max(11pt, calc(14pt * var(--pz-k))); font-weight: 600; letter-spacing: 0; text-transform: none; }
+.mp-puzzle.mp-look-notebook .pz-list-n { background: #FFFFFF; color: var(--mp-accent-deep); }
+.mp-puzzle.mp-look-notebook .pz-dot { border-color: var(--mp-ink); border-radius: 0.5mm; }
+.mp-puzzle.mp-look-notebook .pz-clue-h { border-bottom: 0.6mm solid var(--mp-accent); color: var(--mp-ink); font-family: var(--mp-hand-font); font-size: max(11pt, calc(15pt * var(--pz-k))); font-weight: 600; letter-spacing: 0; text-transform: none; }
+.mp-puzzle.mp-look-notebook .pz-t { border: 0.3mm solid var(--mp-line); background: #FFFFFF; }
+.mp-puzzle.mp-look-notebook .pz-t-gap { border: 0; border-bottom: 0.45mm solid var(--mp-ink); background: none; }
+.mp-puzzle.mp-look-notebook .pz-cap, .mp-puzzle.mp-look-notebook .pz-ans-h { font-family: var(--mp-hand-font); font-size: max(10pt, calc(13pt * var(--pz-k))); letter-spacing: 0; text-transform: none; }
+
+/* Minimal: hairlines, square corners, one colour */
+.mp-puzzle.mp-look-minimal .pz-tag { padding: calc(0.8mm * var(--pz-k)) calc(2.4mm * var(--pz-k)); border: 0.25mm solid var(--mp-ink); border-radius: 0; background: none; color: var(--mp-ink); font-weight: 600; letter-spacing: 0.14em; }
+.mp-puzzle.mp-look-minimal .pz-title { letter-spacing: -0.022em; }
+.mp-puzzle.mp-look-minimal .pz-ws, .mp-puzzle.mp-look-minimal .pz-sd { border-width: 0.3mm; border-color: var(--mp-ink); border-radius: 0; }
+.mp-puzzle.mp-look-minimal .pz-list, .mp-puzzle.mp-look-minimal .pz-cr-tab { padding-left: 0; padding-right: 0; border: 0; border-top: 0.3mm solid var(--mp-ink); border-radius: 0; background: none; }
+.mp-puzzle.mp-look-minimal .pz-list-t, .mp-puzzle.mp-look-minimal .pz-cr-h, .mp-puzzle.mp-look-minimal .pz-clue-h, .mp-puzzle.mp-look-minimal .pz-cap, .mp-puzzle.mp-look-minimal .pz-ans-h, .mp-puzzle.mp-look-minimal .pz-msg-l { color: var(--mp-ink); font-weight: 600; letter-spacing: 0.14em; }
+.mp-puzzle.mp-look-minimal .pz-list-n { border: 0.25mm solid var(--mp-ink); border-radius: 0; background: none; color: var(--mp-ink); }
+.mp-puzzle.mp-look-minimal .pz-dot { border: 0.25mm solid var(--mp-ink); border-radius: 0; }
+.mp-puzzle.mp-look-minimal .pz-clue-h { border-bottom: 0.25mm solid var(--mp-ink); }
+.mp-puzzle.mp-look-minimal .pz-clue-h::before { content: ""; display: inline-block; width: 1.6mm; height: 1.6mm; margin-right: 1.8mm; background: var(--mp-accent); vertical-align: 0.1mm; }
+.mp-puzzle.mp-look-minimal .pz-cw-c { border-width: 0.25mm; }
+.mp-puzzle.mp-look-minimal .pz-t { border: 0.25mm solid var(--mp-ink); border-radius: 0; background: none; }
+.mp-puzzle.mp-look-minimal .pz-t-gap { border: 0; border-bottom: 0.4mm solid var(--mp-ink); }
+.mp-puzzle.mp-look-minimal .pz-it-n { border: 0.25mm solid var(--mp-ink); border-radius: 0; background: none; color: var(--mp-ink); }
+.mp-puzzle.mp-look-minimal .pz-s-alt { background: #F3F3F6; }
+.mp-puzzle.mp-look-minimal .pz-bx, .mp-puzzle.mp-look-minimal .pz-cr-tb { border-width: 0.25mm; border-radius: 0; }
+
+/* Editorial: a big serif, fine double rules and small capitals */
+.mp-puzzle.mp-look-editorial .pz-top { padding-bottom: calc(1.6mm * var(--pz-k)); border-bottom: 0.7mm solid var(--mp-ink); }
+.mp-puzzle.mp-look-editorial .pz-head:not(.pz-head-s) { margin-bottom: calc(2mm * var(--pz-k)); border-bottom: 0.25mm solid var(--mp-ink); }
+.mp-puzzle.mp-look-editorial .pz-tag { padding: 0; border-radius: 0; background: none; color: var(--mp-accent-deep); font-size: max(7.5pt, calc(8.5pt * var(--pz-k))); letter-spacing: 0.2em; }
+.mp-puzzle.mp-look-editorial .pz-tag::before { content: ""; display: inline-block; width: 1.7mm; height: 1.7mm; margin-right: 1.8mm; background: var(--mp-accent); vertical-align: 0; }
+.mp-puzzle.mp-look-editorial .pz-title { letter-spacing: -0.012em; }
+.mp-puzzle.mp-look-editorial .pz-inst { font-style: italic; }
+.mp-puzzle.mp-look-editorial .pz-ws, .mp-puzzle.mp-look-editorial .pz-sd { border-width: 0.35mm; border-color: var(--mp-ink); border-radius: 0; }
+.mp-puzzle.mp-look-editorial .pz-list, .mp-puzzle.mp-look-editorial .pz-cr-tab { padding-left: 0; padding-right: 0; border: 0; border-top: 0.9mm solid var(--mp-ink); border-bottom: 0.25mm solid var(--mp-ink); border-radius: 0; background: none; }
+.mp-puzzle.mp-look-editorial .pz-list-t, .mp-puzzle.mp-look-editorial .pz-cr-h, .mp-puzzle.mp-look-editorial .pz-cap, .mp-puzzle.mp-look-editorial .pz-ans-h, .mp-puzzle.mp-look-editorial .pz-msg-l { color: var(--mp-accent-deep); font-family: var(--mp-body-font); letter-spacing: 0.18em; }
+.mp-puzzle.mp-look-editorial .pz-list-n { border-radius: 0; background: none; color: var(--mp-muted); }
+.mp-puzzle.mp-look-editorial .pz-dot { border-color: var(--mp-ink); border-width: 0.25mm; }
+.mp-puzzle.mp-look-editorial .pz-clue-h { padding-top: 1.4mm; border-top: 0.25mm solid var(--mp-ink); border-bottom: 0; color: var(--mp-accent-deep); font-family: var(--mp-body-font); letter-spacing: 0.18em; }
+.mp-puzzle.mp-look-editorial .pz-clue-n { font-family: var(--pz-head); }
+.mp-puzzle.mp-look-editorial .pz-cw-c { border-width: 0.3mm; }
+.mp-puzzle.mp-look-editorial .pz-t { border-radius: 0; background: var(--mp-soft); }
+.mp-puzzle.mp-look-editorial .pz-t-gap { background: none; }
+.mp-puzzle.mp-look-editorial .pz-it-n { border-radius: 0; background: none; color: var(--mp-accent-deep); font-family: var(--pz-head); font-size: max(9pt, calc(13pt * var(--pz-k))); }
+.mp-puzzle.mp-look-editorial .pz-s-alt { background: var(--mp-soft); }
+
+/* Japanese: white space, thin ink lines, one red accent */
+.mp-puzzle.mp-look-japanese .pz-tag { border-radius: 0.8mm; letter-spacing: 0.16em; }
+.mp-puzzle.mp-look-japanese .pz-title { letter-spacing: 0.004em; }
+.mp-puzzle.mp-look-japanese .pz-ws, .mp-puzzle.mp-look-japanese .pz-sd { border-width: 0.3mm; border-color: var(--mp-ink); border-radius: 0; }
+.mp-puzzle.mp-look-japanese .pz-list, .mp-puzzle.mp-look-japanese .pz-cr-tab { border: 0; border-left: 0.7mm solid var(--mp-accent); border-radius: 0; background: var(--mp-soft); }
+.mp-puzzle.mp-look-japanese .pz-list-t, .mp-puzzle.mp-look-japanese .pz-cr-h, .mp-puzzle.mp-look-japanese .pz-msg-l { color: var(--mp-ink); font-size: max(10pt, calc(13pt * var(--pz-k))); font-weight: 600; letter-spacing: 0.02em; text-transform: none; }
+.mp-puzzle.mp-look-japanese .pz-list-n { background: none; color: var(--mp-accent-deep); }
+.mp-puzzle.mp-look-japanese .pz-dot { border-width: 0.25mm; border-color: var(--mp-ink); }
+.mp-puzzle.mp-look-japanese .pz-clue-h { border-bottom: 0.3mm solid var(--mp-ink); color: var(--mp-ink); font-size: max(10pt, calc(14pt * var(--pz-k))); font-weight: 600; letter-spacing: 0.02em; text-transform: none; }
+.mp-puzzle.mp-look-japanese .pz-clue-h::before { content: ""; display: inline-block; width: 1.8mm; height: 1.8mm; margin-right: 2.2mm; border-radius: 50%; background: var(--mp-accent); vertical-align: 0.4mm; }
+.mp-puzzle.mp-look-japanese .pz-cw-c { border-width: 0.3mm; }
+.mp-puzzle.mp-look-japanese .pz-t { border-radius: 0.6mm; background: var(--mp-soft); }
+.mp-puzzle.mp-look-japanese .pz-t-gap { background: none; }
+.mp-puzzle.mp-look-japanese .pz-s-alt { background: var(--mp-soft); }
+.mp-puzzle.mp-look-japanese .pz-cap, .mp-puzzle.mp-look-japanese .pz-ans-h { letter-spacing: 0.16em; }
+
+/* Origami: folded paper, crisp facets and a ribbon */
+.mp-puzzle.mp-look-origami .pz-tag { position: relative; margin-right: 2.4mm; padding: calc(1.3mm * var(--pz-k)) calc(3mm * var(--pz-k)) calc(1mm * var(--pz-k)); border-radius: 0; letter-spacing: 0.1em; }
+.mp-puzzle.mp-look-origami .pz-ws, .mp-puzzle.mp-look-origami .pz-sd { border-width: 0.4mm; border-color: var(--mp-ink); border-radius: 0; }
+.mp-puzzle.mp-look-origami .pz-list, .mp-puzzle.mp-look-origami .pz-cr-tab { position: relative; border: 0; border-radius: 0; background: var(--mp-soft); }
+.mp-puzzle.mp-look-origami .pz-list::after, .mp-puzzle.mp-look-origami .pz-cr-tab::after { content: ""; position: absolute; top: 0; right: 0; width: 0; height: 0; border-style: solid; border-width: 0 5mm 5mm 0; border-color: transparent var(--mp-paper) var(--mp-line) transparent; }
+.mp-puzzle.mp-look-origami .pz-list-t, .mp-puzzle.mp-look-origami .pz-cr-h, .mp-puzzle.mp-look-origami .pz-clue-h, .mp-puzzle.mp-look-origami .pz-msg-l, .mp-puzzle.mp-look-origami .pz-cap, .mp-puzzle.mp-look-origami .pz-ans-h { color: var(--mp-ink); letter-spacing: 0.1em; }
+.mp-puzzle.mp-look-origami .pz-list-t::before, .mp-puzzle.mp-look-origami .pz-clue-h::before { content: ""; display: inline-block; width: 0; height: 0; margin-right: 1.8mm; border-top: 1.4mm solid transparent; border-bottom: 1.4mm solid transparent; border-left: 2.4mm solid var(--mp-accent); vertical-align: -0.1mm; }
+.mp-puzzle.mp-look-origami .pz-list-n { border-radius: 0; background: var(--mp-accent); color: var(--mp-accent-ink); }
+.mp-puzzle.mp-look-origami .pz-dot { border-radius: 0; border-color: var(--mp-ink); transform: rotate(45deg) scale(0.8); }
+.mp-puzzle.mp-look-origami .pz-clue-h { border-bottom: 0.3mm dashed var(--mp-muted); }
+.mp-puzzle.mp-look-origami .pz-t { border-radius: 0; background-image: linear-gradient(135deg, #FFFFFF 0, #FFFFFF 50%, var(--mp-soft) 50%, var(--mp-soft) 100%); border: 0.25mm solid var(--mp-line); }
+.mp-puzzle.mp-look-origami .pz-t-gap { border: 0; border-bottom: 0.45mm solid var(--mp-ink); background: none; }
+.mp-puzzle.mp-look-origami .pz-it-n { border-radius: 0; background-image: linear-gradient(135deg, var(--mp-accent) 0, var(--mp-accent) 50%, var(--mp-accent-deep) 50%, var(--mp-accent-deep) 100%); }
+.mp-puzzle.mp-look-origami .pz-s-alt { background: var(--mp-soft); }
+
+/* Paper: warm paper, a soft serif and dashed lines */
+.mp-puzzle.mp-look-paper .pz-tag { border: 0.3mm solid var(--mp-accent-deep); border-radius: 0.6mm; background: none; color: var(--mp-accent-deep); letter-spacing: 0.12em; }
+.mp-puzzle.mp-look-paper .pz-title { letter-spacing: -0.01em; }
+.mp-puzzle.mp-look-paper .pz-ws, .mp-puzzle.mp-look-paper .pz-sd { border-width: 0.4mm; border-color: var(--mp-ink); border-radius: 1.5mm; background: #FFFDF8; }
+.mp-puzzle.mp-look-paper .pz-list, .mp-puzzle.mp-look-paper .pz-cr-tab { border: 0.3mm dashed var(--mp-muted); border-radius: 1.5mm; background: rgba(255, 253, 246, 0.7); }
+.mp-puzzle.mp-look-paper .pz-list-t, .mp-puzzle.mp-look-paper .pz-cr-h, .mp-puzzle.mp-look-paper .pz-clue-h, .mp-puzzle.mp-look-paper .pz-msg-l { color: var(--mp-accent-deep); font-size: max(9pt, calc(11.5pt * var(--pz-k))); font-weight: 600; letter-spacing: 0.01em; text-transform: none; }
+.mp-puzzle.mp-look-paper .pz-list-n { background: none; border: 0.25mm solid var(--mp-accent-deep); }
+.mp-puzzle.mp-look-paper .pz-dot { border-color: var(--mp-muted); }
+.mp-puzzle.mp-look-paper .pz-clue-h { border-bottom: 0.3mm dashed var(--mp-muted); }
+.mp-puzzle.mp-look-paper .pz-t { border-radius: 1mm; background: rgba(255, 253, 246, 0.9); border: 0.25mm solid var(--mp-line); }
+.mp-puzzle.mp-look-paper .pz-t-gap { border: 0; border-bottom: 0.45mm solid var(--mp-ink); background: none; }
+.mp-puzzle.mp-look-paper .pz-s-alt { background: #F6EEDC; }
+.mp-puzzle.mp-look-paper .pz-it-n { background: var(--mp-accent-deep); }
+
+/* the footer stays readable over a style's corner decoration */
+.mp-puzzle.mp-look-comic .mp-foot > span:not(:empty), .mp-puzzle.mp-look-colour-pop .mp-foot > span:not(:empty) { padding: 0 1.2mm; background: var(--mp-paper); }
+.mp-puzzle.mp-look-notebook .pz-list-t, .mp-puzzle.mp-look-notebook .pz-cr-h { padding-right: 1mm; overflow: visible; }

@@ -26,6 +26,21 @@
   /* border width (mm) and how roomy the card's inner margin is */
   var STYLE = { classic: { bw: 0.8, cp: 1 }, friendly: { bw: 0.7, cp: 1.15 }, elegant: { bw: 0.3, cp: 1.5 }, classroom: { bw: 1, cp: 1 }, festive: { bw: 0.7, cp: 1 } };
   var MOTIFS = ['bunting', 'balloons', 'stars', 'snow', 'lamps', 'hearts'];
+  /* The design styles that suit bingo cards (docs/MINIAPPS.md, "Design styles"), never forced. In a style the card is
+     drawn by the style (bingo.css, .bg-lk): bw is its border in mm, cp how roomy its inner margin is, hp a coloured
+     header box, bar a strip of colours under the title, free how the free square is filled (solid, soft or line).
+     second is the second colour a style suggests when it is chosen. */
+  var LOOKS = ['colour-pop', 'comic', 'gradient', 'watercolour', 'origami', 'minimal', 'japanese', 'paper'];
+  var LOOK_CARD = {
+    'colour-pop': { bw: 0.6, cp: 1.15, bar: true, tile: true, free: 'solid', second: '#FFC83D' },
+    comic: { bw: 0.8, cp: 1, hp: true, free: 'solid', second: '#FFD21F' },
+    gradient: { bw: 0.3, cp: 1.2, bar: true, tile: true, free: 'solid', second: '#2CB1E0' },
+    watercolour: { bw: 0.3, cp: 1.3, free: 'soft', second: '#E59A3B' },
+    origami: { bw: 0, cp: 1.15, hp: true, free: 'solid', second: '#2E5E8C' },
+    minimal: { bw: 0.25, cp: 1.2, free: 'line', second: '#16131C' },
+    japanese: { bw: 0.3, cp: 1.4, free: 'soft', second: '#1C1B1A' },
+    paper: { bw: 0.3, cp: 1.2, free: 'soft', second: '#3D6B4F' }
+  };
   var BRIGHT = ['#E03131', '#F76707', '#F59F00', '#2F9E44', '#0C8599', '#1971C2', '#6741D9', '#C2255C'];
   var HOW = {
     words: 'Cross off each word you hear. A full line across, down or corner to corner wins.',
@@ -171,11 +186,15 @@
     var squares = ticketKind ? 15 : R * C - (free !== 'off' ? 1 : 0);
     var pool = makePool(s, env);
     var style = STYLE[s.style] ? s.style : 'classic', motif = MOTIFS.indexOf(s.motif) >= 0 ? s.motif : 'bunting';
+    var lk = env.look || null, lc = lk ? LOOK_CARD[lk.id] : null;
     var fam = FONTS[s.font] ? s.font : 'Nunito', f = FONTS[fam];
+    /* in a style: its heading face for the title, numbers and letters, its body face (bold) for words */
+    if (lk) { fam = lk.fonts.body[0]; f = [lk.fonts.head[1] || 700, lk.fonts.head[1] || 700, 700]; }
     var a = s.accent, b = s.accent2, ink = !!s.ink;
     var k = {
       kind: kind, ticket: ticketKind, R: R, C: C, free: free, freeText: freeText, squares: squares, pool: pool,
       style: style, motif: motif, ink: ink, fam: fam, weights: f, small: f[3] || fam,
+      look: lk ? lk.id : '', lc: lc, head: lk ? '"' + lk.fonts.head[0] + '", var(--mp-font)' : '', art: s.art ? env.image(s.art) : null,
       per: parseInt(s.perPage, 10) || 2, count: M.clamp(int(s.count, 8), 1, 200), cut: !!s.cutLines,
       title: norm(s.title), sub: norm(s.subtitle), name: !!s.nameLine,
       how: s.howTo ? (norm(s.howText, 300) || HOW[kind] || HOW.words) : '',
@@ -187,9 +206,10 @@
     };
     if (kind === 'words' && pool.length && pool.length < squares) k.warn = 'Only ' + pool.length + (pool.length === 1 ? ' word' : ' words') + ' for ' + squares + ' squares, so some squares are left empty. Add more words or choose a smaller grid.';
     if (kind === 'maths' && pool.length < squares) k.warn = 'Only ' + pool.length + ' different answers for ' + squares + ' squares, so some squares are left empty. Choose a smaller grid or bigger numbers.';
-    k.cls = 'bg-s-' + style + ' bg-k-' + kind + (ink ? ' bg-ink' : '') + (style === 'festive' ? ' bg-m-' + motif : '');
+    k.cls = (lk ? 'bg-lk' : 'bg-s-' + style) + ' bg-k-' + kind + (ink ? ' bg-ink' : '') + (!lk && style === 'festive' ? ' bg-m-' + motif : '');
     /* the star in a free square */
-    k.star = ink || style === 'elegant' ? { fill: 'none', stroke: k.aText } : style === 'classroom' ? { fill: k.cols[2] } : style === 'festive' ? { fill: k.bOn } : { fill: k.aOn };
+    if (lk) k.star = ink || lc.free === 'line' ? { fill: 'none', stroke: k.aText } : lc.free === 'soft' ? { fill: k.aText } : { fill: k.aOn };
+    else k.star = ink || style === 'elegant' ? { fill: 'none', stroke: k.aText } : style === 'classroom' ? { fill: k.cols[2] } : style === 'festive' ? { fill: k.bOn } : { fill: k.aOn };
     return k;
   }
   function vars(pg, k) {
@@ -197,6 +217,7 @@
     st.fontFamily = '"' + k.fam + '", var(--mp-font)';
     function set(name, v) { st.setProperty('--bg-' + name, String(v)); }
     set('small', '"' + k.small + '", var(--mp-font)');
+    if (k.look) { set('head', k.head); if (k.lc.free === 'solid') pg.classList.add('bg-free-solid'); else if (k.lc.free === 'soft') pg.classList.add('bg-free-soft'); }
     set('wt', f[0]); set('wc', f[1]); set('wx', f[2]); set('ws', f[3] ? 500 : Math.min(f[2], 600));
     set('a', k.a); set('b', k.b); set('a-on', k.aOn); set('b-on', k.bOn); set('a-text', k.aText); set('b-text', k.bText);
     set('a-soft', k.aSoft); set('b-soft', k.bSoft); set('a-line', k.aLine);
@@ -205,16 +226,24 @@
   }
 
   /* ---------- sizes, in millimetres, without measuring ---------- */
+  /* padOf(page) → [top, right, bottom, left] in mm: the margin a page really has (a design style raises it to leave room
+     for its decoration), read from the page's own --mp-pad. */
+  function padOf(pg, dflt) {
+    var v = String(pg.style.getPropertyValue('--mp-pad') || '').trim().split(/\s+/).map(function (x) { return parseFloat(x); }).filter(function (x) { return isFinite(x); });
+    if (!v.length) v = [dflt];
+    return v.length === 1 ? [v[0], v[0], v[0], v[0]] : v.length === 2 ? [v[0], v[1], v[0], v[1]] : v.length === 3 ? [v[0], v[1], v[2], v[1]] : v.slice(0, 4);
+  }
   function geo(env, k) {
-    var P = env.paper, small = Math.min(P.w, P.h) < 160, per = k.per, st = STYLE[k.style], bw = st.bw;
+    var P = env.paper, small = Math.min(P.w, P.h) < 160, per = k.per, st = k.look ? k.lc : STYLE[k.style], bw = st.bw;
     var pad = small ? 8 : 10, gap = per > 1 ? (small ? 6 : 8) : 0, cols, rows;
+    var side = k.look ? padOf(env.page({ pad: pad }), pad) : [pad, pad, pad, pad];
     if (k.ticket) { if (P.landscape && per > 1) { cols = 2; rows = per / 2; } else { cols = 1; rows = per; } }
     else if (per === 1) { cols = 1; rows = 1; }
     else if (per === 2) { cols = P.landscape ? 2 : 1; rows = P.landscape ? 1 : 2; }
     else if (per === 4) { cols = 2; rows = 2; }
     else { cols = P.landscape ? 3 : 2; rows = P.landscape ? 2 : 3; }
     var warnH = k.warn ? 7 : 0;
-    var sw = (P.w - 2 * pad - (cols - 1) * gap) / cols, sh = (P.h - 2 * pad - warnH - (rows - 1) * gap) / rows;
+    var sw = (P.w - side[1] - side[3] - (cols - 1) * gap) / cols, sh = (P.h - side[0] - side[2] - warnH - (rows - 1) * gap) / rows;
     var G = { pad: pad, gap: gap, cols: cols, rows: rows, sw: sw, sh: sh, bw: bw, warnH: warnH, xH: 0, tH: 0, sH: 0, nH: 0, lH: 0 };
     var cp, g, fixed, cw, ch;
     if (k.ticket) {
@@ -234,10 +263,11 @@
     } else {
       var m = Math.min(sw, sh), wide = k.kind === 'words' ? 1.7 : 1.22, tall = k.kind === 'words' ? 1.12 : 1.18;
       cp = M.clamp(m * 0.035, 1.6, 5) * st.cp; g = M.clamp(m * 0.018, 1, 3);
-      G.hp = k.style === 'classic' || k.style === 'festive' ? M.clamp(m * 0.016, 0.8, 2.6) : 0;
+      G.hp = (k.look ? k.lc.hp : k.style === 'classic' || k.style === 'festive') ? M.clamp(m * 0.016, 0.8, 2.6) : 0;
       G.tH = k.title ? M.clamp(m * 0.105, 5.5, 20) : 0;
       G.sH = k.sub ? M.clamp(m * 0.048, 3.3, 8.5) : 0;
-      if (k.title || k.sub) {
+      if ((k.title || k.sub) && k.look) { if (k.lc.bar) G.xH = M.clamp(m * 0.024, 1.6, 3.4); }
+      else if (k.title || k.sub) {
         if (k.style === 'festive' && k.motif === 'bunting') G.xH = M.clamp(m * 0.045, 3, 8);
         if (k.style === 'elegant') G.xH = M.clamp(m * 0.022, 1.6, 3.4);
         if (k.style === 'classroom') G.xH = M.clamp(m * 0.02, 1.4, 3);
@@ -260,7 +290,7 @@
       G.namePt = half(M.clamp(m * 0.075, 8, 11.5));
     }
     G.cp = cp; G.g = g; G.cw = cw; G.ch = ch;
-    G.tile = k.style === 'friendly' ? M.clamp(Math.min(cw, ch) * 0.07, 0.6, 2) : 0;
+    G.tile = (k.look ? k.lc.tile : k.style === 'friendly') ? M.clamp(Math.min(cw, ch) * 0.07, 0.6, 2) : 0;
     return G;
   }
 
@@ -339,35 +369,44 @@
 
   /* ---------- one card, built once and copied for every player ---------- */
   function nameLine(env) { var n = env.el('div', 'bg-name'); n.appendChild(env.el('span', 'bg-nl', 'Name')); n.appendChild(env.el('i', 'bg-rule')); return n; }
+  function picture(env, k, size) {
+    var im = env.el('img', 'bg-art'); im.alt = ''; im.src = k.art; im.style.width = mm(size); im.style.height = mm(size);
+    return im;
+  }
   function shell(env, k, G) {
-    var el = env.el, card = el('div', 'bg-card' + (k.ticket ? ' bg-ticket' : '') + (k.letters ? ' bg-has-letters' : '')), T = { card: card };
+    var el = env.el, edit = env.edit || function (n) { return n; }, card = el('div', 'bg-card' + (k.ticket ? ' bg-ticket' : '') + (k.letters ? ' bg-has-letters' : '')), T = { card: card };
     var cs = card.style, r, c, i;
     cs.width = mm(G.cardW); cs.height = mm(G.cardH); cs.padding = mm(G.cp);
     cs.setProperty('--bg-lh', mm(G.lH * 0.9)); cs.setProperty('--bg-tile', mm(G.tile)); cs.setProperty('--bg-g', mm(G.g));
-    if (k.style === 'elegant') card.appendChild(el('div', 'bg-frame'));
+    if (!k.look && k.style === 'elegant') card.appendChild(el('div', 'bg-frame'));
     var head = null;
     if (k.ticket) {
       head = el('div', 'bg-head'); head.style.height = mm(G.headH);
-      if (k.style === 'festive' && k.motif !== 'bunting') head.appendChild(deco(env, k, 'l', G.headH * 0.86));
-      if (k.title) { T.title = el('div', 'bg-title', k.title); head.appendChild(T.title); }
-      if (k.sub) { T.sub = el('div', 'bg-sub', k.sub); head.appendChild(T.sub); }
+      if (k.art) head.appendChild(picture(env, k, G.headH * 0.86));
+      else if (!k.look && k.style === 'festive' && k.motif !== 'bunting') head.appendChild(deco(env, k, 'l', G.headH * 0.86));
+      if (k.title) { T.title = edit(el('div', 'bg-title', k.title), 'title', { max: 80 }); head.appendChild(T.title); }
+      if (k.sub) { T.sub = edit(el('div', 'bg-sub', k.sub), 'subtitle', { max: 80 }); head.appendChild(T.sub); }
       if (k.name) head.appendChild(nameLine(env));
       T.no = el('div', 'bg-no', 'Ticket 1'); head.appendChild(T.no);
       head.style.fontSize = G.smallPt + 'pt';
       card.appendChild(head);
     } else if (G.headH) {
       head = el('div', 'bg-head'); head.style.height = mm(G.headH); head.style.padding = mm(G.hp);
-      var festive = k.style === 'festive', side = G.tH + G.sH;
+      var festive = !k.look && k.style === 'festive', side = G.tH + G.sH, decks = festive && k.motif !== 'bunting';
       if (festive && k.motif === 'bunting') head.appendChild(bunting(env, k, G.cardW - 2 * G.cp - 2 * G.bw - 2 * G.hp, G.xH));
       var row = el('div', 'bg-hrow'), text = el('div', 'bg-htext');
-      if (festive && k.motif !== 'bunting') row.appendChild(deco(env, k, 'l', side));
-      if (k.title) { T.title = el('div', 'bg-title', k.title); T.title.style.height = mm(G.tH); text.appendChild(T.title); }
-      if (k.sub) { T.sub = el('div', 'bg-sub', k.sub); T.sub.style.height = mm(G.sH); text.appendChild(T.sub); }
+      /* the picture by the title takes the left end; the right end is kept as wide, so the title stays centred */
+      if (k.art) row.appendChild(picture(env, k, side));
+      else if (decks) row.appendChild(deco(env, k, 'l', side));
+      if (k.title) { T.title = edit(el('div', 'bg-title', k.title), 'title', { max: 80 }); T.title.style.height = mm(G.tH); text.appendChild(T.title); }
+      if (k.sub) { T.sub = edit(el('div', 'bg-sub', k.sub), 'subtitle', { max: 80 }); T.sub.style.height = mm(G.sH); text.appendChild(T.sub); }
       row.appendChild(text);
-      if (festive && k.motif !== 'bunting') row.appendChild(deco(env, k, 'r', side));
+      if (decks) row.appendChild(deco(env, k, 'r', side));
+      else if (k.art) { var gap = el('i', 'bg-artgap'); gap.style.width = mm(side); row.appendChild(gap); }
       head.appendChild(row);
-      if (k.style === 'elegant') { var o = el('div', 'bg-ornrow'); o.style.height = mm(G.xH); o.appendChild(ornament(env, k, G.xH * 0.8)); head.appendChild(o); }
-      if (k.style === 'classroom') { var stripe = el('div', 'bg-stripe'); stripe.style.height = mm(G.xH * 0.6); stripe.style.marginTop = mm(G.xH * 0.4); for (i = 0; i < 5; i++) stripe.appendChild(el('i', 'bg-c' + i)); head.appendChild(stripe); }
+      if (k.look && k.lc.bar && G.xH) { var bar = el('div', 'bg-bar'); bar.style.height = mm(G.xH * 0.55); bar.style.marginTop = mm(G.xH * 0.45); for (i = 0; i < 3; i++) bar.appendChild(el('i', 'bg-bar' + i)); head.appendChild(bar); }
+      if (!k.look && k.style === 'elegant') { var o = el('div', 'bg-ornrow'); o.style.height = mm(G.xH); o.appendChild(ornament(env, k, G.xH * 0.8)); head.appendChild(o); }
+      if (!k.look && k.style === 'classroom') { var stripe = el('div', 'bg-stripe'); stripe.style.height = mm(G.xH * 0.6); stripe.style.marginTop = mm(G.xH * 0.4); for (i = 0; i < 5; i++) stripe.appendChild(el('i', 'bg-c' + i)); head.appendChild(stripe); }
       card.appendChild(head);
     }
     if (!k.ticket && k.name) { var nm = nameLine(env); nm.style.height = mm(G.nH); nm.style.fontSize = G.namePt + 'pt'; card.appendChild(nm); }
@@ -385,7 +424,7 @@
       if (k.free !== 'off' && r * k.C + c === centre) {
         cell.className += ' bg-free';
         if (k.free === 'star') cell.appendChild(starMark(env, k, Math.min(G.cw, G.ch) * 0.56));
-        else { T.free = el('span', 'bg-t bg-ft', k.freeText); cell.appendChild(T.free); }
+        else { T.free = edit(el('span', 'bg-t bg-ft', k.freeText), 'freeText', { max: 24 }); cell.appendChild(T.free); }
       } else cell.appendChild(el('span', k.numbers ? 'bg-t bg-n' : 'bg-t'));
       grid.appendChild(cell);
     }
@@ -472,7 +511,8 @@
   /* ---------- the call sheet and the calling slips ---------- */
   function callPages(env, k, s, room) {
     var el = env.el, P = env.paper, small = Math.min(P.w, P.h) < 160, pad = small ? 9 : 12, out = [];
-    var iw = P.w - 2 * pad, headH = 20, bodyH = P.h - 2 * pad - headH - 4;
+    var side = k.look ? padOf(env.page({ pad: pad }), pad) : [pad, pad, pad, pad];
+    var iw = P.w - side[1] - side[3], headH = 20, bodyH = P.h - side[0] - side[2] - headH - 4;
     var numbers = k.kind === 'n75' || k.kind === 'n90';
     function start(label, note) {
       var pg = vars(env.page({ pad: pad, cls: k.cls + ' bg-call', label: label }), k), head = el('div', 'bg-chead'), top = el('div', 'bg-ctop');
@@ -586,7 +626,7 @@
       var texts = k.pool.map(function (it) { return it.t; });
       fits = even(fitBatch(probe.page, texts, bw, bh, 'px', G.wordMax, 7, ''), texts);
     }
-    if (T.free) { var ff = fitBatch(probe.page, [k.freeText], bw, bh, 'px', half(Math.min(G.numPt * 0.62, 26)), 6, 'bg-ft')[k.freeText]; T.free.style.fontSize = ff.s + 'pt'; if (ff.brk) T.free.className += ' bg-brk'; }
+    if (T.free) { var ff = fitBatch(probe.page, [k.freeText], bw, bh, 'px', half(Math.min(G.numPt * (k.look ? 0.8 : 0.62), 26)), 6, 'bg-ft')[k.freeText]; T.free.style.fontSize = ff.s + 'pt'; if (ff.brk) T.free.className += ' bg-brk'; }
     if (probe.page.parentNode) probe.page.parentNode.removeChild(probe.page);
     T.card.parentNode.removeChild(T.card);
 
@@ -599,6 +639,97 @@
     return pages;
   }
 
+  /* ---------- the AI prompt and the reader for its answer (docs/MINIAPPS.md, "AI prompt and import") ----------
+     The prompt asks ChatGPT, Gemini or Grok for a title line and one word or short phrase on each line. The reader
+     forgives what assistants do: numbering of every kind, bullets, bold and headings in markdown, a table, a JSON block,
+     a word with a note after a dash or a colon (the note is dropped), everything on one line with commas, stray
+     sentences before and after, Windows line endings, and any script. */
+  var TALK = /^(?:words?|word list|bingo words|list|the list|vocabulary|here (?:is|are)\b.*|sure\b.*|okay\b.*|of course\b.*|hope (?:this|these|you)\b.*|let me know\b.*|enjoy\b.*|have fun\b.*|good luck\b.*|notes?\b.*|tip\b.*)$/i;
+  function plain(v) {
+    return String(v == null ? '' : v).replace(/\*\*|__|`/g, '').replace(/(^|[\s(])\*(?!\s)([^*]+?)\*(?=[\s).,;:!?]|$)/g, '$1$2')
+      .replace(/^[\s"'“”‘’«»]+|[\s"'“”‘’«»]+$/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function aiWord(v) { return plain(v).replace(/\s*[(\[][^)\]]{0,30}[)\]]\s*$/, '').replace(/^[\s.,;:!?\-–—]+|[\s.,;!?\-–—]+$/g, '').replace(/:$/, '').trim(); }
+  function okWord(w) { return w && /[\p{L}\p{N}]/u.test(w) && w.length <= 60 && w.split(' ').length <= 6 && !TALK.test(w); }
+  /* one line → { word } or { title } or null */
+  function aiLine(raw) {
+    var line = String(raw).replace(/^\s*>+\s*/, '').trim(), m;
+    if (!line || /^```/.test(line) || /^[-=*_]{3,}$/.test(line)) return null;
+    m = /^#{1,6}\s+(.+)$/.exec(line) || /^\*\*([^*|]+)\*\*\s*:?$/.exec(line);
+    if (m && !/^[*_\s]*(?:title|heading|theme)\b/i.test(m[1])) { var hd = plain(m[1]).replace(/:$/, ''); return TALK.test(hd) ? null : { title: hd, weak: true }; }
+    line = line.replace(/^#{1,6}\s*/, '').replace(/\*\*|__/g, '').trim();
+    m = /^[*_\s]*(?:title|heading|game title|theme|शीर्षक)[*_\s]*[:：\-–—][*_\s]*(.+)$/i.exec(line);
+    if (m) return { title: plain(m[1]) };
+    if (/^\|.*\|$/.test(line)) {
+      var cells = line.replace(/^\||\|$/g, '').split('|').map(plain);
+      if (cells.every(function (c) { return /^:?-{2,}:?$/.test(c) || !c; })) return null;
+      if (cells.length > 1 && /^(?:#|no\.?|\d{1,3}\.?)$/i.test(cells[0])) cells.shift();
+      if (/^(?:word|words|phrase|item|square|शब्द)$/i.test(cells[0])) return null;
+      return okWord(aiWord(cells[0])) ? { word: aiWord(cells[0]) } : null;
+    }
+    var bare = line.replace(/^(?:[-*•·◦▪►✓✔+□☐]|\(?(?:\d{1,3}|[०-९]{1,3})\s*[.)\]:]|\(?(?:\d{1,3}|[०-९]{1,3})\s+[-–—])\s*/, '').trim();
+    var listed = bare !== line;
+    /* a word with a note: "Diya – a small clay lamp", "Rattle: the baby's first toy" */
+    var sep = /\s*\|\s*|\t+|\s+[-–—=]+\s+|[–—]\s*|\s*[:：]\s+/.exec(bare), word = sep && sep.index > 0 ? bare.slice(0, sep.index) : bare;
+    word = aiWord(word);
+    if (!okWord(word)) return null;
+    if (!listed && /[.!?:]$/.test(bare) && word.split(' ').length > 3) return null;
+    return { word: word, listed: listed };
+  }
+  function aiParse(text, spec) {
+    text = String(text == null ? '' : text).replace(/\r\n?/g, '\n').replace(/\u00A0/g, ' ');
+    var items = [], title = '', weak = [], data = null, m = /```(?:json|javascript|js)?\s*([\s\S]*?)```/i.exec(text);
+    try { data = JSON.parse(m ? m[1] : text); } catch (e) {
+      var a = text.indexOf('['), b = text.lastIndexOf(']'), c = text.indexOf('{'), d = text.lastIndexOf('}');
+      try { data = c >= 0 && d > c && (a < 0 || c < a) ? JSON.parse(text.slice(c, d + 1)) : a >= 0 && b > a ? JSON.parse(text.slice(a, b + 1)) : null; } catch (e2) { data = null; }
+    }
+    if (data && typeof data === 'object') {
+      var list = Array.isArray(data) ? data : data.words || data.items || data.list || data.squares || data.entries || null;
+      if (!Array.isArray(data)) title = plain(data.title || data.name || data.theme || '');
+      if (Array.isArray(list)) list.forEach(function (x) { var w = aiWord(typeof x === 'string' ? x : x && (x.word || x.text || x.phrase || x.item || x.name) || ''); if (okWord(w)) items.push(w); });
+    }
+    if (!items.length) {
+      var lines = text.split('\n').map(aiLine).filter(Boolean), got = [];
+      lines.forEach(function (l) { if (l.title && l.weak) weak.push(l.title); else if (l.title && !title) title = l.title; else if (l.word) got.push(l); });
+      /* when most lines are a numbered or bulleted list, a line that is not is talk around it */
+      var listedN = got.filter(function (x) { return x.listed; }).length;
+      if (listedN >= 3) got = got.filter(function (x) { return x.listed; });
+      items = got.map(function (x) { return x.word; });
+      if (!title && weak.length) title = weak.shift();
+      if (items.length <= 2) {
+        var long = text.split('\n').filter(function (l) { return (l.match(/[,،、]/g) || []).length >= 3; })[0];
+        if (long) items = long.replace(/^[^:]{0,60}:\s*/, '').split(/\s*[,،、]\s*|\s+(?:and|और)\s+/i).map(function (w) { return aiWord(w.replace(/^(?:and|और)\s+/i, '')); }).filter(okWord);
+      }
+      if (!items.length && weak.length >= 3) items = weak.map(aiWord).filter(okWord);
+    }
+    var seen = Object.create(null), out = [];
+    items.forEach(function (w) { var key = w.toLowerCase(); if (!seen[key]) { seen[key] = 1; out.push(w.slice(0, 120)); } });
+    if (!out.length) throw new Error('No words were found. Paste the whole answer: one word or short phrase on each line.');
+    var notes = [], patch = { words: out.slice(0, 150) };
+    if (out.length > 150) notes.push('Only the first 150 are kept.');
+    if (spec && spec.kind !== 'words') { patch.kind = 'words'; notes.push('The cards now use these words instead of ' + (spec.kind === 'maths' ? 'sums' : 'numbers') + '.'); }
+    if (title) patch.title = title.slice(0, 80);
+    var n = Math.min(out.length, 150), g = spec ? M.clamp(parseInt(spec.grid, 10) || 5, 3, 5) : 5, squares = g * g - (spec && spec.free !== 'off' && g % 2 ? 1 : 0);
+    if (n < squares) notes.push('A card has ' + squares + ' squares: add ' + (squares - n) + ' more, or choose a smaller grid.');
+    else if (n < squares + 6) notes.push('With only a few more words than squares, the cards look alike. Thirty or more works best.');
+    return { patch: patch, count: n, summary: 'Found ' + n + (n === 1 ? ' word' : ' words') + '.' + (title ? ' Title: ' + title.slice(0, 60) : ''), notes: notes };
+  }
+  function aiAdd(spec, patch) {
+    var seen = Object.create(null), words = [];
+    (spec.words || []).concat(patch.words || []).forEach(function (w) { var key = String(w).trim().toLowerCase(); if (key && !seen[key] && words.length < 400) { seen[key] = 1; words.push(w); } });
+    var out = { words: words };
+    if (patch.kind) out.kind = patch.kind;
+    return out;
+  }
+  function aiPrompt(spec, a) {
+    var topic = norm(a.topic, 80) || norm(spec.title, 80) || 'a class party', who = norm(a.who, 40) || 'a class of children', lang = norm(a.language, 30) || 'English', n = M.clamp(Math.round(Number(a.count) || 30), 12, 80);
+    return 'Make a list of ' + n + ' bingo words for ' + topic + ', for ' + who + '. Write them in ' + lang + '.\n' +
+      'Each one is a single word or a short phrase of up to three words that is easy to read aloud and quick to find on a card. No repeats, and no two that sound alike.\n' +
+      'Start with a title line, then one word on each line, numbered, like this:\n' +
+      'Title: Rainforest bingo\n1. Jaguar\n2. Waterfall\n3. Tree frog\n' +
+      'Reply with only the list in this format: no headings, no notes, nothing before or after it.';
+  }
+
   /* ---------- the definition ---------- */
   function isGrid(x) { return x.kind === 'words' || x.kind === 'maths'; }
   function hasCentre(x) { return x.kind === 'n75' || (isGrid(x) && x.grid !== '4'); }
@@ -607,8 +738,9 @@
     id: 'bingo',
     css: 'assets/css/mini/bingo.css',
     maxPages: 200,
+    styles: LOOKS,
     defaults: {
-      paper: 'a4', orientation: 'landscape', accent: '#1971C2', accent2: '#F08C00', font: 'Nunito', seed: 2027,
+      paper: 'a4', orientation: 'landscape', accent: '#1971C2', accent2: '#F08C00', font: 'Nunito', seed: 2027, look: '', decor: 'full', art: '',
       kind: 'words', title: 'Class 4 word bingo', subtitle: 'Geography words, term 2', words: WORDS,
       mathsOp: 'add', mathsMax: 20, tablesFrom: 2, tablesTo: 5,
       nameLine: true, howTo: true, howText: '',
@@ -617,12 +749,39 @@
     },
     shapes: { words: '' },
     fonts: function (s) {
+      if (s.look && M.style && M.style(s.look)) return M.lookFonts(s);
       var fam = FONTS[s.font] ? s.font : 'Nunito', f = FONTS[fam], out = [], seen = {};
       [[fam, f[0]], [fam, f[1]], [fam, f[2]], [f[3] || fam, f[3] ? 500 : Math.min(f[2], 600)]].forEach(function (x) { var key = x.join('|'); if (!seen[key]) { seen[key] = 1; out.push(x); } });
       return out;
     },
+    /* a style suggests a second colour that suits it; Original leaves the colours alone */
+    onLook: function (spec, style) { return style && LOOK_CARD[style.id] ? { accent2: LOOK_CARD[style.id].second } : {}; },
+    wizard: [
+      { id: 'start', kind: 'template', title: 'Choose a bingo game', note: 'Word bingo for a lesson, a party game, classic numbers or tambola. Pick the closest one: everything can be changed.' },
+      { id: 'style', kind: 'style', title: 'Choose a look', ids: ['decor'], note: 'A look changes the fonts, the colours and the decoration of the cards. Numbers and words always stay dark and clear.' },
+      { id: 'import', kind: 'import', title: 'Words from an AI assistant', note: 'Say what the game is for and who is playing. The assistant writes the words; check them before you print. For number bingo, skip this step.' },
+      { id: 'what', kind: 'controls', title: 'Words or numbers', ids: ['kind', 'title', 'subtitle', 'words', 'mathsOp', 'mathsMax', 'tablesFrom', 'tablesTo'], note: 'Change anything here, or click the title on a card and type.' },
+      { id: 'cards', kind: 'controls', title: 'Cards for every player', ids: ['count', 'perPage', 'grid', 'free', 'freeText', 'nameLine', 'callSheet', 'slips'], note: 'Make one card for each player. No two cards are the same.' },
+      { id: 'done', kind: 'review', title: 'Print or download' }
+    ],
+    ai: {
+      name: 'words',
+      label: 'Get bingo words from ChatGPT or Gemini',
+      addLabel: 'Add to my words', replaceLabel: 'Use these words',
+      ask: [
+        { id: 'topic', type: 'text', label: 'What is the game for', placeholder: 'A baby shower, or rainforest words', max: 80, value: '' },
+        { id: 'who', type: 'text', label: 'Who is playing', placeholder: 'Class 4, or the whole family', max: 40, value: '' },
+        { id: 'language', type: 'text', label: 'Language', placeholder: 'English', max: 30, value: 'English' },
+        { id: 'count', type: 'number', label: 'How many words', min: 12, max: 80, step: 1, value: 30 }
+      ],
+      prompt: aiPrompt,
+      parse: aiParse,
+      add: aiAdd,
+      example: 'Title: Rainforest bingo\n1. Jaguar\n2. Waterfall\n3. Tree frog\n4. Toucan\n5. Canopy\n6. Orchid\n7. Sloth\n8. Vine\n9. Butterfly\n10. Rain cloud\n11. Leafcutter ant\n12. Anaconda'
+    },
     clean: function (s) {
       if (!FONTS[s.font]) s.font = 'Nunito';
+      if (['full', 'quiet', 'none'].indexOf(s.decor) < 0) s.decor = 'full';
       s.count = Math.round(s.count); s.mathsMax = Math.round(s.mathsMax);
       s.tablesFrom = Math.round(s.tablesFrom); s.tablesTo = Math.round(s.tablesTo);
       if (s.tablesTo < s.tablesFrom) s.tablesTo = s.tablesFrom;
@@ -630,7 +789,10 @@
     },
     title: function (s) { return norm(s.title, 80) || (s.kind === 'n90' ? 'Tambola tickets' : 'Bingo cards'); },
     templates: [
-      { id: 'word-bingo', name: 'Classroom word bingo', group: 'School', note: 'Your own words, two cards a page', spec: {} },
+      { id: 'word-bingo', name: 'Classroom word bingo', group: 'School', note: 'Your own words in bright tiles, two cards a page', spec: { look: 'colour-pop', accent: '#1971C2', accent2: '#F59F00' } },
+      { id: 'french-colours', name: 'Les couleurs', group: 'School', note: 'French colour words, clean and minimal', spec: { look: 'minimal', accent: '#2F5BEA', accent2: '#16131C', title: 'Les couleurs', subtitle: 'French vocabulary, Year 7', grid: '4', orientation: 'portrait', perPage: '4', count: 12,
+        howText: 'Coche chaque couleur que tu entends. Une ligne complète gagne.', words: ['Rouge', 'Bleu', 'Vert', 'Jaune', 'Orange', 'Violet', 'Rose', 'Noir', 'Blanc', 'Gris', 'Marron', 'Turquoise', 'Doré', 'Argenté', 'Beige', 'Bleu ciel', 'Vert clair', 'Rouge foncé', 'Lilas', 'Corail', 'Crème', 'Kaki', 'Bordeaux', 'Indigo'] } },
+      { id: 'hall-75', name: 'Community hall bingo', group: 'Numbers', note: 'Folded-paper cards, four to a page', spec: { kind: 'n75', look: 'origami', accent: '#E0533D', accent2: '#2E5E8C', title: 'Community hall bingo', subtitle: 'Thursday afternoons, Rose Lane hall', orientation: 'portrait', perPage: '4', count: 12, free: 'text', freeText: 'FREE', nameLine: false, howTo: false } },
       { id: 'classic-75', name: 'Classic 75 ball', group: 'Numbers', note: 'B I N G O columns with a free centre',
         spec: { kind: 'n75', title: 'Friday night bingo', subtitle: 'Maple Court social club', orientation: 'portrait', perPage: '4', count: 12, style: 'classic', accent: '#D62828', accent2: '#1D3557', font: 'Archivo Black', free: 'text', freeText: 'FREE', nameLine: false, howTo: false } },
       { id: 'tambola', name: 'Tambola tickets', group: 'Numbers', note: 'Housie tickets, six to a page',
@@ -647,6 +809,15 @@
         spec: { title: 'The human body', subtitle: 'Science vocabulary, class 6', words: BODY, grid: '5', free: 'star', orientation: 'portrait', perPage: '1', count: 6, style: 'elegant', accent: '#0B7285', accent2: '#E8590C', font: 'Fraunces' } },
       { id: 'hindi-words', name: 'Hindi word bingo', group: 'School', note: 'Works in any script',
         spec: { title: 'हिंदी शब्द बिंगो', subtitle: 'कक्षा 2', words: HINDI, grid: '4', count: 8, style: 'classroom', accent: '#E8590C', accent2: '#1971C2', font: 'Baloo 2', howText: 'जो शब्द सुनो, उसे काटो। पूरी पंक्ति कटे तो बोलो बिंगो!' } },
+      { id: 'superhero', name: 'Superhero party', group: 'Parties', note: 'A comic-book card with a POW in the middle', spec: { look: 'comic', accent: '#E5352B', accent2: '#FFD21F', title: 'Superhero party bingo', subtitle: 'Aarav turns eight', grid: '5', free: 'text', freeText: 'POW!', orientation: 'portrait', perPage: '2', count: 10, nameLine: false,
+        howText: 'Cross off each thing when it happens at the party. Five in a row wins a hero badge.',
+        words: ['Cape', 'Mask', 'Super speed', 'Flying', 'Laser eyes', 'Shield', 'Secret base', 'Sidekick', 'Villain', 'Rescue', 'Lightning', 'Invisible', 'Strong arms', 'Gadget belt', 'Hero pose', 'Power ring', 'Boom', 'Zap', 'Team up', 'Save the day', 'Night patrol', 'Secret name', 'Rocket boots', 'Comic book', 'Signal light', 'Thunder', 'Hero badge', 'Mighty roar'] } },
+      { id: 'music-night', name: 'Music night bingo', group: 'Parties', note: 'Soft gradients for a quiz night', spec: { look: 'gradient', accent: '#6D3BE0', accent2: '#2CB1E0', title: 'Music night bingo', subtitle: 'Hear it, find it, cross it off', grid: '5', free: 'star', count: 12, nameLine: true,
+        howText: 'Listen to each song and cross off the word it matches. A full line wins.',
+        words: ['Guitar', 'Piano', 'Drums', 'Violin', 'Flute', 'Trumpet', 'Saxophone', 'Harmonica', 'Tabla', 'Sitar', 'Microphone', 'Chorus', 'Encore', 'Rhythm', 'Melody', 'Duet', 'Orchestra', 'Concert', 'Headphones', 'Karaoke', 'Lyrics', 'Dance floor', 'Playlist', 'Album', 'Drum roll', 'Solo', 'Stage lights', 'Cello', 'Ukulele', 'Lullaby'] } },
+      { id: 'book-club', name: 'Book club bingo', group: 'Parties', note: 'A reading challenge on warm paper', spec: { look: 'paper', accent: '#A4532A', accent2: '#3D6B4F', title: 'Book club bingo', subtitle: 'Reading challenge, spring term', grid: '5', free: 'text', freeText: 'Free choice', orientation: 'portrait', perPage: '1', count: 6, callSheet: false, slips: false,
+        howText: 'Read a book that fits a square and write its title in it. Five in a row wins a prize at the last meeting.',
+        words: ['A book with a map', 'Set by the sea', 'Written before 1950', 'A book of poems', 'A true story', 'A book a friend loves', 'Over 400 pages', 'A mystery', 'Set in another country', 'From your childhood', 'Translated', 'A green cover', 'A first novel', 'A book about food', 'Has a dog in it', 'A graphic novel', 'A play', 'Won a prize', 'Set in the future', 'Short stories', 'About a journey', 'Makes you laugh', 'Read in one day', 'A librarian\'s pick'] } },
       { id: 'baby-shower', name: 'Baby shower bingo', group: 'Parties', note: 'Cross off the gifts as they are opened',
         spec: { title: 'Baby shower bingo', subtitle: 'For Meera and Arjun', words: BABY, grid: '5', free: 'text', freeText: 'Baby', count: 10, style: 'festive', motif: 'hearts', accent: '#E64980', accent2: '#4DABF7', font: 'Quicksand', howText: 'Cross off each gift as it is opened. Five in a row wins a prize.' } },
       { id: 'birthday', name: 'Birthday party bingo', group: 'Parties', note: 'Balloons and party games',
@@ -657,6 +828,12 @@
         spec: { title: 'Christmas bingo', subtitle: '', words: XMAS, grid: '5', free: 'star', orientation: 'portrait', perPage: '4', count: 12, style: 'festive', motif: 'snow', accent: '#C92A2A', accent2: '#2B8A3E', font: 'Bitter', nameLine: false, howTo: false } },
       { id: 'diwali', name: 'Diwali bingo', group: 'Festivals', note: 'Lamps and festival words',
         spec: { title: 'Diwali bingo', subtitle: 'Festival of lights', words: DIWALI, grid: '5', free: 'star', count: 10, style: 'festive', motif: 'lamps', accent: '#C2255C', accent2: '#F59F00', font: 'Baloo 2', nameLine: false } },
+      { id: 'spring-garden', name: 'Spring garden bingo', group: 'Family', note: 'Watercolour washes, sixteen squares', spec: { look: 'watercolour', accent: '#2E86A6', accent2: '#E59A3B', title: 'Spring garden bingo', subtitle: 'A walk around the garden', grid: '4', orientation: 'portrait', perPage: '2', count: 8, callSheet: false, slips: false,
+        howText: 'Cross off each thing you spot in the garden. Four in a row wins.',
+        words: ['Tulip', 'Daisy', 'Bumblebee', 'Ladybird', 'Butterfly', 'Watering can', 'Snail', 'Robin', 'Blossom', 'Seedling', 'Sunflower', 'Earthworm', 'Rose bush', 'Bird bath', 'Pond', 'Frog', 'Wheelbarrow', 'Daffodil', 'Lavender', 'Garden gate', 'Spade', 'Mushroom', 'Caterpillar', 'Clover', 'Bluebell', 'Pinecone'] } },
+      { id: 'nature-walk', name: 'Nature walk bingo', group: 'Family', note: 'A quiet Japanese look for a walk in the park', spec: { look: 'japanese', accent: '#C23B2A', accent2: '#1C1B1A', title: 'Nature walk bingo', subtitle: 'Look, listen, cross it off', grid: '4', count: 8, callSheet: false, slips: false,
+        howText: 'Cross off each thing you see or hear on the walk. Four in a row wins.',
+        words: ['Cherry blossom', 'Pond', 'Stone lantern', 'Moss', 'Bamboo', 'Heron', 'Maple leaf', 'Koi fish', 'Wooden bridge', 'Pine tree', 'Pebbles', 'Dragonfly', 'Waterfall', 'Fern', 'Acorn', 'Feather', 'Cloud', 'Spider web', 'Bird song', 'Bench', 'Lily pad', 'Footprints'] } },
       { id: 'road-trip', name: 'Road trip bingo', group: 'Family', note: 'Spot it from the car window',
         spec: { title: 'Road trip bingo', subtitle: 'Spot it and cross it off', words: ROAD, grid: '4', count: 4, style: 'classic', accent: '#2B8A3E', accent2: '#FAB005', font: 'Oswald', callSheet: false, slips: false, howText: 'Cross off each thing you spot from the window. Four in a row wins.' } },
       { id: 'blank-grid', name: 'Blank grid', group: 'School', note: 'Empty squares to fill in by hand',
@@ -664,34 +841,36 @@
     ],
     controls: function () {
       return [
-        { id: 'kind', type: 'select', label: 'What goes on the cards', group: 'Content', options: [['words', 'Your own words'], ['n75', 'Numbers 1 to 75'], ['n90', 'Tambola tickets, 1 to 90'], ['maths', 'Maths sums']] },
+        { id: 'kind', type: 'select', label: 'What goes on the cards', group: 'Content', options: [['words', 'Your own words', { sample: 'Cake', note: 'Words or short phrases' }], ['n75', 'Numbers 1 to 75', { sample: 'B 12', note: 'Classic bingo with a free centre' }], ['n90', 'Tambola tickets, 1 to 90', { sample: '7 · 42', note: 'Housie tickets, three rows' }], ['maths', 'Maths sums', { sample: '3 + 4', note: 'Answers on the cards' }]] },
         { id: 'title', type: 'text', label: 'Title', group: 'Content', max: 80, placeholder: 'Class 4 word bingo' },
         { id: 'subtitle', type: 'text', label: 'Line under the title', group: 'Content', max: 80, placeholder: 'Leave empty for none' },
         { id: 'words', type: 'lines', label: 'Words or phrases', group: 'Content', max: 400, rows: 9, placeholder: 'One word or phrase on each line', help: 'One on each line. Every card gets a different mix.', when: function (x) { return x.kind === 'words'; } },
-        { id: 'mathsOp', type: 'select', label: 'Kind of sums', group: 'Content', options: [['add', 'Adding'], ['sub', 'Taking away'], ['times', 'Times tables']], help: 'The answers go on the cards. The sums go on the call sheet.', when: function (x) { return x.kind === 'maths'; } },
+        { id: 'mathsOp', type: 'select', label: 'Kind of sums', group: 'Content', options: [['add', 'Adding', { sample: '3 + 4' }], ['sub', 'Taking away', { sample: '9 − 5' }], ['times', 'Times tables', { sample: '6 × 7' }]], help: 'The answers go on the cards. The sums go on the call sheet.', when: function (x) { return x.kind === 'maths'; } },
         { id: 'mathsMax', type: 'number', label: 'Biggest number', group: 'Content', min: 10, max: 100, step: 5, when: function (x) { return x.kind === 'maths' && x.mathsOp !== 'times'; } },
         { id: 'tablesFrom', type: 'number', label: 'Tables from', group: 'Content', min: 1, max: 12, step: 1, when: function (x) { return x.kind === 'maths' && x.mathsOp === 'times'; } },
         { id: 'tablesTo', type: 'number', label: 'Tables up to', group: 'Content', min: 1, max: 12, step: 1, when: function (x) { return x.kind === 'maths' && x.mathsOp === 'times'; } },
         { id: 'nameLine', type: 'toggle', label: 'Name line on each card', group: 'Content' },
         { id: 'howTo', type: 'toggle', label: 'How to play line', group: 'Content' },
         { id: 'howText', type: 'text', label: 'How to play', group: 'Content', rows: 2, max: 200, placeholder: 'Leave empty to use our line', when: function (x) { return x.howTo; } },
-        { id: 'grid', type: 'select', label: 'Squares on a card', group: 'Layout', options: [['3', '3 by 3'], ['4', '4 by 4'], ['5', '5 by 5']], when: isGrid },
-        { id: 'free', type: 'select', label: 'Free centre square', group: 'Layout', options: [['off', 'None'], ['text', 'Words'], ['star', 'A star']], when: hasCentre },
+        { id: 'grid', type: 'select', label: 'Squares on a card', group: 'Layout', options: [['3', '3 by 3', { sample: '9' , note: 'Nine squares, for little ones' }], ['4', '4 by 4', { sample: '16', note: 'Sixteen squares' }], ['5', '5 by 5', { sample: '25', note: 'Twenty-five squares' }]], when: isGrid },
+        { id: 'free', type: 'select', label: 'Free centre square', group: 'Layout', options: [['off', 'None', { icon: 'boxes' }], ['text', 'Words', { icon: 'text' }], ['star', 'A star', { icon: 'star' }]], when: hasCentre },
         { id: 'freeText', type: 'text', label: 'Words in the free square', group: 'Layout', max: 24, placeholder: 'FREE', when: function (x) { return hasCentre(x) && x.free === 'text'; } },
         { id: 'count', type: 'number', label: 'How many cards', group: 'Layout', min: 1, max: 200, step: 1, help: 'One for each player. No two are the same.' },
-        { id: 'perPage', type: 'select', label: 'Cards on a page', group: 'Layout', options: [['1', '1'], ['2', '2'], ['4', '4'], ['6', '6']] },
+        { id: 'perPage', type: 'select', label: 'Cards on a page', group: 'Layout', options: [['1', 'One', { icon: 'portrait' }], ['2', 'Two', { icon: 'cols2' }], ['4', 'Four', { icon: 'grid' }], ['6', 'Six', { icon: 'cols3' }]] },
         { id: 'cutLines', type: 'toggle', label: 'Dotted cutting lines', group: 'Layout', when: function (x) { return x.perPage !== '1'; } },
         { id: 'callSheet', type: 'toggle', label: 'Call sheet to tick off', group: 'Layout' },
         { id: 'slips', type: 'toggle', label: 'Cut-out calling slips', group: 'Layout' },
         { id: 'seed', type: 'seed', label: 'Deal new cards', group: 'Layout' },
-        { id: 'style', type: 'select', label: 'Style', group: 'Look', options: [['classic', 'Classic bold'], ['friendly', 'Rounded and friendly'], ['elegant', 'Fine lines'], ['classroom', 'Bright classroom'], ['festive', 'Festive']] },
-        { id: 'motif', type: 'select', label: 'Decoration', group: 'Look', options: [['bunting', 'Bunting'], ['balloons', 'Balloons'], ['stars', 'Stars'], ['snow', 'Snowflakes'], ['lamps', 'Lamps'], ['hearts', 'Hearts']], when: function (x) { return x.style === 'festive'; } },
+        { id: 'style', type: 'select', label: 'Card design', group: 'Look', options: [['classic', 'Classic bold', { icon: 'boxes', note: 'A coloured header and strong lines' }], ['friendly', 'Rounded and friendly', { icon: 'grid', note: 'Soft tiles with round corners' }], ['elegant', 'Fine lines', { icon: 'lines', note: 'Thin lines and a little ornament' }], ['classroom', 'Bright classroom', { icon: 'cols3', note: 'A colour for every column' }], ['festive', 'Festive', { icon: 'star', note: 'Bunting, balloons, lamps and more' }]], when: function (x) { return !x.look; } },
+        { id: 'motif', type: 'select', label: 'Decoration', group: 'Look', options: [['bunting', 'Bunting'], ['balloons', 'Balloons'], ['stars', 'Stars'], ['snow', 'Snowflakes'], ['lamps', 'Lamps'], ['hearts', 'Hearts']], when: function (x) { return x.style === 'festive' && !x.look; } },
+        { id: 'decor', type: 'select', label: 'Page decoration', group: 'Look', options: [['full', 'Full'], ['quiet', 'Light'], ['none', 'None']], help: 'Light and None save ink.', when: function (x) { return !!x.look; } },
+        { id: 'art', type: 'image', label: 'Picture by the title', group: 'Look', help: 'An illustration or a photo for the theme, on every card.', tabs: ['illus', 'stock', 'samples', 'upload', 'stickers', 'icons'] },
         { id: 'ink', type: 'toggle', label: 'Save ink (outlines only)', group: 'Look' },
         { id: 'accent', type: 'color', label: 'Main colour', group: 'Look', options: ['#D62828', '#E64980', '#C2255C', '#6741D9', '#1971C2', '#0C8599', '#2F9E44', '#E8590C', '#16131C'] },
         { id: 'accent2', type: 'color', label: 'Second colour', group: 'Look', options: ['#F59F00', '#F76707', '#4DABF7', '#2B8A3E', '#1D3557', '#E64980', '#6741D9', '#16131C'] },
-        { id: 'font', type: 'font', label: 'Font', group: 'Look', options: FONT_LIST },
+        { id: 'font', type: 'font', label: 'Font', group: 'Look', options: FONT_LIST, when: function (x) { return !x.look; } },
         { id: 'paper', type: 'select', label: 'Paper', group: 'Paper', options: [['a4', 'A4'], ['letter', 'US Letter'], ['a5', 'A5']] },
-        { id: 'orientation', type: 'select', label: 'Direction', group: 'Paper', options: [['portrait', 'Upright'], ['landscape', 'Sideways']] }
+        { id: 'orientation', type: 'select', label: 'Direction', group: 'Paper', options: [['portrait', 'Upright', { icon: 'portrait' }], ['landscape', 'Sideways', { icon: 'landscape' }]] }
       ];
     },
     render: render
