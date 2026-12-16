@@ -190,6 +190,87 @@
     keys: function () { return Object.keys(pics); }
   };
 
+  /* ---------- design styles (docs/MINIAPPS.md, "Design styles") ----------
+     A style is a whole look for a page: two or three faces, a palette, and a decoration layer drawn behind the content.
+     This list is all a picker needs (name, note, a ready-made preview picture, fonts, palette). The drawing code and the
+     style rules live in le-mini-styles.js and mini-styles.css, fetched the first time a page uses a style, so an app that
+     uses none pays nothing. An app opts in with `styles: true` (or a list of ids) in define(); the choice is spec.look. */
+  var PRE = 'assets/img/mini-styles/';
+  function st(id, name, group, note, ink, head, body, hand, pal) {
+    return { id: id, name: name, group: group, note: note, preview: PRE + id + '.webp', ink: ink,
+      fonts: hand ? { head: head, body: body, hand: hand } : { head: head, body: body },
+      palette: { paper: pal[0], ink: pal[1], muted: pal[2], accent: pal[3], soft: pal[4], line: pal[5] } };
+  }
+  var STYLES = [
+    st('colour-pop', 'Colour pop', 'Playful', 'Bright shapes and round letters for young classes', 'colour', ['Fredoka', 600], ['Nunito', 400], ['Gochi Hand', 400], ['#FFFFFF', '#211C33', '#5D5873', '#E5386D', '#FFF3D1', '#E2DCEE']),
+    st('comic', 'Comic', 'Playful', 'Bold outlines, halftone dots and caption boxes', 'colour', ['Bangers', 400], ['Comic Neue', 400], ['Permanent Marker', 400], ['#FFFFFF', '#141414', '#4A4A4A', '#E5352B', '#FFF4BF', '#141414']),
+    st('notebook', 'Notebook', 'Playful', 'Squared paper, a red margin and a handwritten heading', 'light', ['Kalam', 700], ['Nunito', 400], ['Caveat', 600], ['#FFFFFF', '#1C2B4B', '#586684', '#D8473F', '#EEF3FB', '#B9CCE8']),
+    st('editorial', 'Editorial', 'Classic', 'Magazine type: a big serif, fine rules and white space', 'light', ['Playfair Display', 800], ['Newsreader', 400], null, ['#FFFFFF', '#121212', '#5F5B55', '#B3261E', '#F4F1EC', '#BDB7AE']),
+    st('minimal', 'Minimal', 'Classic', 'A precise grid, hairlines and one colour', 'light', ['Inter Tight', 600], ['Inter', 400], null, ['#FFFFFF', '#0F0F12', '#696972', '#2F5BEA', '#F3F3F6', '#D6D6DD']),
+    st('marble', 'Marble', 'Classic', 'Soft marble veins with a gold frame and carved capitals', 'light', ['Cinzel', 600], ['EB Garamond', 400], null, ['#FFFFFF', '#1C1C21', '#5E5E68', '#9A7326', '#F4F2EE', '#CFC8BA']),
+    st('gradient', 'Gradient', 'Artistic', 'Soft colour clouds, round shapes and expressive type', 'colour', ['Syne', 700], ['DM Sans', 400], null, ['#FFFFFF', '#18142F', '#59556F', '#6D3BE0', '#F3EEFF', '#DAD3EE']),
+    st('japanese', 'Japanese', 'Artistic', 'Lots of white, an ink brush circle and a red seal', 'light', ['Cormorant Garamond', 600], ['Mulish', 400], ['Caveat', 500], ['#FFFFFF', '#1C1B1A', '#6A6661', '#C23B2A', '#F5F2EC', '#D8D3C9']),
+    st('origami', 'Origami', 'Artistic', 'Folded paper: crisp facets, a ribbon and a paper crane', 'light', ['Josefin Sans', 700], ['Karla', 400], null, ['#FFFFFF', '#1E2531', '#596373', '#E0533D', '#F5F2EC', '#D3D8E0']),
+    st('watercolour', 'Watercolour', 'Artistic', 'Loose paint washes in the corners', 'colour', ['DM Serif Display', 400], ['Lato', 400], ['Caveat', 500], ['#FFFFFF', '#25323A', '#5E6A72', '#2E86A6', '#EDF6F8', '#CEDCE1']),
+    st('paper', 'Paper', 'Textured', 'Warm paper with soft fibres and a torn edge', 'colour', ['Fraunces', 600], ['Literata', 400], ['Caveat', 500], ['#FBF6EA', '#2B2118', '#6C5F50', '#A4532A', '#F1E7D3', '#D6C7AB'])
+  ];
+  function style(id) { for (var i = 0; i < STYLES.length; i++) if (STYLES[i].id === id) return STYLES[i]; return null; }
+  /* styles(def) → the styles an app offers (def.styles: true for all, or a list of ids), in the catalogue's order. */
+  function stylesOf(def) {
+    var a = def && def.styles;
+    if (a === true) return STYLES.slice();
+    return Array.isArray(a) ? STYLES.filter(function (x) { return a.indexOf(x.id) >= 0; }) : [];
+  }
+  function lookOf(def, spec) { var x = def && def.styles && spec ? style(spec.look) : null; return x && stylesOf(def).indexOf(x) >= 0 ? x : null; }
+  /* lookFonts(spec) → the faces of spec.look, as [[family, weight], ...] (head, body, body bold, hand), or []. An app's
+     fonts(spec) adds them to its own: `return [[s.font, 400]].concat(M.lookFonts(s));` */
+  function lookFonts(spec) {
+    var x = spec && style(spec.look);
+    if (!x) return [];
+    var f = x.fonts, out = [f.head.slice(), f.body.slice(), [f.body[0], 700]];
+    if (f.hand) out.push(f.hand.slice());
+    return out;
+  }
+  /* lookPatch(def, spec, id) → the one change that puts a style on (or '' takes it off): the look, the style's accent
+     when the app has one, and whatever the app's own onLook(spec, style) adds. */
+  function lookPatch(def, spec, id) {
+    var x = stylesOf(def).filter(function (y) { return y.id === id; })[0] || null, patch = { look: x ? x.id : '' }, more = null;
+    if (x && def.defaults && hex(def.defaults.accent)) patch.accent = x.palette.accent;
+    if (typeof def.onLook === 'function') { try { more = def.onLook(spec, x); } catch (e) { more = null; } }
+    if (more && typeof more === 'object') Object.keys(more).forEach(function (k) { if (k !== 'look') patch[k] = more[k]; });
+    return patch;
+  }
+  var looks = null, looksJob = null;
+  /* The drawing code and the style rules, once. */
+  function loadLooks() {
+    if (looksJob) return looksJob;
+    looksJob = Promise.all([ensureCss('assets/css/mini-styles.css'), new Promise(function (resolve, reject) {
+      if (looks) { resolve(); return; }
+      var s = el('script'); s.src = ROOT + 'assets/js/le-mini-styles.js'; s.async = true;
+      s.onload = resolve; s.onerror = function () { reject(new Error('The design styles did not load.')); };
+      doc.head.appendChild(s);
+    })]).then(function () { if (!looks) throw new Error('assets/js/le-mini-styles.js did not register'); return looks; });
+    looksJob.catch(function () { looksJob = null; });
+    return looksJob;
+  }
+  function decoded(im) {
+    if (im.complete && im.naturalWidth) return im.decode ? im.decode().catch(function () {}) : Promise.resolve();
+    return new Promise(function (res) { im.addEventListener('load', res, { once: true }); im.addEventListener('error', res, { once: true }); if (im.complete) res(); });
+  }
+  /* lookReady(page) → a Promise that resolves when every picture of the page's decoration layer has loaded and can be
+     drawn. render() already waits for a style's pictures before it returns, so this is for a page that was copied or
+     put somewhere new just before a snapshot. It never rejects. */
+  function lookReady(pg) {
+    var list = pg && pg.querySelectorAll ? [].slice.call(pg.querySelectorAll('.mp-decor img')) : [], urls = [];
+    if (pg && pg.querySelectorAll) [].forEach.call(pg.querySelectorAll('.mp-decor [data-tex]'), function (n) { urls.push(n.getAttribute('data-tex')); });
+    return Promise.all(list.map(decoded).concat(urls.map(picture))).then(function () { return true; }, function () { return true; });
+  }
+  var picJobs = {};
+  function picture(url) {
+    if (!picJobs[url]) picJobs[url] = new Promise(function (res) { var im = new Image(); im.onload = function () { (im.decode ? im.decode() : Promise.resolve()).then(res, res); }; im.onerror = res; im.src = url; });
+    return picJobs[url];
+  }
+
   /* ---------- registry ---------- */
   var defs = {}, jobs = {}, cssJobs = {};
   function ensureCss(path) {
@@ -208,6 +289,8 @@
     if (!def || !(app(def.id) || (def.dev && /^[a-z][a-z0-9-]{1,39}$/.test(def.id || '')))) throw new Error('LE.mini.define: unknown app id ' + (def && def.id));
     if (!def.defaults || typeof def.render !== 'function' || !def.controls || !Array.isArray(def.templates)) throw new Error('LE.mini.define(' + def.id + '): needs defaults, templates, controls and render');
     def.name = def.name || (app(def.id) || { name: def.id }).name;
+    /* styles: true (or a list of style ids) gives the app the shared key `look`: '' is the app's own design. */
+    if (def.styles && !Object.prototype.hasOwnProperty.call(def.defaults, 'look')) def.defaults.look = '';
     defs[def.id] = def;
     return def;
   }
@@ -268,6 +351,7 @@
     });
     if (Object.prototype.hasOwnProperty.call(s, 'paper') && !PAPERS[s.paper]) s.paper = PAPERS[def.defaults.paper] ? def.defaults.paper : 'a4';
     if (typeof def.clean === 'function') s = def.clean(s) || s;
+    if (def.styles && Object.prototype.hasOwnProperty.call(s, 'look') && !lookOf(def, s)) s.look = '';
     return s;
   }
   function templateSpec(def, id) {
@@ -284,10 +368,16 @@
     opts = opts || {};
     return load(id).then(function (def) {
       var s = clean(def, spec), pp = paper(s), cut = false;
-      var cls = 'mp-' + def.id;
+      var cls = 'mp-' + def.id, lk = lookOf(def, s);
       var env = {
         paper: pp, fast: !!opts.fast, thumb: !!opts.thumb, maxPages: opts.thumb ? 1 : clamp(num(def.maxPages, 60), 1, 200), M: api, el: el, svg: svg,
-        page: function (o) { o = o || {}; var n = page(pp, { cls: cls + (o.cls ? ' ' + o.cls : ''), pad: o.pad, bg: o.bg, accent: o.accent || s.accent, label: o.label }); return n; },
+        /* look: the design style of this spec (an entry of LE.mini.STYLES), or null for the app's own design. */
+        look: lk,
+        page: function (o) {
+          o = o || {};
+          if (!lk) return page(pp, { cls: cls + (o.cls ? ' ' + o.cls : ''), pad: o.pad, bg: o.bg, accent: o.accent || s.accent, label: o.label });
+          return looks.page(page, pp, lk, { cls: cls + (o.cls ? ' ' + o.cls : ''), pad: o.pad, accent: o.accent || s.accent, label: o.label, decor: o.decor != null ? o.decor : s.decor });
+        },
         /* body(page) → the page's flowing area (a flex child that takes the room left by what was added before it). */
         body: function (pg, c) { var b = el('div', 'mp-body' + (c ? ' ' + c : '')); pg.appendChild(b); return b; },
         flow: function (o) { var r = flow({ blocks: o.blocks, make: o.make, max: Math.min(num(o.max, env.maxPages), env.maxPages) }); if (r.truncated) cut = true; return r; },
@@ -297,7 +387,11 @@
         rng: function (salt) { return rng((num(s.seed, 1) + hash(salt == null ? '' : salt)) >>> 0); }
       };
       var faces = (typeof def.fonts === 'function' ? def.fonts(s) : def.fonts) || [];
-      return Promise.all(faces.map(function (f) { return font(f[0], f[1], f[2]); })).then(function () {
+      /* A style's own files, faces and pictures are ready before the app draws, so nothing moves afterwards. */
+      var dress = !lk ? null : loadLooks().then(function (L) {
+        return Promise.all(lookFonts(s).map(function (f) { return font(f[0], f[1]); }).concat(L.assets(lk).map(function (u) { return picture(ROOT + u); })));
+      });
+      return Promise.all(faces.map(function (f) { return font(f[0], f[1], f[2]); }).concat(dress ? [dress] : [])).then(function () {
         return def.render(s, env);
       }).then(function (pages) {
         pages = (pages || []).filter(function (p) { return p && p.nodeType === 1; });
@@ -313,6 +407,9 @@
 
   var api = LE.mini = {
     APPS: APPS, app: app, root: ROOT, PAPERS: PAPERS,
+    STYLES: STYLES, style: style, styles: stylesOf, lookFonts: lookFonts, lookPatch: lookPatch, lookReady: lookReady, loadLooks: loadLooks,
+    /* le-mini-styles.js hands its drawing code over here. */
+    registerLooks: function (L) { looks = L; },
     define: define, get: get, load: load, controls: controls, clean: clean, templateSpec: templateSpec, render: render,
     paper: paper, page: page, flow: flow, fitText: fitText, sandbox: sandbox, over: over, font: font, images: images, ensureCss: ensureCss,
     el: el, svg: svg, clamp: clamp, num: num, clone: clone, hash: hash, rng: rng, shuffle: shuffle, pick: pick, str: str,
