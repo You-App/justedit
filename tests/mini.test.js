@@ -401,10 +401,11 @@ cases['shell+: the wizard opens beside the live pages, steps through, and is one
   await page.click('.mw-next');
   h.assert.equal(await page.locator('.mw-form .ms-look').count(), 3, 'Original and the two styles');
   h.assert(await page.locator('.mw-form .ms-look img').count() >= 2, 'styles show ready-made pictures');
-  await page.click('.mw-form .ms-look:nth-child(2)');
+  await page.click('.mw-form .ms-look[data-k="look:editorial"]');
   let s = (await state(page)).spec;
-  h.assert(s.look === 'bold' && s.accent === '#BE123C', 'a style is one patch: look and the style\'s accent (' + s.look + ', ' + s.accent + ')');
-  h.assert.equal(await page.getAttribute('.mw-form .ms-look:nth-child(2)', 'aria-checked'), 'true', 'the chosen style is marked');
+  const edAccent = await page.evaluate(() => LE.mini.style('editorial').palette.accent);
+  h.assert(s.look === 'editorial' && s.accent === edAccent, 'a style is one patch: look and the style\'s accent (' + s.look + ', ' + s.accent + ')');
+  h.assert.equal(await page.getAttribute('.mw-form .ms-look[data-k="look:editorial"]', 'aria-checked'), 'true', 'the chosen style is marked');
   /* step 4: the listed controls, drawn as the settings draw them */
   await page.click('.mw-next');
   const ids = await page.evaluate(() => [...document.querySelectorAll('.mw-form > .ms-field')].map((n) => n.getAttribute('data-f')));
@@ -763,9 +764,9 @@ cases['shell+: menus show what they offer: tiles, a menu for a long list, fonts 
   h.assert(await page.locator('.ms-f-color[data-f="accent"] .ms-sw').count() >= 8, 'a palette of colours');
   /* design styles as pictures in the settings */
   await page.click('.ms-fold-h[data-k="fold:Design style"]');
-  await page.click('.ms-right .ms-look[data-k="look:soft"]');
-  h.assert.equal((await state(page)).spec.look, 'soft', 'a style from the settings');
-  h.assert(/Uses more ink/.test(await page.textContent('.ms-right .ms-look[data-k="look:soft"]')), 'a heavy style says it uses more ink');
+  await page.click('.ms-right .ms-look[data-k="look:colour-pop"]');
+  h.assert.equal((await state(page)).spec.look, 'colour-pop', 'a style from the settings');
+  h.assert(/Uses more ink/.test(await page.textContent('.ms-right .ms-look[data-k="look:colour-pop"]')), 'a heavy style says it uses more ink');
   /* a long font list (calendar: 14 families) is a menu, each family in its own face */
   const cal = await shell(browser, base, h, 'desktop', '/calendar-maker/');
   await cal.click('.ms-fold-h[data-k="fold:Look"]');

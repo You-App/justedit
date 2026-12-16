@@ -69,7 +69,7 @@
 
   M.define({
     id: 'demo', dev: true, name: 'Demo maker',
-    styles: true,
+    styles: M.STYLES && M.style && M.style('editorial') ? ['editorial', 'colour-pop'] : true,
     defaults: { paper: 'a4', accent: '#3D4DB7', look: '', school: 'Greenfield Public School', tagline: '14 Lake Road, Pune', logo: '', title: 'Class test', subject: 'General knowledge', klass: 'Class 5', note: 'Answer every question. Write neatly.', layout: 'one', numbering: '1', questions: SAMPLE },
     shapes: { questions: { text: '', marks: 1 } },
     maxItems: { questions: 40 },
