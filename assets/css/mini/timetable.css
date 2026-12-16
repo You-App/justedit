@@ -16,7 +16,7 @@
 .mp-timetable .tt-head { flex: none; display: flex; align-items: flex-end; gap: calc(5mm * var(--tt-k)); min-width: 0; margin-bottom: calc(4.5mm * var(--tt-k)); }
 .mp-timetable .tt-logo { flex: none; align-self: center; object-fit: contain; }
 .mp-timetable .tt-hmain { flex: 1 1 0; min-width: 0; font-variant-numeric: normal; }
-.mp-timetable .tt-school { font-size: calc(9.5pt * var(--tt-k)); font-weight: 700; line-height: 1.25; letter-spacing: 0.09em; text-transform: uppercase; color: var(--tt-deep); max-height: 2.5em; overflow: hidden; margin-bottom: calc(1mm * var(--tt-k)); }
+.mp-timetable .tt-school { display: block; font-size: calc(9.5pt * var(--tt-k)); font-weight: 700; line-height: 1.25; letter-spacing: 0.09em; text-transform: uppercase; color: var(--tt-deep); max-height: 2.5em; overflow: hidden; margin-bottom: calc(1mm * var(--tt-k)); }
 .mp-timetable .tt-title { font-size: calc(22pt * var(--tt-k)); font-weight: 700; line-height: 1.12; letter-spacing: -0.012em; max-height: calc(17.8mm * var(--tt-k)); overflow: hidden; }
 .mp-timetable .tt-subl { margin-top: calc(1.4mm * var(--tt-k)); font-size: calc(10pt * var(--tt-k)); line-height: 1.35; color: var(--mp-muted); max-height: 4.05em; overflow: hidden; }
 .mp-timetable .tt-meta { flex: 0 1 auto; min-width: 0; max-width: 44%; text-align: right; font-size: calc(9.5pt * var(--tt-k)); line-height: 1.4; color: var(--mp-muted); max-height: calc(17.8mm * var(--tt-k)); overflow: hidden; }
@@ -118,6 +118,66 @@
 .mp-timetable .tt-ract .tt-sub { font-weight: 400; }
 .mp-timetable .tt-rbox { align-self: center; background: #FFFFFF; border: 0.5mm solid var(--mp-muted); border-radius: calc(var(--tt-r) * 0.9); }
 .mp-timetable .tt-measure .tt-rtime { display: block; margin: 0; padding: 0; }
+
+/* ---------- in a design style (mp-look). The style gives the faces, paper and decoration (mini-styles.css); the school
+   name takes the style's label (mp-tag), the rest is set here so a grid of forty boxes stays calm. ---------- */
+.mp-timetable.mp-look .tt-title { font-family: var(--mp-head-font); color: var(--mp-ink); }
+.mp-timetable.mp-look .tt-head-mid .tt-title { color: var(--mp-ink); }
+.mp-timetable.mp-look .tt-school { display: inline-block; max-width: 100%; margin-bottom: calc(1.6mm * var(--tt-k)); font-size: calc(8pt * var(--tt-k)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+.mp-timetable.mp-look .tt-ph { background: var(--mp-soft); }
+.mp-timetable.mp-look .tt-grid > .tt-break { background: var(--mp-soft); }
+.mp-timetable.mp-look .tt-dname, .mp-timetable.mp-look .tt-xhl, .mp-timetable.mp-look .tt-sidet, .mp-timetable.mp-look .tt-xnh { font-family: var(--mp-head-font); }
+.mp-timetable.mp-look.tt-ink .tt-ph, .mp-timetable.mp-look.tt-ink .tt-grid > .tt-break { background: none; }
+
+/* Editorial: a serif headline, fine ink rules, small capitals over the days */
+.mp-timetable.mp-look-editorial .tt-title { font-weight: 800; letter-spacing: -0.012em; }
+.mp-timetable.mp-look-editorial .tt-head { padding-bottom: calc(3mm * var(--tt-k)); border-bottom: 0.7mm solid var(--mp-ink); }
+.mp-timetable.mp-look-editorial.tt-hu .tt-dayh { border-bottom: 0.25mm solid var(--mp-ink); color: var(--mp-ink); }
+.mp-timetable.mp-look-editorial.tt-hu .tt-dname { font-family: var(--mp-body-font); font-size: 0.8em; letter-spacing: 0.12em; text-transform: uppercase; }
+.mp-timetable.mp-look-editorial.tt-sq .tt-grid { border-color: var(--mp-ink); }
+.mp-timetable.mp-look-editorial .tt-ph { background: none; }
+.mp-timetable.mp-look-editorial .tt-pname { font-family: var(--mp-head-font); font-size: 1.15em; }
+.mp-timetable.mp-look-editorial.tt-hu .tt-xhead { border-top: 0.9mm solid var(--mp-ink); border-bottom-color: var(--mp-ink); color: var(--mp-ink); }
+
+/* Minimal: hairlines and one colour */
+.mp-timetable.mp-look-minimal .tt-title { font-weight: 600; letter-spacing: -0.022em; }
+.mp-timetable.mp-look-minimal.tt-hu .tt-dayh { border-bottom-width: 0.5mm; color: var(--mp-ink); font-weight: 600; }
+.mp-timetable.mp-look-minimal.tt-sq .tt-grid, .mp-timetable.mp-look-minimal.tt-sq .tt-grid > :not(.tt-dayh) { border-color: var(--mp-line); }
+.mp-timetable.mp-look-minimal .tt-ph { background: none; }
+.mp-timetable.mp-look-minimal .tt-sub { font-weight: 600; }
+
+/* Colour pop: bold outlines round the lessons, sunny periods */
+.mp-timetable.mp-look-colour-pop .tt-title { font-weight: 600; }
+.mp-timetable.mp-look-colour-pop.tt-rd .tt-cell:not(.tt-empty) { border: 0.45mm solid var(--mp-ink); }
+.mp-timetable.mp-look-colour-pop.tt-rd .tt-dayh { border: 0.45mm solid var(--mp-ink); }
+.mp-timetable.mp-look-colour-pop .tt-ph { background: #FFF3D1; }
+.mp-timetable.mp-look-colour-pop .tt-sub, .mp-timetable.mp-look-colour-pop .tt-dname, .mp-timetable.mp-look-colour-pop .tt-pname { font-family: var(--mp-head-font); font-weight: 600; }
+.mp-timetable.mp-look-colour-pop.tt-pg-routine .tt-rrow { border-color: var(--mp-ink); }
+
+/* Notebook: handwritten headings on squared paper; the boxes stay solid so the squares do not run through the words */
+.mp-timetable.mp-look-notebook .tt-sub, .mp-timetable.mp-look-notebook .tt-dname, .mp-timetable.mp-look-notebook .tt-pname { font-family: var(--mp-head-font); }
+.mp-timetable.mp-look-notebook.tt-hp .tt-dayh { background: #FFFFFF; color: var(--mp-accent-deep); border-bottom: 0.5mm solid var(--mp-accent); border-radius: 0; }
+.mp-timetable.mp-look-notebook .tt-ph { background: #FFF4B0; }
+.mp-timetable.mp-look-notebook .tt-empty { background: #FFFFFF; }
+.mp-timetable.mp-look-notebook .tt-side { background: #FFFFFF; }
+.mp-timetable.mp-look-notebook .tt-xrow, .mp-timetable.mp-look-notebook .tt-xhead { background: #FFFFFF; }
+.mp-timetable.mp-look-notebook .tt-note { color: var(--mp-accent-deep); font-family: var(--mp-hand-font); font-size: calc(11pt * var(--tt-k)); }
+
+/* Paper: warm paper, soft dashed edges */
+.mp-timetable.mp-look-paper .tt-title { font-weight: 600; }
+.mp-timetable.mp-look-paper.tt-rd .tt-empty { border-style: dashed; border-color: var(--mp-muted); }
+.mp-timetable.mp-look-paper .tt-ph { background: rgba(255, 253, 246, 0.7); border: 0.25mm dashed var(--mp-line); }
+.mp-timetable.mp-look-paper.tt-sq .tt-grid, .mp-timetable.mp-look-paper.tt-sq .tt-grid > :not(.tt-dayh) { border-color: var(--mp-line); }
+
+/* Gradient: the day bands in a soft blend of the colour and its neighbour */
+.mp-timetable.mp-look-gradient .tt-title { letter-spacing: -0.02em; }
+.mp-timetable.mp-look-gradient.tt-hb .tt-dayh, .mp-timetable.mp-look-gradient.tt-hb .tt-xhead { background-color: var(--mp-accent); background-image: linear-gradient(120deg, var(--mp-accent), var(--mp-accent-2)); color: var(--mp-accent-ink); }
+.mp-timetable.mp-look-gradient.tt-ink.tt-hb .tt-dayh, .mp-timetable.mp-look-gradient.tt-ink.tt-hb .tt-xhead { background: none; color: var(--tt-deep); }
+.mp-timetable.mp-look-gradient .tt-ph, .mp-timetable.mp-look-gradient .tt-grid > .tt-break { background: rgba(255, 255, 255, 0.75); }
+.mp-timetable.mp-look-gradient.tt-rd .tt-empty { background: rgba(255, 255, 255, 0.6); }
+
+/* typing on the page (the studio only): a text of several lines keeps its line breaks while it is typed */
+.mp-timetable [data-ed-lines][data-ed-on] { white-space: pre-wrap; }
 
 /* ---------- the grid editor in the settings (not on the page) ---------- */
 .tt-ed { display: block; min-width: 0; font-size: 13px; line-height: 1.35; }
