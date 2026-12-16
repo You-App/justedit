@@ -233,3 +233,142 @@
 .mp-calendar .cal-lr-x { flex: none; align-self: stretch; display: flex; align-items: center; padding: 0 1.5mm; border-left: 0.25mm solid var(--mp-line); white-space: nowrap; overflow: hidden; }
 .mp-calendar .cal-lr-moon { flex: none; padding: 0 1.5mm; }
 .mp-calendar.cal-shade .cal-lr.cal-we { background: var(--cal-tint); }
+
+/* ---------- a month's own note on the ruled lines, the school's crest, the parts of the line over the month ---------- */
+.mp-calendar .cal-lines { position: relative; }
+.mp-calendar .cal-nt { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 0.8mm; color: var(--mp-ink); white-space: pre-wrap; overflow-wrap: anywhere; overflow: hidden; }
+.mp-calendar.mp-look .cal-nt { font-family: var(--mp-hand-font); }
+.mp-calendar .cal-crest { flex: none; align-self: center; object-fit: contain; }
+.mp-calendar .cal-hd-compact .cal-crest { margin-right: -2mm; }
+.mp-calendar .cal-ov-sep { white-space: pre; }
+
+/* ---------- design styles (docs/MINIAPPS.md, "Design styles") ----------
+   With a style the page gets its faces and colours; these rules make the calendar's own parts take the style: the
+   heading and the date numbers in the style's heading face (at the one weight that is loaded, --cal-hw), rules from the
+   style's palette, and each style's own treatment of the day boxes and the marked dates. */
+.mp-calendar.mp-look { --cal-hw: 700; }
+.mp-calendar.mp-look .cal-hd-big, .mp-calendar.mp-look .cal-hd-no, .mp-calendar.mp-look .cal-hd-small, .mp-calendar.mp-look .cal-hd-yr,
+.mp-calendar.mp-look .cal-n, .mp-calendar.mp-look .cal-mini-t, .mp-calendar.mp-look .cal-blk-name, .mp-calendar.mp-look .cal-blk-no,
+.mp-calendar.mp-look .cal-q-name, .mp-calendar.mp-look .cal-strip, .mp-calendar.mp-look .cal-lr-n, .mp-calendar.mp-look .cal-dl-d {
+  font-family: var(--mp-head-font); font-weight: var(--cal-hw);
+}
+.mp-calendar.mp-look .cal-out .cal-n { font-weight: var(--cal-hw); }
+.mp-calendar.mp-look .cal-hd-small, .mp-calendar.mp-look .cal-hd-compact .cal-hd-yr { color: var(--mp-muted); }
+.mp-calendar.mp-look .cal-hd-band .cal-hd-small, .mp-calendar.mp-look .cal-hd-band .cal-hd-yr, .mp-calendar.mp-look .cal-hd-compact.cal-hd-band .cal-hd-yr { color: var(--cal-on2); }
+.mp-calendar.mp-look .cal-cell-open .cal-c, .mp-calendar.mp-look.cal-cell-open .cal-c { background: var(--mp-soft); }
+.mp-calendar.mp-look .cal-blk { background: var(--cal-band); }
+.mp-calendar.mp-look .cal-ph { background: var(--mp-soft); }
+
+/* Editorial: a big serif, fine double rules, tracked small capitals */
+.mp-calendar.mp-look-editorial .cal-hd-big { letter-spacing: -0.02em; }
+/* the double rule under the heading is drawn outside its box, so the heading keeps all of its height */
+.mp-calendar.mp-look-editorial .cal-hd-plain, .mp-calendar.mp-look-editorial .cal-hd-centre, .mp-calendar.mp-look-editorial .cal-hd-number { box-shadow: 0 0.7mm 0 0 var(--mp-ink), 0 1.45mm 0 0 var(--cal-paper), 0 1.7mm 0 0 var(--mp-ink); }
+.mp-calendar.mp-look-editorial .cal-hd-compact { box-shadow: 0 0.35mm 0 0 var(--mp-ink); }
+.mp-calendar.mp-look-editorial .cal-hd-over, .mp-calendar.mp-look-editorial .cal-dname, .mp-calendar.mp-look-editorial .cal-cap { letter-spacing: 0.2em; }
+.mp-calendar.mp-look-editorial .cal-dname { font-weight: 400; color: var(--mp-ink); }
+.mp-calendar.mp-look-editorial .cal-dname.cal-we { color: var(--cal-a); }
+.mp-calendar.mp-look-editorial.cal-cell-lines .cal-c { border-top-width: 0.25mm; }
+.mp-calendar.mp-look-editorial .cal-n { font-size: calc(var(--cal-num) * 1.1); }
+.mp-calendar.mp-look-editorial.cal-shade .cal-c.cal-we { background: var(--mp-soft); }
+.mp-calendar.mp-look-editorial .cal-e { font-weight: 700; letter-spacing: 0.01em; }
+
+/* Minimal: hairlines, one colour, nothing extra */
+.mp-calendar.mp-look-minimal .cal-hd-big { letter-spacing: -0.03em; }
+.mp-calendar.mp-look-minimal .cal-dname { font-weight: 600; color: var(--mp-ink); }
+.mp-calendar.mp-look-minimal.cal-cell-lines .cal-c { border-top-width: 0.22mm; }
+.mp-calendar.mp-look-minimal.cal-shade .cal-c.cal-we { background: var(--mp-soft); }
+.mp-calendar.mp-look-minimal .cal-n { letter-spacing: -0.02em; }
+
+/* Japanese: lots of white, a calligraphic serif, holidays in vermilion */
+.mp-calendar.mp-look-japanese .cal-hd-big { font-size: 1.08em; letter-spacing: 0.01em; }
+.mp-calendar.mp-look-japanese .cal-n { font-size: calc(var(--cal-num) * 1.18); }
+.mp-calendar.mp-look-japanese .cal-dname { font-weight: 400; letter-spacing: 0.24em; }
+.mp-calendar.mp-look-japanese.cal-cell-lines .cal-c { border-top: 0.3mm solid var(--mp-ink); }
+.mp-calendar.mp-look-japanese.cal-cell-lines .cal-c.cal-we { border-top-color: var(--mp-accent); }
+.mp-calendar.mp-look-japanese .cal-hol .cal-n { color: var(--mp-accent); }
+.mp-calendar.mp-look-japanese .cal-hd-centre .cal-hd-yr { color: var(--mp-accent); }
+
+/* Origami: paper tiles with a folded corner */
+.mp-calendar.mp-look-origami .cal-hd-big { letter-spacing: 0.01em; }
+.mp-calendar.mp-look-origami .cal-dname { letter-spacing: 0.14em; }
+.mp-calendar.mp-look-origami.cal-cell-open .cal-c { position: relative; border-radius: 0; }
+.mp-calendar.mp-look-origami.cal-cell-open .cal-c:not(.cal-out):not(.cal-blank)::after { content: ""; position: absolute; top: 0; right: 0; width: 0; height: 0; border-style: solid; border-width: 0 3.2mm 3.2mm 0; border-color: transparent var(--cal-paper) var(--mp-line) transparent; }
+.mp-calendar.mp-look-origami.cal-cell-open.cal-shade .cal-c.cal-we { background: var(--mp-accent-soft); }
+.mp-calendar.mp-look-origami.cal-cell-open .cal-c.cal-hol { background: var(--mp-accent-soft); }
+.mp-calendar.mp-look-origami .cal-hd-band { border-radius: 0; }
+
+/* Watercolour: soft painted tiles and a hand for the dates */
+.mp-calendar.mp-look-watercolour .cal-hd-big { font-weight: 400; }
+.mp-calendar.mp-look-watercolour.cal-cell-open .cal-c { border-radius: 2.2mm 3.6mm 2.6mm 4mm; background: var(--mp-soft); }
+.mp-calendar.mp-look-watercolour.cal-cell-open.cal-shade .cal-c.cal-we { background: var(--mp-accent-soft); }
+.mp-calendar.mp-look-watercolour.cal-cell-open .cal-c.cal-out, .mp-calendar.mp-look-watercolour.cal-cell-open .cal-c.cal-blank { background: none; }
+.mp-calendar.mp-look-watercolour .cal-e, .mp-calendar.mp-look-paper .cal-e { font-family: var(--mp-hand-font); font-weight: 500; font-size: 1.3em; line-height: 1.05; }
+.mp-calendar.mp-look-watercolour .cal-dname { font-weight: 400; letter-spacing: 0.14em; }
+/* small months and lists sit on a white card, so a wash in the corner never makes them hard to read */
+.mp-calendar.mp-look-watercolour .cal-ym, .mp-calendar.mp-look-watercolour .cal-dl, .mp-calendar.mp-look-watercolour .cal-hd-side .cal-mini, .mp-calendar.mp-look-watercolour .cal-pl-m, .mp-calendar.mp-look-watercolour .cal-notes { border-radius: 1.6mm; background: rgba(255, 255, 255, 0.88); }
+.mp-calendar.mp-look-watercolour .cal-hd-centre .cal-hd-yr { font-family: var(--mp-hand-font); font-weight: 500; letter-spacing: 0.04em; }
+
+/* Paper: warm paper, dotted rules, handwritten dates */
+.mp-calendar.mp-look-paper.cal-shade .cal-c.cal-we { background: rgba(164, 83, 42, 0.07); }
+.mp-calendar.mp-look-paper.cal-cell-dots .cal-g, .mp-calendar.mp-look-paper.cal-cell-dots .cal-c { border-color: var(--cal-rule); }
+.mp-calendar.mp-look-paper .cal-hd-over { letter-spacing: 0.16em; }
+
+/* Marble: carved capitals and a gold frame */
+.mp-calendar.mp-look-marble .cal-hd-big { letter-spacing: 0.06em; }
+.mp-calendar.mp-look-marble .cal-hd-over, .mp-calendar.mp-look-marble .cal-dname { letter-spacing: 0.18em; }
+.mp-calendar.mp-look-marble.cal-cell-boxed .cal-g { border: 0.5mm solid var(--mp-accent); box-shadow: 0 0 0 0.6mm var(--cal-paper), 0 0 0 0.85mm var(--mp-accent); }
+.mp-calendar.mp-look-marble.cal-cell-boxed .cal-c { border-color: var(--cal-rule); }
+.mp-calendar.mp-look-marble.cal-cell-boxed .cal-c:nth-child(7n) { border-right: 0; }
+.mp-calendar.mp-look-marble.cal-shade .cal-c.cal-we { background: rgba(154, 115, 38, 0.08); }
+.mp-calendar.mp-look-marble .cal-c { background: rgba(255, 255, 255, 0.62); }
+.mp-calendar.mp-look-marble .cal-e { font-weight: 700; }
+
+/* Gradient: a colour band that runs from one colour to the next, rounded tiles over the colour clouds */
+.mp-calendar.mp-look-gradient .cal-hd-band, .mp-calendar.mp-look-gradient .cal-strip-band { border-radius: 4mm; background-image: linear-gradient(100deg, var(--mp-accent), var(--mp-accent-2)); }
+.mp-calendar.mp-look-gradient.cal-ink .cal-hd-band, .mp-calendar.mp-look-gradient.cal-ink .cal-strip-band { background-image: none; }
+.mp-calendar.mp-look-gradient .cal-hd-big { letter-spacing: -0.03em; }
+.mp-calendar.mp-look-gradient.cal-cell-open .cal-c { border-radius: 2.6mm; background: rgba(255, 255, 255, 0.78); border: 0.3mm solid var(--mp-line); }
+.mp-calendar.mp-look-gradient.cal-cell-open.cal-shade .cal-c.cal-we { background: var(--mp-accent-soft); }
+.mp-calendar.mp-look-gradient.cal-cell-open .cal-c.cal-out, .mp-calendar.mp-look-gradient.cal-cell-open .cal-c.cal-blank { background: none; border-color: transparent; }
+.mp-calendar.mp-look-gradient .cal-blk { background-image: linear-gradient(150deg, var(--mp-accent), var(--mp-accent-2) 60%, var(--mp-accent-3)); }
+.mp-calendar.mp-look-gradient.cal-ink .cal-blk { background-image: none; }
+
+/* Colour pop: a bright colour for each day of the week, round tiles, a pill of a heading */
+.mp-calendar.mp-look-colour-pop .cal-hd-band, .mp-calendar.mp-look-colour-pop .cal-strip-band { border-radius: 5mm; }
+.mp-calendar.mp-look-colour-pop.cal-cell-open .cal-c { border-radius: 3mm; }
+.mp-calendar.mp-look-colour-pop.cal-cell-open .cal-c:nth-child(7n+1) { background: #FFF1C9; }
+.mp-calendar.mp-look-colour-pop.cal-cell-open .cal-c:nth-child(7n+2) { background: #DDF6EE; }
+.mp-calendar.mp-look-colour-pop.cal-cell-open .cal-c:nth-child(7n+3) { background: #E1EFFF; }
+.mp-calendar.mp-look-colour-pop.cal-cell-open .cal-c:nth-child(7n+4) { background: #ECE5FF; }
+.mp-calendar.mp-look-colour-pop.cal-cell-open .cal-c:nth-child(7n+5) { background: #FFE6D6; }
+.mp-calendar.mp-look-colour-pop.cal-cell-open .cal-c:nth-child(7n+6) { background: #FFE0EA; }
+.mp-calendar.mp-look-colour-pop.cal-cell-open .cal-c:nth-child(7n) { background: #E6F7D9; }
+.mp-calendar.mp-look-colour-pop.cal-cell-open .cal-c.cal-out, .mp-calendar.mp-look-colour-pop.cal-cell-open .cal-c.cal-blank { background: none; }
+.mp-calendar.mp-look-colour-pop.mp-decor-quiet.cal-cell-open .cal-c:not(.cal-out):not(.cal-blank) { background: var(--mp-soft); }
+.mp-calendar.mp-look-colour-pop .cal-hol .cal-n { display: inline-block; min-width: 1.35em; padding: 0 0.14em; border-radius: 99mm; background: var(--cal-hol); color: #FFFFFF; text-align: center; }
+.mp-calendar.mp-look-colour-pop .cal-dname { letter-spacing: 0.06em; }
+
+/* Comic: bold outlines, a caption box for each date, halftone dots at the weekend */
+.mp-calendar.mp-look-comic .cal-hd-big { letter-spacing: 0.04em; }
+.mp-calendar.mp-look-comic .cal-hd-band, .mp-calendar.mp-look-comic .cal-strip-band { border: 0.7mm solid var(--mp-ink); border-radius: 0; box-shadow: 1.2mm 1.2mm 0 var(--mp-ink); }
+.mp-calendar.mp-look-comic .cal-hd-band .cal-hd-big { color: var(--cal-on); }
+.mp-calendar.mp-look-comic.cal-cell-boxed .cal-g { border-top: 0.7mm solid var(--mp-ink); border-left: 0.7mm solid var(--mp-ink); }
+.mp-calendar.mp-look-comic.cal-cell-boxed .cal-c { border-right: 0.7mm solid var(--mp-ink); border-bottom: 0.7mm solid var(--mp-ink); }
+.mp-calendar.mp-look-comic.cal-shade .cal-c.cal-we { background-color: #FFFFFF; background-image: radial-gradient(circle, #FFD21F 0.42mm, rgba(255, 210, 31, 0) 0.5mm); background-size: 1.9mm 1.9mm; }
+.mp-calendar.mp-look-comic .cal-e:not(.cal-e-more) { align-self: flex-start; padding: 0.2mm 1mm; border: 0.35mm solid var(--mp-ink); background: #FFFFFF; color: var(--mp-ink); }
+.mp-calendar.mp-look-comic .cal-e.cal-k-holiday { background: #FFD21F; }
+.mp-calendar.mp-look-comic .cal-e .cal-dot { display: none; }
+.mp-calendar.mp-look-comic .cal-ev { gap: 0.6mm; }
+.mp-calendar.mp-look-comic .cal-dname { font-family: var(--mp-head-font); font-weight: var(--cal-hw); font-size: 1.15em; letter-spacing: 0.08em; color: var(--mp-ink); }
+.mp-calendar.mp-look-comic .cal-blk { border: 0.7mm solid var(--mp-ink); border-radius: 0; box-shadow: 1.4mm 1.4mm 0 var(--mp-ink); }
+
+/* A new colour every month: the month's colour reaches the tiles, the day names and the small months */
+.mp-calendar.cal-rainbow.cal-cell-open .cal-c { background: var(--cal-tint); }
+.mp-calendar.cal-rainbow .cal-c:not(.cal-out) .cal-n { color: var(--cal-a); }
+.mp-calendar.cal-rainbow.cal-cell-open.cal-shade .cal-c.cal-we:not(.cal-out):not(.cal-blank) { background: var(--cal-tint); }
+.mp-calendar.cal-rainbow.cal-cell-open .cal-c.cal-out, .mp-calendar.cal-rainbow.cal-cell-open .cal-c.cal-blank { background: none; }
+.mp-calendar.cal-rainbow .cal-dname { color: var(--cal-a); }
+.mp-calendar.cal-rainbow .cal-mini-t { color: var(--cal-a); }
+.mp-calendar.cal-rainbow.cal-cell-lines .cal-c:not(.cal-out):not(.cal-blank) { border-top-color: var(--cal-a); }
+/* serif faces with old-style figures still give dates that line up */
+.mp-calendar.mp-look .cal-n, .mp-calendar.mp-look .cal-mini-g, .mp-calendar.mp-look .cal-hd-small, .mp-calendar.mp-look .cal-hd-yr, .mp-calendar.mp-look .cal-dl-d, .mp-calendar.mp-look .cal-hd-big { font-variant-numeric: lining-nums; }
