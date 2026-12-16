@@ -383,6 +383,18 @@ fields that are not empty. With that map the studio shows a card above the setti
 profile when a person opens one (and the first template on a first visit), and offers the profile as the wizard's first
 step. "Use my ... profile" is one Undo step. The button is named for the kind ("Use my college profile").
 
+Where the profile does not belong on every page an app makes (a family calendar is not a school's), the app gives
+`profileWhen(spec) → boolean`: the profile card, "Use my school profile", the wizard's profile step and filling new
+work from the profile then happen only when it says `true` (the calendar: `function (s) { return !!s.school; }`).
+
+### Switching templates: `carry`
+
+Opening another template replaces the spec. An app may give `carry(prev, next, { from, to }) → spec` to move what the
+person made themselves (their own dates, photos, questions, notes) into the new template. Compare `prev` with
+`M.templateSpec(def, from)` so that sample content nobody touched gives way to the new template's own; return `next`
+unchanged to open the template as it is. The result is cleaned, it is one Undo step, and the studio says "opened with
+your own changes kept".
+
 ### The picture picker
 
 Every `image` control ("Choose a picture") and every picture element opens the same dialog. Tabs: Your photos (a file
