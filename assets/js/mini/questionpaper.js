@@ -551,7 +551,8 @@
       var qs = x.questions.filter(function (q) { return q.type === 'note' || q.type === 'passage' ? String(q.text).trim() : true; });
       if (!qs.length && !x.title) return;
       qs.forEach(function (q) { if (isQ(q.type)) { count++; marks += q.marks; if (String(q.answer).trim() || q.type === 'match') answers++; } if (q.type === 'passage') passages++; });
-      out.push({ title: String(x.title || '').slice(0, 160), note: String(x.note || '').slice(0, 400), questions: qs });
+      /* assistants like dashes in headings; the paper uses a colon or a comma */
+      out.push({ title: String(x.title || '').replace(/\s*[—–]\s*/g, ': ').slice(0, 160), note: String(x.note || '').replace(/\s+[—–]\s+/g, ', ').slice(0, 400), questions: qs });
     });
     out = out.filter(function (x) { return x.questions.length; });
     return { sections: out, instructions: ins.filter(function (x) { return String(x).trim(); }).slice(0, 20), count: count, marks: marks, answers: answers, passages: passages, notes: notes };
