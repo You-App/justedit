@@ -1188,9 +1188,9 @@
     return { type: type, heading: heading, items: items.map(function (x) { return typeof x === 'string' ? I(x) : I(x[0], x[1], x[2]); }) };
   }
   var PLANTS = [
-    sec('blanks', 'Fill in the blanks', ['Plants make their food in the _leaves_.', 'The _roots_ hold a plant firmly in the soil.', 'A seed grows into a new _plant_.', 'Plants need water, air and _sunlight_ to grow.', 'The _stem_ carries water up to the leaves.']),
+    sec('blanks', 'Fill in the blanks', ['Plants make their food in the _leaves_.', 'The _roots_ hold a plant firmly in the soil.', 'A seed grows into a new _plant_.', 'Plants need water, air and _sunlight_ to grow.']),
     sec('match', 'Match the columns', [['Root', 'grows under the ground'], ['Flower', 'turns into a fruit'], ['Leaf', 'makes food for the plant'], ['Seed', 'grows into a new plant']]),
-    sec('tf', 'True or false? Ring the tick or the cross', [['A cactus needs very little water.', 'True'], ['All plants have flowers.', 'False'], ['Most leaves are green.', 'True'], ['Plants can walk to find water.', 'False']]),
+    sec('tf', 'True or false? Ring the tick or the cross', [['A cactus needs very little water.', 'True'], ['All plants have flowers.', 'False'], ['Plants can walk to find water.', 'False']]),
     sec('choice', 'Choose the right answer', [['Which part of a plant makes seeds?', 'flower', ['root', 'stem', 'flower', 'leaf']], ['What do plants give out that we breathe in?', 'oxygen', ['smoke', 'oxygen', 'sand', 'salt']]])
   ];
   var NOUNS = [
@@ -1293,11 +1293,11 @@
     templates: [
       /* colourful sheets for young classes, each in a design style */
       { id: 'plants-pop', name: 'Plants around us', group: 'Colourful sheets', note: 'Blanks, matching, true or false and choices in Colour pop',
-        spec: { kind: 'topic', look: 'colour-pop', accent: '#E5386D', title: 'Plants around us', klass: 'Class 3', subject: 'Science', instruction: 'Read each question carefully. Write neatly in the spaces.', sections: PLANTS, size: 12.5, spacing: 0.8, wordBank: false, showScore: true, seed: 7 } },
+        spec: { kind: 'topic', look: 'colour-pop', accent: '#E5386D', title: 'Plants around us', klass: 'Class 3', subject: 'Science', instruction: 'Read each question carefully. Write neatly in the spaces.', sections: PLANTS, size: 12.5, spacing: 0.85, wordBank: false, showScore: true, seed: 7 } },
       { id: 'maths-heroes', name: 'Maths heroes', group: 'Colourful sheets', note: 'Missing numbers in a Comic look',
         spec: { kind: 'maths', look: 'comic', accent: '#E5352B', title: 'Maths heroes', klass: 'Class 2', subject: 'Maths', instruction: 'Every hero needs a number. Find the missing one!', op: 'addsub', aMin: 2, aMax: 20, bMin: 1, bMax: 10, missing: 'number', count: 16, cols: 2, size: 19, seed: 202 } },
       { id: 'naming-words', name: 'Naming words', group: 'Colourful sheets', note: 'A word box, one-word answers and jumbled words on Notebook paper',
-        spec: { kind: 'topic', look: 'notebook', accent: '#D8473F', title: 'Naming words', klass: 'Class 2', subject: 'English', instruction: 'A naming word is the name of a person, a place, an animal or a thing.', sections: NOUNS, size: 14, wordBank: true, seed: 31 } },
+        spec: { kind: 'topic', look: 'notebook', accent: '#D8473F', title: 'Naming words', klass: 'Class 2', subject: 'English', instruction: 'A naming word is the name of a person, a place, an animal or a thing.', sections: NOUNS, size: 14, spacing: 0.85, wordBank: true, seed: 31 } },
       { id: 'water-cycle', name: 'The water cycle', group: 'Colourful sheets', note: 'Four kinds of exercise with soft Watercolour washes',
         spec: { kind: 'topic', look: 'watercolour', accent: '#2E86A6', title: 'The water cycle', klass: 'Class 4', subject: 'Science', instruction: 'Think about where water goes after it rains.', sections: WATER, size: 12, spacing: 0.85, wordBank: false, seed: 12 } },
       { id: 'school-clocks', name: 'Time for school', group: 'Colourful sheets', note: 'Nine clocks to read, with Origami folds',
@@ -1310,7 +1310,7 @@
       { id: 'simplest-form', name: 'Fractions, simplest form', group: 'Calm sheets', note: 'Eighteen fractions to simplify in a Minimal grid',
         spec: { kind: 'number', topic: 'fracSimplify', look: 'minimal', accent: '#2F5BEA', title: 'Fractions in their simplest form', klass: 'Class 6', subject: 'Mathematics', instruction: 'Divide the top and the bottom by the same number until you cannot go any further.', maxDen: 12, count: 18, cols: 3, size: 16, seed: 66 } },
       { id: 'calm-handwriting', name: 'Calm handwriting', group: 'Calm sheets', note: 'Kind sentences to copy, in a quiet Japanese look',
-        spec: { kind: 'writing', look: 'japanese', accent: '#C23B2A', font: 'Quicksand', title: 'Calm handwriting', instruction: 'Breathe slowly. Trace each line, then write it once more on your own.', hwText: ['Slow and steady wins the race.', 'Kind words cost nothing.', 'Practice makes progress.', 'Every day is a fresh start.'], hwRule: 'four', hwTrace: 'pale', hwRepeat: 'one', hwModel: false, hwBlank: 1, hwHeight: 11, showScore: false } },
+        spec: { kind: 'writing', look: 'japanese', accent: '#C23B2A', font: 'Quicksand', title: 'Calm handwriting', instruction: 'Breathe slowly. Trace each line, then write it once more on your own.', hwText: ['Slow and steady wins the race.', 'Kind words cost nothing.', 'Practice makes progress.', 'Every day is a fresh start.'], hwRule: 'four', hwTrace: 'pale', hwRepeat: 'one', hwModel: false, hwBlank: 1, hwHeight: 10, showScore: false } },
       { id: 'add-single', name: 'Single-digit addition', group: 'Maths drills', note: 'Twenty sums with numbers 1 to 9', spec: {} },
       { id: 'sub-borrow', name: 'Subtraction with borrowing', group: 'Maths drills', note: 'Two-digit sums set out in columns',
         spec: { title: 'Two-digit subtraction', instruction: 'Subtract. You will need to borrow from the tens.', op: 'sub', aMin: 20, aMax: 99, bMin: 11, bMax: 89, regroup: 'always', layout: 'stacked', count: 20, cols: 5, size: 18, seed: 31, accent: '#0F766E' } },
@@ -1351,9 +1351,9 @@
       { id: 'handwriting-letters', name: 'Handwriting letters', group: 'Handwriting', note: 'Trace every letter from Aa to Zz',
         spec: { kind: 'writing', title: 'My letters', instruction: 'Trace the pale letters, then write your own.', font: 'Quicksand', hwText: ALPHA.map(function (c) { return c + c.toLowerCase(); }), hwRule: 'three', hwTrace: 'pale', hwRepeat: 'fill', hwModel: true, hwBlank: 0, hwHeight: 12, showScore: false, accent: '#2563EB' } },
       { id: 'handwriting-words', name: 'Words on four lines', group: 'Handwriting', note: 'Trace a word, then write it yourself',
-        spec: { kind: 'writing', title: 'Handwriting practice', instruction: 'Trace each line, then copy it neatly on the lines below.', font: 'Quicksand', hwText: ['The quick brown fox', 'jumps over the lazy dog.', 'My name is', 'Today is a sunny day.'], hwRule: 'four', hwTrace: 'dotted', hwRepeat: 'one', hwModel: false, hwBlank: 2, hwHeight: 11, showScore: false, accent: '#DC2626' } },
+        spec: { kind: 'writing', title: 'Handwriting practice', instruction: 'Trace each line, then copy it neatly on the lines below.', font: 'Quicksand', hwText: ['The quick brown fox', 'jumps over the lazy dog.', 'My name is', 'Today is a sunny day.'], hwRule: 'four', hwTrace: 'dotted', hwRepeat: 'one', hwModel: false, hwBlank: 1, hwHeight: 10, showScore: false, accent: '#DC2626' } },
       { id: 'number-tracing', name: 'Number tracing', group: 'Handwriting', note: 'Trace the numbers 0 to 9',
-        spec: { kind: 'writing', title: 'Writing numbers', instruction: 'Trace each number, then keep going to the end of the line.', font: 'Quicksand', hwText: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], hwRule: 'three', hwTrace: 'dotted', hwRepeat: 'fill', hwModel: true, hwBlank: 0, hwHeight: 14, showScore: false, accent: '#0F766E' } },
+        spec: { kind: 'writing', title: 'Writing numbers', instruction: 'Trace each number, then keep going to the end of the line.', font: 'Quicksand', hwText: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], hwRule: 'three', hwTrace: 'dotted', hwRepeat: 'fill', hwModel: true, hwBlank: 0, hwHeight: 10, showScore: false, accent: '#0F766E' } },
       { id: 'spelling-list', name: 'Spelling list', group: 'Words', note: 'Look, cover, write and check',
         spec: { kind: 'words', wordTask: 'spell', title: 'Spellings for this week', instruction: 'Look at the word and say it. Write it. Cover it and write it again. Then check.', size: 15, showScore: false } },
       { id: 'unscramble', name: 'Unscramble the words', group: 'Words', note: 'Mixed-up letters to put right',
