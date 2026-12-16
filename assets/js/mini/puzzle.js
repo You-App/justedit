@@ -20,6 +20,10 @@
   var KINDS = [['wordsearch', 'Word search'], ['crossword', 'Crossword'], ['scramble', 'Word scramble'], ['vowels', 'Missing vowels'], ['cryptogram', 'Cryptogram'], ['sudoku', 'Sudoku'], ['maze', 'Maze']];
   var KIND = {};
   KINDS.forEach(function (k) { KIND[k[0]] = k[1]; });
+  /* the kinds as tiles in the settings: a sample of each and one plain line */
+  var KIND_SHOW = { wordsearch: ['WQFX', 'Find hidden words in a grid'], crossword: ['1 Across', 'Answer clues in crossing squares'], scramble: ['PLAPE', 'Unmix the letters of each word'],
+    vowels: ['R_ _NB_W', 'Fill in the missing letters'], cryptogram: ['X = A', 'Crack a secret code'], sudoku: ['3 1 4', 'Numbers in rows and boxes'], maze: ['Start', 'Find the way through'] };
+  var KIND_OPTIONS = KINDS.map(function (k) { return [k[0], k[1], { sample: KIND_SHOW[k[0]][0], note: KIND_SHOW[k[0]][1] }]; });
 
   function mm(v) { return (Math.round(v * 1000) / 1000) + 'mm'; }
   function pt(v) { return (Math.round(v * 100) / 100) + 'pt'; }
@@ -51,14 +55,14 @@
   /* The words a person typed, once each: { show: 'POLAR BEAR', g: ['P','O',...] }. */
   function wordList(spec, max) {
     var seen = {}, out = [];
-    spec.words.forEach(function (w) {
+    spec.words.forEach(function (w, src) {
       var show = tidy(w), g;
       if (!show || out.length >= (max || 60)) return;
       show = cased(spec, show);
       g = letters(show);
       if (!g.length || seen['$' + g.join('')]) return;
       seen['$' + g.join('')] = 1;
-      out.push({ show: show.slice(0, 80), g: g });
+      out.push({ show: show.slice(0, 80), g: g, src: src });
     });
     return out;
   }
@@ -195,7 +199,7 @@
   var CW = 64;
   function clueList(spec) {
     var seen = {}, out = [];
-    spec.clues.forEach(function (line) {
+    spec.clues.forEach(function (line, src) {
       line = String(line == null ? '' : line);
       var cut = line.indexOf('|'), show = tidy(cut >= 0 ? line.slice(0, cut) : line), clue = cut >= 0 ? tidy(line.slice(cut + 1)) : '', g;
       if (!show || out.length >= 40) return;
@@ -203,7 +207,7 @@
       g = letters(show);
       if (!g.length || seen['$' + g.join('')]) return;
       seen['$' + g.join('')] = 1;
-      out.push({ show: show.slice(0, 80), g: g, clue: clue.slice(0, 300) });
+      out.push({ show: show.slice(0, 80), g: g, clue: clue.slice(0, 300), src: src });
     });
     return out;
   }
@@ -299,7 +303,7 @@
     keys.sort(function (x, y) { return x - y; });
     keys.forEach(function (key, i) { map[key].num = i + 1; });
     best.placed.forEach(function (p) {
-      (p.down ? out.down : out.across).push({ num: map[p.r * 100 + p.c].num, show: p.w.show, clue: p.w.clue, len: p.w.g.length });
+      (p.down ? out.down : out.across).push({ num: map[p.r * 100 + p.c].num, show: p.w.show, clue: p.w.clue, len: p.w.g.length, src: p.w.src });
     });
     out.across.sort(function (x, y) { return x.num - y.num; });
     out.down.sort(function (x, y) { return x.num - y.num; });
@@ -447,15 +451,39 @@
   }
 
   /* ---------- the page ---------- */
+  /* The design styles that suit a puzzle sheet (docs/MINIAPPS.md, "Design styles"): never forced, Original stays the
+     default. In a style the page takes the style's faces, and every part (grid, list, clues, tiles) its own treatment in
+     puzzle.css, while the letters stay dark on light paper for print. */
+  var LOOKS = ['colour-pop', 'comic', 'notebook', 'minimal', 'editorial', 'japanese', 'origami', 'paper'];
+  /* the weight of the grid letters in each style (its body face is loaded at 400 and 700) */
+  var LOOK_MID = { comic: 700, 'colour-pop': 700, notebook: 700, origami: 700 };
+  /* padOf(page) → [top, right, bottom, left] in mm: the margin a page really has (a style raises it to leave room for
+     its decoration), read from the page's own --mp-pad. */
+  function padOf(pg, dflt) {
+    var v = String(pg.style.getPropertyValue('--mp-pad') || '').trim().split(/\s+/).map(function (x) { return parseFloat(x); }).filter(function (x) { return isFinite(x); });
+    if (!v.length) v = [dflt];
+    return v.length === 1 ? [v[0], v[0], v[0], v[0]] : v.length === 2 ? [v[0], v[1], v[0], v[1]] : v.length === 3 ? [v[0], v[1], v[2], v[1]] : v.slice(0, 4);
+  }
   function looks(spec, env) {
-    var p = env.paper, acc = M.hex(spec.accent) || '#2F5BD6';
-    return {
+    var p = env.paper, acc = M.hex(spec.accent) || '#2F5BD6', lk = env.look || null;
+    var C = {
       k: M.clamp(Math.min(p.w, p.h) / 210, 0.68, 1),
       pad: Math.min(p.w, p.h) < 180 ? 10 : 13,
       accent: acc, tint: M.lighten(acc, 0.86), soft: M.lighten(acc, 0.94),
       deep: M.contrast(acc, '#FFFFFF') < 3.2 ? M.darken(acc, 0.4) : acc, on: M.readable(acc),
-      stack: '"' + spec.font + '", "' + DEV + '", var(--mp-font)', mid: MID[spec.font] || 400
+      stack: '"' + spec.font + '", "' + DEV + '", var(--mp-font)', mid: MID[spec.font] || 400, hw: 700,
+      look: lk ? lk.id : '', ink: lk ? lk.palette.ink : '#16131C'
     };
+    C.head = C.stack;
+    if (lk) {
+      C.stack = '"' + lk.fonts.body[0] + '", "' + DEV + '", var(--mp-font)';
+      C.head = '"' + lk.fonts.head[0] + '", "' + DEV + '", var(--mp-font)';
+      C.hw = lk.fonts.head[1] || 700;
+      C.mid = LOOK_MID[lk.id] || 400;
+    }
+    /* the real margins: a style may raise them */
+    C.sides = lk ? padOf(env.page({ pad: C.pad }), C.pad) : [C.pad, C.pad, C.pad, C.pad];
+    return C;
   }
   function field(env, label, cls) {
     var f = env.el('span', 'pz-f ' + cls);
@@ -463,17 +491,30 @@
     f.appendChild(env.el('i', ''));
     return f;
   }
-  /* sheet(...) → { page, body, w, h }: one mounted page with its header and footer; w and h are the room left, in mm. */
+  function marker(env) { return env.edit || function (n) { return n; }; }
+  /* sheet(...) → { page, body, w, h }: one mounted page with its header and footer; w and h are the room left, in mm.
+     A full header (the first page of a puzzle) has the school line, the title, the instruction and the picture. */
   function sheet(spec, env, C, o) {
-    var el = env.el, pg = env.page({ pad: C.pad, label: o.label }), st = pg.style;
+    var el = env.el, edit = marker(env), pg = env.page({ pad: C.pad, label: o.label }), st = pg.style;
     st.setProperty('--pz-k', String(C.k));
     st.setProperty('--pz-tint', C.tint);
     st.setProperty('--pz-soft', C.soft);
     st.setProperty('--pz-deep', C.deep);
     st.setProperty('--pz-on', C.on);
     st.setProperty('--pz-mid', String(C.mid));
+    st.setProperty('--pz-head', C.head);
+    st.setProperty('--pz-hw', String(C.hw));
     st.fontFamily = C.stack;
-    var head = el('div', 'pz-head' + (o.compact ? ' pz-head-s' : '')), top = el('div', 'pz-top'), title = null, inst = null;
+    var head = el('div', 'pz-head' + (o.compact ? ' pz-head-s' : '')), top = el('div', 'pz-top'), title = null, inst = null, art = null;
+    if (!o.compact) {
+      var logo = spec.logo ? env.image(spec.logo) : null, school = tidy(spec.school).slice(0, 160);
+      if (logo || school) {
+        var row = el('div', 'pz-school');
+        if (logo) { var im = el('img', 'pz-logo'); im.alt = ''; im.src = logo; row.appendChild(im); }
+        if (school) row.appendChild(edit(el('span', 'pz-school-n', school), 'school', { max: 160 }));
+        head.appendChild(row);
+      }
+    }
     top.appendChild(el('span', 'pz-tag', o.kicker));
     if (o.sub) top.appendChild(el('span', 'pz-sub', o.sub));
     if (o.fields && (spec.showName || spec.showDate)) {
@@ -483,8 +524,15 @@
       top.appendChild(nd);
     }
     head.appendChild(top);
-    if (o.title) { title = el('div', 'pz-title', String(o.title).slice(0, 300)); head.appendChild(title); }
-    if (o.inst) { inst = el('p', 'pz-inst', String(o.inst).slice(0, 500)); head.appendChild(inst); }
+    var main = head, url = !o.compact && spec.art ? env.image(spec.art) : null;
+    if (url) {
+      var hm = el('div', 'pz-hmain');
+      main = el('div', 'pz-htext');
+      art = el('img', 'pz-art'); art.alt = ''; art.src = url;
+      hm.appendChild(main); hm.appendChild(art); head.appendChild(hm);
+    }
+    if (o.title) { title = edit(el('div', 'pz-title', String(o.title).slice(0, 300)), 'title', { max: 200 }); main.appendChild(title); }
+    if (o.inst) { inst = el('p', 'pz-inst', String(o.inst).slice(0, 500)); if (o.instEdit) edit(inst, 'instruction', { lines: true, max: 300 }); main.appendChild(inst); }
     pg.appendChild(head);
     var body = env.body(pg, 'pz-body');
     pg.appendChild(el('div', 'mp-foot'));
@@ -494,8 +542,9 @@
     var r = body.getBoundingClientRect();
     return { page: pg, body: body, w: r.width / PX - 0.4, h: r.height / PX - 0.4 };
   }
-  function instruction(spec) {
-    if (!spec.autoInst) return tidy(spec.instruction);
+  /* The instruction we write for each kind of puzzle. clean() keeps it in spec.instruction while "Write the instruction for
+     me" is on, so the words on the page are always the spec's own and can be typed over on the page. */
+  function autoText(spec) {
     switch (spec.kind) {
       case 'crossword': return 'Read each clue and write the answer in the grid, one letter in each square.';
       case 'scramble': return 'The letters of each word are mixed up. Put them back in the right order.';
@@ -506,8 +555,9 @@
       default: return 'Find every word in the list. ' + (spec.difficulty === 'easy' ? 'Words run across and down.' : spec.difficulty === 'backwards' ? 'Words run in every direction, forwards and backwards.' : 'Words run across, down and diagonally.');
     }
   }
+  function instruction(spec) { return tidy(spec.instruction) || (spec.autoInst ? autoText(spec) : ''); }
   function headFor(spec, i, count) {
-    return { kicker: KIND[spec.kind] || 'Puzzle', sub: count > 1 ? 'Puzzle ' + (i + 1) + ' of ' + count : '', title: spec.title, inst: instruction(spec), fields: true };
+    return { kicker: KIND[spec.kind] || 'Puzzle', sub: count > 1 ? 'Puzzle ' + (i + 1) + ' of ' + count : '', title: spec.title, inst: instruction(spec), instEdit: true, fields: true };
   }
   function moreHead(spec, sub) { return { kicker: KIND[spec.kind] || 'Puzzle', sub: sub, title: spec.title, compact: true }; }
   function answerHead(spec, many) { return { kicker: many ? 'Solutions' : 'Solution', sub: KIND[spec.kind] || '', title: spec.title, compact: true }; }
@@ -572,9 +622,10 @@
     var el = env.el, n = P.n, line = side < 90 ? 0.4 : 0.6;
     var cell = Math.min((side - 2 * line) / (n + 0.7), 19), pad = cell * 0.35;
     var frame = el('div', 'pz-ws' + (solved ? ' pz-ws-sol' : '')), inner = el('div', 'pz-ws-in'), g = el('div', 'pz-ws-g'), i, d;
-    frame.style.borderWidth = mm(line);
+    /* the frame's line and corner as variables, so a design style can set its own */
+    frame.style.setProperty('--pz-line', mm(line));
     frame.style.padding = mm(pad);
-    frame.style.borderRadius = mm(Math.min(4, cell * 0.45));
+    frame.style.setProperty('--pz-round', mm(Math.min(4, cell * 0.45)));
     inner.style.width = mm(n * cell); inner.style.height = mm(n * cell);
     if (solved) {
       var kids = [], thick = 0.74, sw = M.clamp(0.36 / cell, 0.03, 0.09);
@@ -609,14 +660,14 @@
     return Math.ceil(words.length / Math.ceil(words.length / cols));
   }
   function listBox(env, spec, words) {
-    var el = env.el, box = el('div', 'pz-list'), h = el('div', 'pz-list-h'), grid = el('div', 'pz-words');
-    h.appendChild(el('span', 'pz-list-t', tidy(spec.listTitle).slice(0, 80) || 'Words to find'));
+    var el = env.el, edit = marker(env), box = el('div', 'pz-list'), h = el('div', 'pz-list-h'), grid = el('div', 'pz-words');
+    h.appendChild(edit(el('span', 'pz-list-t', tidy(spec.listTitle).slice(0, 80) || 'Words to find'), 'listTitle', { max: 60 }));
     h.appendChild(el('span', 'pz-list-n', String(words.length)));
     box.appendChild(h);
     words.forEach(function (w) {
       var it = el('div', 'pz-w');
       it.appendChild(el('i', 'pz-dot'));
-      it.appendChild(el('span', 'pz-wt', w));
+      it.appendChild(edit(el('span', 'pz-wt', w.show), 'words.' + w.src, { max: 80 }));
       grid.appendChild(it);
     });
     box.appendChild(grid);
@@ -655,12 +706,13 @@
     var stage = el('div', 'pz-stage' + (beside ? ' pz-stage-top' : ''));
     main.appendChild(stage);
     if (P.msg.length) main.appendChild(messageRow(env, P));
-    var words = P.placed.map(function (p) { return p.w.show; });
-    if (spec.sorted) words.sort(byText); else { var order = {}; spec.words.forEach(function (w, x) { var key = '$' + letters(cased(spec, tidy(w))).join(''); if (order[key] == null) order[key] = x; }); words = P.placed.slice().sort(function (a, b) { return order['$' + a.w.g.join('')] - order['$' + b.w.g.join('')]; }).map(function (p) { return p.w.show; }); }
+    var words = P.placed.map(function (p) { return p.w; });
+    if (spec.sorted) words.sort(function (a, b) { return byText(a.show, b.show); }); else words.sort(function (a, b) { return a.src - b.src; });
+    var shown = words.map(function (w) { return w.show; });
     var list = listBox(env, spec, words), sizes = [10.5, 9.5, 8.6], si, size, cols, room;
     if (beside) {
       var longest = 1;
-      words.forEach(function (w) { longest = Math.max(longest, graphemes(w).length); });
+      shown.forEach(function (w) { longest = Math.max(longest, graphemes(w).length); });
       var two = words.length > 26 ? 2 : 1;
       list.box.style.width = mm(M.clamp((longest * 3.7 * k * 0.8 + 6) * two + 10 * k, 34 * k, S.w * 0.36));
       list.box.style.maxHeight = mm(S.h);
@@ -674,7 +726,7 @@
       for (si = 0; si < sizes.length; si++) {
         size = Math.max(8, sizes[si] * k);
         list.box.style.fontSize = pt(size);
-        cols = spec.listCols === 'auto' ? listColumns(words, size, S.w - 8 * k, 6) : M.clamp(Number(spec.listCols) || 4, 1, Math.max(1, words.length));
+        cols = spec.listCols === 'auto' ? listColumns(shown, size, S.w - 8 * k, 6) : M.clamp(Number(spec.listCols) || 4, 1, Math.max(1, words.length));
         setColumns(list, words.length, cols);
         if (stage.getBoundingClientRect().height / PX >= S.h * 0.5 && !M.over(list.box)) break;
       }
@@ -729,13 +781,15 @@
     return g;
   }
   function clueBlocks(env, heading, list) {
-    var el = env.el, out = [], h = el('div', 'pz-clue-h', heading);
+    var el = env.el, edit = marker(env), out = [], h = el('div', 'pz-clue-h', heading);
     h.setAttribute('data-keep-next', '');
     out.push(h);
     list.forEach(function (w) {
-      var row = el('div', 'pz-clue');
+      var row = el('div', 'pz-clue'), t = el('span', 'pz-clue-t');
       row.appendChild(el('span', 'pz-clue-n', String(w.num)));
-      row.appendChild(el('span', 'pz-clue-t', (w.clue || 'No clue') + ' (' + w.len + ')'));
+      t.appendChild(edit(el('span', 'pz-clue-c' + (w.clue ? '' : ' pz-clue-none'), w.clue || 'No clue'), 'clueEdit.' + w.src, { max: 300 }));
+      t.appendChild(el('span', 'pz-clue-l', ' (' + w.len + ')'));
+      row.appendChild(t);
       out.push(row);
     });
     return out;
@@ -868,7 +922,7 @@
   /* ---------- drawing: cryptogram ---------- */
   function cryptoPages(spec, env, C, count) {
     var el = env.el, k = C.k, pages = [], sets = [], p;
-    var bodyW = env.paper.w - 2 * C.pad - 1.5, unit = 7.6 * k, space = 3.6 * k, most = Math.max(4, Math.floor(bodyW / unit));
+    var bodyW = env.paper.w - C.sides[1] - C.sides[3] - 1.5, unit = 7.6 * k, space = 3.6 * k, most = Math.max(4, Math.floor(bodyW / unit));
     for (p = 0; p < count; p++) {
       var K = cryptoMake(spec, env.rng('crypto' + p)), blocks = [];
       if (!K.letters) {
@@ -921,7 +975,7 @@
     var cell = Math.min((side - 2 * edge) / N, N === 4 ? 27 : N === 6 ? 21 : 19), g = el('div', 'pz-sd' + (solved ? ' pz-sd-sol' : '')), i, r, c, v, cls;
     g.style.gridTemplateColumns = 'repeat(' + N + ',' + mm(cell) + ')';
     g.style.gridAutoRows = mm(cell);
-    g.style.borderWidth = mm(edge);
+    g.style.setProperty('--pz-line', mm(edge));
     g.style.fontSize = pt(cell * PT * 0.56);
     for (i = 0; i < N * N; i++) {
       r = Math.floor(i / N); c = i % N; v = solved ? Z.solution[i] : Z.puzzle[i];
@@ -984,7 +1038,7 @@
       pts.push((Z.cols - 0.5) + ',' + Z.rows);
       kids.push(env.svg('polyline', { points: pts.join(' '), fill: 'none', stroke: C.accent, 'stroke-width': 0.3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-opacity': 0.85 }));
     }
-    kids.push(env.svg('path', { d: d, fill: 'none', stroke: '#16131C', 'stroke-width': Math.round(sw * 1000) / 1000, 'stroke-linecap': 'round' }));
+    kids.push(env.svg('path', { d: d, fill: 'none', stroke: C.ink, 'stroke-width': Math.round(sw * 1000) / 1000, 'stroke-linecap': 'round' }));
     var s = env.svg('svg', { viewBox: (-sw / 2) + ' ' + (-sw / 2) + ' ' + (Z.cols + sw) + ' ' + (Z.rows + sw), 'aria-hidden': 'true' }, kids);
     s.style.width = mm(W + sw * cell); s.style.height = mm(H + sw * cell);
     var a = el('div', 'pz-mz-l pz-mz-a'), b = el('div', 'pz-mz-l pz-mz-b');
@@ -1019,6 +1073,146 @@
       }));
     }
     return pages;
+  }
+
+  /* ---------- the AI prompt and the reader for its answer (docs/MINIAPPS.md, "AI prompt and import") ----------
+     The prompt asks ChatGPT, Gemini or Grok for a title line and one "word | clue" on each line: the same format as the
+     crossword's settings, so one answer fills a word search, a scramble or a crossword. The reader forgives what
+     assistants do: numbering of every kind, bullets, bold and headings in markdown, a table, a JSON block, a dash or a
+     colon in place of the bar, a clue put before its word, stray sentences before and after, Windows line endings. */
+  var HEADINGS = /^(?:words?|word list|clues?|across|down|answers?|vocabulary|list|the list|key words|here (?:is|are)\b.*|sure\b.*|okay\b.*|of course\b.*|hope this\b.*|let me know\b.*|enjoy\b.*|note\b.*|notes?)$/i;
+  function aiPlain(v) {
+    return String(v == null ? '' : v).replace(/\*\*|__|`/g, '').replace(/(^|[\s(])\*(?!\s)([^*]+?)\*(?=[\s).,;:!?]|$)/g, '$1$2').replace(/(^|[\s(])_(?!\s)([^_]+?)_(?=[\s).,;:!?]|$)/g, '$1$2')
+      .replace(/^[\s"'“”‘’«»]+|[\s"'“”‘’«»]+$/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function aiWord(v) {
+    return aiPlain(v).replace(/\s*[(\[]\s*\d{1,2}(?:\s*(?:letters?|अक्षर))?\s*[)\]]\s*$/i, '').replace(/^[\s.,;:!?\-–—]+|[\s.,;:!?\-–—]+$/g, '').trim();
+  }
+  /* one line of an answer → { word, clue } or { title } or null */
+  function aiLine(raw) {
+    var line = String(raw).replace(/^\s*>+\s*/, '').trim(), m, cells;
+    if (!line || /^```/.test(line) || /^[-=*_]{3,}$/.test(line)) return null;
+    /* a markdown heading, or a line that is all bold: perhaps the title */
+    m = /^#{1,6}\s+(.+)$/.exec(line) || /^\*\*([^*|]+)\*\*\s*:?$/.exec(line);
+    if (m && !/^[*_\s]*(?:title|heading|theme|quote)\b/i.test(m[1])) { var hd = aiPlain(m[1]).replace(/:$/, ''); return HEADINGS.test(hd) ? null : { title: hd, weak: true }; }
+    line = line.replace(/^#{1,6}\s*/, '').replace(/\*\*|__/g, '').trim();
+    m = /^[*_\s]*(?:title|heading|puzzle title|theme|शीर्षक)[*_\s]*[:：\-–—][*_\s]*(.+)$/i.exec(line);
+    if (m) return { title: aiPlain(m[1]).replace(/[*_]+$/, '').trim() };
+    m = /^[*_\s]*(?:quote|saying|proverb|message|सूक्ति)[*_\s]*[:：\-–—][*_\s]*(.+)$/i.exec(line);
+    if (m) return { quote: aiPlain(m[1]) };
+    if (/^\|.*\|$/.test(line) || (line.split('|').length > 2 && /^\|/.test(line))) {
+      cells = line.replace(/^\||\|$/g, '').split('|').map(function (c) { return aiPlain(c); });
+      if (cells.every(function (c) { return /^:?-{2,}:?$/.test(c) || !c; })) return null;
+      if (cells.length > 2 && /^(?:#|no\.?|\d{1,3}\.?)$/i.test(cells[0])) cells.shift();
+      if (/^(?:word|words|answer|term|शब्द)$/i.test(cells[0])) return null;
+      return { word: aiWord(cells[0]), clue: aiPlain(cells[1] || '') };
+    }
+    line = line.replace(/^(?:[-*•·◦▪►✓✔+]|\(?(?:\d{1,3}|[०-९]{1,3})\s*[.)\]:]|\(?(?:\d{1,3}|[०-९]{1,3})\s+[-–—]|q\d{1,3}[.):])\s*/i, '').trim();
+    var sep = /\s*\|\s*|\t+|\s+[-–—=]+\s+|[–—]\s*|\s*[:：]\s+|\s*=\s*/.exec(line), word, clue = '';
+    if (sep && sep.index > 0) { word = line.slice(0, sep.index); clue = line.slice(sep.index + sep[0].length); } else word = line;
+    word = aiWord(word); clue = aiPlain(clue).replace(/([^.])\.$/, '$1');
+    var wn = word.split(' ').length, cn = clue ? clue.split(' ').length : 0;
+    /* a clue written before its word: "The largest planet - Jupiter" */
+    if (clue && wn > 4 && cn <= 3) { var t = aiWord(clue); clue = aiPlain(word); word = t; wn = word.split(' ').length; }
+    if (!word || !/[\p{L}\p{N}]/u.test(word) || word.length > 40 || wn > 4) return null;
+    if (!clue && (HEADINGS.test(word) || /[:?!]$/.test(String(raw).trim()))) return null;
+    if (HEADINGS.test(word) && !clue) return null;
+    return { word: word, clue: clue.slice(0, 300) };
+  }
+  function aiJson(text) {
+    var m = /```(?:json|javascript|js)?\s*([\s\S]*?)```/i.exec(text), src = m ? m[1] : text, data = null, a, b;
+    try { data = JSON.parse(src); } catch (e) {
+      a = Math.min.apply(null, ['[', '{'].map(function (c) { var i = src.indexOf(c); return i < 0 ? 1e9 : i; }));
+      b = Math.max(src.lastIndexOf(']'), src.lastIndexOf('}'));
+      if (a < 1e9 && b > a) { try { data = JSON.parse(src.slice(a, b + 1)); } catch (e2) { data = null; } }
+    }
+    if (!data || typeof data !== 'object') return null;
+    var out = { title: '', quote: '', items: [] }, list = data;
+    if (!Array.isArray(data)) {
+      out.title = aiPlain(data.title || data.name || data.theme || '');
+      out.quote = aiPlain(data.quote || data.saying || data.proverb || '');
+      list = data.words || data.items || data.list || data.entries || data.clues || data.vocabulary || null;
+      if (!list) {
+        var keys = Object.keys(data).filter(function (k) { return typeof data[k] === 'string' && !/^(title|name|theme|quote|saying|proverb)$/i.test(k); });
+        if (keys.length >= 3) list = keys.map(function (k) { return { word: k, clue: data[k] }; });
+      }
+    }
+    if (!Array.isArray(list)) return out.quote ? out : null;
+    list.forEach(function (x) {
+      if (typeof x === 'string') { var l = aiLine(x); if (l && l.word) out.items.push(l); return; }
+      if (!x || typeof x !== 'object') return;
+      var w = aiWord(x.word || x.answer || x.term || x.text || x.name || ''), c = aiPlain(x.clue || x.hint || x.definition || x.meaning || x.question || '');
+      if (w && /[\p{L}\p{N}]/u.test(w) && w.length <= 40) out.items.push({ word: w, clue: c.slice(0, 300) });
+    });
+    return out;
+  }
+  /* parse(text, spec) → { patch, count, summary, notes }: what the studio's import step needs. */
+  function aiParse(text, spec) {
+    text = String(text == null ? '' : text).replace(/\r\n?/g, '\n').replace(/\u00A0/g, ' ');
+    var got = aiJson(text), items = [], title = '', quote = '';
+    if (got && (got.items.length || got.quote)) { items = got.items; title = got.title; quote = got.quote; }
+    else {
+      var lines = text.split('\n').map(aiLine).filter(Boolean);
+      var weak = [];
+      lines.forEach(function (l) { if (l.title && l.weak) weak.push(l.title); else if (l.title && !title) title = l.title; else if (l.quote && !quote) quote = l.quote; else if (l.word) items.push(l); });
+      /* stray lines before the first clued word and after the last are talk, not words */
+      var clue1 = -1, clueN = -1;
+      items.forEach(function (x, i) { if (x.clue) { if (clue1 < 0) clue1 = i; clueN = i; } });
+      if (clue1 >= 0 && items.filter(function (x) { return x.clue; }).length * 2 > items.length) items = items.filter(function (x, i) { return x.clue || (i > clue1 && i < clueN); });
+      if (!title && weak.length) title = weak.shift();
+      if (!items.length && weak.length >= 3) items = weak.map(function (w) { return { word: aiWord(w), clue: '' }; }).filter(function (x) { return x.word.split(' ').length <= 4; });
+      /* everything on one line, with commas: "Lion, Tiger, Zebra, ..." */
+      if (items.length <= 1) {
+        var long = text.split('\n').filter(function (l) { return (l.match(/[,،、]/g) || []).length >= 3; })[0];
+        if (long) items = long.replace(/^[^:]*:\s*/, '').split(/\s*[,،、]\s*|\s+(?:and|और)\s+/i).map(function (w) { return { word: aiWord(w.replace(/^(?:and|और)\s+/i, '')), clue: '' }; }).filter(function (x) { return x.word && x.word.split(' ').length <= 4 && x.word.length <= 40; });
+      }
+    }
+    var seen = {}, list = [];
+    items.forEach(function (x) { var key = letters(x.word).join('').toLowerCase(); if (key && !seen[key]) { seen[key] = 1; list.push(x); } });
+    var crypto = spec && spec.kind === 'cryptogram', notes = [], patch = {};
+    if (crypto && !quote && list.length === 1 && list[0].word.split(' ').length > 1) quote = list[0].word;
+    if (!list.length && !(crypto && quote)) throw new Error(crypto ? 'No saying was found. Paste the whole answer: the saying goes on a line that starts with Quote:' : 'No words were found. Paste the whole answer: one word on each line, with its clue after an upright bar ( | ).');
+    if (list.length > 60) { notes.push('Only the first 60 words are kept.'); list = list.slice(0, 60); }
+    var clued = list.filter(function (x) { return x.clue; }).length;
+    if (list.length && !(crypto && quote)) {
+      patch.words = list.map(function (x) { return x.word; });
+      patch.clues = list.slice(0, 40).map(function (x) { return x.word + (x.clue ? ' | ' + x.clue : ''); });
+      if (list.length > 40 && spec && spec.kind === 'crossword') notes.push('A crossword takes 40 words at most: the first 40 have clues.');
+      if (spec && spec.kind === 'crossword' && clued < list.length) notes.push((list.length - clued) + (list.length - clued === 1 ? ' word has' : ' words have') + ' no clue yet. Click "No clue" on the page to write one.');
+      if (spec && (spec.kind === 'sudoku' || spec.kind === 'maze')) { patch.kind = 'wordsearch'; notes.push('Sudoku and mazes use no words, so the puzzle is now a word search.'); }
+    }
+    if (quote) patch.quote = quote.slice(0, 320);
+    if (title) patch.title = title.slice(0, 200);
+    var n = crypto && quote ? 1 : list.length;
+    var summary = crypto && quote ? 'Found a saying of ' + quote.split(' ').length + ' words.' : 'Found ' + n + (n === 1 ? ' word' : ' words') + (clued ? (clued === n ? ', all with clues.' : ', ' + clued + ' with clues.') : '.');
+    return { patch: patch, count: n, summary: summary + (title ? ' Title: ' + title.slice(0, 60) : ''), notes: notes };
+  }
+  /* Add: the new words after the ones there, once each; the title stays. */
+  function aiAdd(spec, patch) {
+    var out = {};
+    function join(a, b, cap, key) { var seen = {}, res = []; a.concat(b).forEach(function (x) { var k = letters(key(x)).join('').toLowerCase(); if (k && !seen[k] && res.length < cap) { seen[k] = 1; res.push(x); } }); return res; }
+    function head(x) { var i = String(x).indexOf('|'); return i < 0 ? String(x) : String(x).slice(0, i); }
+    if (patch.words) out.words = join(spec.words || [], patch.words, 60, String);
+    if (patch.clues) out.clues = join(spec.clues || [], patch.clues, 40, head);
+    if (patch.quote) out.quote = patch.quote;
+    if (patch.kind) out.kind = patch.kind;
+    return out;
+  }
+  function aiPrompt(spec, a) {
+    var topic = tidy(a.topic) || tidy(spec.title) || 'animals', who = tidy(a.klass) || 'a primary class', lang = tidy(a.language) || 'English', n = M.clamp(Math.round(Number(a.count) || 15), 4, 40);
+    var kind = KIND[spec.kind] && spec.kind !== 'sudoku' && spec.kind !== 'maze' ? KIND[spec.kind].toLowerCase() : 'word search';
+    if (spec.kind === 'cryptogram') {
+      return 'Write one short, well-known saying or proverb about "' + topic + '" for ' + who + ', in ' + lang + '. Keep it under 20 words.\n' +
+        'Give it a title too. Use exactly this format:\n' +
+        'Title: Wise words about ' + topic + '\nQuote: A journey of a thousand miles begins with a single step.\n' +
+        'Reply with only these two lines in this format: nothing before or after them.';
+    }
+    return 'Make a list of ' + n + ' words for a ' + kind + ' on the topic "' + topic + '" for ' + who + '. Write the words and the clues in ' + lang + '.\n' +
+      'Each word is one word, or a name of up to three words, that ' + who + ' can read and spell. No word longer than 12 letters, and no repeats.\n' +
+      'After each word put an upright bar ( | ) and a short clue of up to 12 words that ' + who + ' can answer. A clue must not use its own word.\n' +
+      'Start with a title line, then one word on each line, numbered, like this:\n' +
+      'Title: Animals of the rainforest\n1. Jaguar | A big spotted cat that hunts at night\n2. Toucan | A bird with a huge, colourful beak\n' +
+      'Reply with only the list in this format: no headings, no notes, nothing before or after it.';
   }
 
   /* ---------- sample content ---------- */
@@ -1070,22 +1264,60 @@
     id: 'puzzle',
     css: 'assets/css/mini/puzzle.css',
     maxPages: 40,
+    styles: LOOKS,
+    /* instAuto, clueEdit and clueWas are kept by clean() and have no control: see clean() */
     defaults: {
-      paper: 'a4', orientation: 'portrait', accent: '#2F5BD6', font: 'Lexend', seed: 4127,
-      kind: 'wordsearch', title: 'Animal word search', autoInst: true, instruction: '',
+      paper: 'a4', orientation: 'portrait', accent: '#2F5BD6', font: 'Lexend', seed: 4127, look: '', decor: 'full',
+      kind: 'wordsearch', title: 'Animal word search', autoInst: true, instruction: '', instAuto: '',
+      school: '', logo: '', art: '',
       showName: true, showDate: true, count: 1, answers: true, upper: true,
       words: ANIMALS, difficulty: 'diagonal', autoSize: true, size: 14, listPlace: 'under', listCols: 'auto', sorted: true, listTitle: 'Words to find', message: '',
-      clues: SOLAR, answerStyle: 'boxes', quote: QUOTE, hints: 2,
+      clues: SOLAR, clueEdit: [], clueWas: [], answerStyle: 'boxes', quote: QUOTE, hints: 2,
       sudokuSize: '9', level: 'easy', perPage: '1', mazeSize: 'medium'
     },
+    shapes: { words: '', clues: '', clueEdit: '', clueWas: '' },
     fonts: function (s) {
-      var f = FONTS.indexOf(s.font) >= 0 ? s.font : 'Lexend', out = [[f, 400], [f, 700]];
-      if (MID[f]) out.push([f, MID[f]]);
-      if (f !== DEV && /[ऀ-ॿ]/.test(JSON.stringify([s.title, s.instruction, s.words, s.clues, s.quote, s.message, s.listTitle]))) out.push([DEV, 400], [DEV, 700]);
-      return out;
+      var lk = s.look && M.style && M.style(s.look), f = FONTS.indexOf(s.font) >= 0 ? s.font : 'Lexend', out = lk ? [] : [[f, 400], [f, 700]];
+      if (!lk && MID[f]) out.push([f, MID[f]]);
+      if ((lk || f !== DEV) && /[ऀ-ॿ]/.test(JSON.stringify([s.title, s.instruction, s.words, s.clues, s.quote, s.message, s.listTitle, s.school]))) out.push([DEV, 400], [DEV, 700]);
+      return lk ? out.concat(M.lookFonts(s)) : out;
+    },
+    /* the school profile fills the school line of a classroom sheet */
+    profile: { school: 'name', logo: 'logo' },
+    wizard: [
+      { id: 'school', kind: 'profile', title: 'Your school', note: 'Your school name and logo go at the top of every puzzle sheet. Leave this step empty for a sheet without them.' },
+      { id: 'start', kind: 'template', title: 'Choose a puzzle', note: 'Word searches, crosswords, word games, sudoku and mazes. Pick the one closest to what your class needs.' },
+      { id: 'style', kind: 'style', title: 'Choose a look', ids: ['decor'], note: 'A look changes the fonts, the colours and the decoration. The letters always stay dark and clear for printing.' },
+      { id: 'import', kind: 'import', title: 'Words from an AI assistant', note: 'Say what the puzzle is about and who it is for. The assistant writes the words and the clues; check them before you print. Sudoku and mazes need no words: skip this step.' },
+      { id: 'words', kind: 'controls', title: 'Check the title and words', ids: ['title', 'kind', 'words', 'clues', 'quote', 'message', 'instruction'], note: 'Change anything here, or click a word on the page and type.' },
+      { id: 'level', kind: 'controls', title: 'How hard should it be', ids: ['difficulty', 'autoSize', 'size', 'sudokuSize', 'level', 'mazeSize', 'hints', 'answerStyle', 'upper', 'count', 'answers'], note: 'Younger children do best with fewer words, a smaller grid and words that run across and down only.' },
+      { id: 'extras', kind: 'elements', title: 'Add a picture or a sticker', note: 'A picture, an illustration or a sticker makes a sheet friendlier. Drag it into an empty corner, away from the grid.' },
+      { id: 'done', kind: 'review', title: 'Print or download' }
+    ],
+    ai: {
+      name: 'words',
+      label: 'Get words and clues from ChatGPT or Gemini',
+      addLabel: 'Add to my words', replaceLabel: 'Use these words',
+      ask: [
+        { id: 'topic', type: 'text', label: 'What is it about', placeholder: 'The rainforest', max: 80, value: '' },
+        { id: 'klass', type: 'text', label: 'Who is it for', placeholder: 'Class 3', max: 40, value: 'Class 4' },
+        { id: 'language', type: 'text', label: 'Language', placeholder: 'English', max: 30, value: 'English' },
+        { id: 'count', type: 'number', label: 'How many words', min: 4, max: 40, step: 1, value: 15 }
+      ],
+      prompt: aiPrompt,
+      parse: aiParse,
+      add: aiAdd,
+      example: 'Title: Animals of the rainforest\n1. Jaguar | A big spotted cat that hunts at night\n2. Toucan | A bird with a huge, colourful beak\n3. Sloth | A very slow animal that hangs from branches\n4. Anaconda | A giant snake that lives near water\n5. Orchid | A flower that can grow on tree trunks\n6. Canopy | The leafy roof at the top of the forest'
     },
     templates: [
-      { id: 'animals', name: 'Animal word search', group: 'Word search', note: 'Sixteen animals, with a solution page', spec: {} },
+      { id: 'animals', name: 'Animal word search', group: 'Word search', note: 'Sixteen animals in bright colours, with a solution page', spec: { look: 'colour-pop', accent: '#E5386D' } },
+      { id: 'ocean-comic', name: 'Under the sea', group: 'Word search', note: 'A comic-book page with a hidden word', spec: { look: 'comic', accent: '#1D6FE0', title: 'Under the sea', seed: 3030, message: 'Splash',
+        words: ['Octopus', 'Shark', 'Whale', 'Dolphin', 'Coral', 'Jellyfish', 'Starfish', 'Seahorse', 'Crab', 'Turtle', 'Lobster', 'Squid', 'Seaweed', 'Shell', 'Anchor', 'Submarine', 'Treasure', 'Diver'] } },
+      { id: 'spelling-notebook', name: 'Spelling words', group: 'Word search', note: 'This week\'s spellings on squared paper, across and down', spec: { look: 'notebook', accent: '#D8473F', title: 'Spelling words: week 5', seed: 5505, difficulty: 'easy', upper: false, listTitle: 'This week\'s words',
+        words: ['because', 'friend', 'people', 'school', 'could', 'would', 'should', 'after', 'again', 'every', 'little', 'which', 'their', 'thought', 'beautiful', 'animal'] } },
+      { id: 'french-fruit', name: 'Les fruits', group: 'Word search', note: 'French fruit words, clean and minimal', spec: { look: 'minimal', accent: '#2F5BEA', title: 'Les fruits', seed: 7714, autoInst: false, listTitle: 'Trouve les mots',
+        instruction: 'Trouve tous les mots de la liste. Les mots vont de gauche à droite, de haut en bas et en diagonale.',
+        words: ['Pomme', 'Banane', 'Fraise', 'Cerise', 'Orange', 'Citron', 'Poire', 'Raisin', 'Ananas', 'Melon', 'Pêche', 'Mangue', 'Kiwi', 'Framboise', 'Myrtille', 'Abricot'] } },
       { id: 'space', name: 'Space explorer', group: 'Word search', note: 'Eighteen words from the night sky', spec: { title: 'Space explorer word search', accent: '#4338CA', font: 'Atkinson Hyperlegible', seed: 2204,
         words: ['Astronaut', 'Galaxy', 'Planet', 'Comet', 'Rocket', 'Orbit', 'Meteor', 'Nebula', 'Satellite', 'Telescope', 'Gravity', 'Eclipse', 'Asteroid', 'Moon', 'Star', 'Saturn', 'Mars', 'Jupiter'] } },
       { id: 'fruit-veg', name: 'Fruit and vegetables', group: 'Word search', note: 'The list sits beside the grid', spec: { title: 'Fruit and vegetables', accent: '#15803D', font: 'Nunito', seed: 618, listPlace: 'beside', orientation: 'landscape',
@@ -1109,16 +1341,27 @@
         words: ['Cat', 'Dog', 'Sun', 'Hat', 'Bus', 'Pig', 'Cup', 'Bed', 'Fish', 'Frog'] } },
       { id: 'ocean-challenge', name: 'Ocean life challenge', group: 'Word search', note: 'Hard: a 20 by 20 grid, every direction', spec: { title: 'Ocean life challenge', accent: '#1D4ED8', font: 'Inter', seed: 2020, difficulty: 'backwards', autoSize: false, size: 20,
         words: ['Octopus', 'Jellyfish', 'Seahorse', 'Starfish', 'Dolphin', 'Whale', 'Shark', 'Coral', 'Lobster', 'Seaweed', 'Turtle', 'Stingray', 'Plankton', 'Anemone', 'Barracuda', 'Cuttlefish', 'Swordfish', 'Manatee', 'Walrus', 'Pufferfish', 'Sea urchin', 'Clownfish', 'Hermit crab', 'Orca', 'Squid', 'Oyster', 'Narwhal', 'Albatross', 'Pelican', 'Kelp', 'Mussel', 'Seal'] } },
+      { id: 'weekend-crossword', name: 'The weekend crossword', group: 'Crossword', note: 'General knowledge for grown-ups, in newspaper type', spec: { kind: 'crossword', look: 'editorial', accent: '#B3261E', title: 'The weekend crossword', seed: 1212, upper: true,
+        clues: ['Everest | The highest mountain on Earth', 'Nile | A very long river in Africa', 'Picasso | Spanish painter of Guernica', 'Sonnet | A poem of fourteen lines', 'Oxygen | The gas we need to breathe', 'Tokyo | The capital city of Japan', 'Violin | A string instrument played with a bow',
+          'Amazon | The largest rainforest on Earth', 'Mozart | Austrian composer of The Magic Flute', 'Pyramid | A tomb built for a pharaoh', 'Glacier | A slow river of ice', 'Harbour | A sheltered place for ships', 'Compass | Its needle points north', 'Sahara | A huge desert in North Africa', 'Atlas | A book of maps', 'Penguin | A bird that cannot fly but swims well'] } },
+      { id: 'japan-crossword', name: 'Words from Japan', group: 'Crossword', note: 'A calm page with lots of white and a red seal', spec: { kind: 'crossword', look: 'japanese', accent: '#C23B2A', title: 'Words from Japan', seed: 2611,
+        clues: ['Origami | The art of folding paper into shapes', 'Sushi | Rice with fish or vegetables, rolled or pressed', 'Kimono | A long robe with wide sleeves', 'Haiku | A short poem of three lines', 'Bonsai | A tiny tree grown in a pot', 'Tokyo | The capital city', 'Fuji | The famous snowy mountain',
+          'Samurai | A warrior of old Japan', 'Karate | A sport of kicks and blocks', 'Tsunami | A giant wave after an earthquake', 'Ramen | Noodles in a hot soup', 'Sakura | Cherry blossom', 'Lantern | A light made of paper', 'Chopsticks | Two sticks used for eating'] } },
       { id: 'solar-crossword', name: 'Solar system crossword', group: 'Crossword', note: 'Nineteen clues about space', spec: { kind: 'crossword', title: 'Solar system crossword', accent: '#4338CA', font: 'Inter', seed: 1969, clues: SOLAR } },
       { id: 'maths-crossword', name: 'Maths words crossword', group: 'Crossword', note: 'Eighteen clues for a maths lesson', spec: { kind: 'crossword', title: 'Maths words crossword', accent: '#0F766E', font: 'Atkinson Hyperlegible', seed: 314, clues: MATHS } },
+      { id: 'shapes-origami', name: 'Shape shifters', group: 'Word games', note: 'Mixed-up shape words on folded paper', spec: { kind: 'scramble', look: 'origami', accent: '#E0533D', title: 'Shape shifters', seed: 6006,
+        words: ['Triangle', 'Square', 'Circle', 'Hexagon', 'Pentagon', 'Diamond', 'Rectangle', 'Oval', 'Cube', 'Sphere', 'Pyramid', 'Cone'] } },
+      { id: 'secret-scroll', name: 'The secret scroll', group: 'Word games', note: 'A code to crack on warm, old paper', spec: { kind: 'cryptogram', look: 'paper', accent: '#A4532A', title: 'The secret scroll', font: 'Fraunces', seed: 1789, quote: 'Knowledge is a treasure that follows its owner everywhere.', hints: 3 } },
       { id: 'kitchen-scramble', name: 'Kitchen word scramble', group: 'Word games', note: 'Twelve mixed-up words with answer boxes', spec: { kind: 'scramble', title: 'Kitchen word scramble', accent: '#C2410C', font: 'Nunito', seed: 808,
         words: ['Spoon', 'Kettle', 'Plate', 'Knife', 'Fridge', 'Oven', 'Toaster', 'Saucepan', 'Whisk', 'Apron', 'Colander', 'Teapot'] } },
       { id: 'weather-vowels', name: 'Weather missing vowels', group: 'Word games', note: 'Sixteen words with the vowels left out', spec: { kind: 'vowels', title: 'Weather words: missing vowels', accent: '#0369A1', font: 'Lexend', seed: 365, autoInst: false, instruction: 'The vowels (A, E, I, O, U) are missing. Write them in to finish each weather word.',
         words: ['Rainbow', 'Thunder', 'Lightning', 'Cloud', 'Breeze', 'Sunshine', 'Drizzle', 'Fog', 'Hail', 'Snowflake', 'Monsoon', 'Storm', 'Frost', 'Tornado', 'Humid', 'Forecast'] } },
       { id: 'proverb-code', name: 'Secret code proverb', group: 'Word games', note: 'A cryptogram with a letter table', spec: { kind: 'cryptogram', title: 'Crack the code', accent: '#6D28D9', font: 'Courier Prime', seed: 1234, quote: QUOTE, hints: 2 } },
+      { id: 'sudoku-zen', name: 'Quiet sudoku', group: 'Sudoku', note: 'Two medium grids with lots of white space', spec: { kind: 'sudoku', look: 'japanese', accent: '#C23B2A', title: 'Quiet sudoku', seed: 8118, sudokuSize: '9', level: 'medium', count: 2, perPage: '2', showName: false } },
       { id: 'sudoku-easy', name: 'Easy sudoku', group: 'Sudoku', note: 'Four easy grids on a page', spec: { kind: 'sudoku', title: 'Easy sudoku', accent: '#0F766E', font: 'Inter', seed: 4004, sudokuSize: '9', level: 'easy', count: 4, perPage: '4', showDate: false } },
       { id: 'sudoku-hard', name: 'Hard sudoku', group: 'Sudoku', note: 'Two hard grids, one solution each', spec: { kind: 'sudoku', title: 'Hard sudoku', accent: '#1E3A8A', font: 'Fraunces', seed: 9009, sudokuSize: '9', level: 'hard', count: 2, perPage: '2' } },
       { id: 'sudoku-first', name: 'My first sudoku', group: 'Sudoku', note: 'Six small 4 by 4 grids for beginners', spec: { kind: 'sudoku', title: 'My first sudoku', accent: '#DB2777', font: 'Fredoka', seed: 444, sudokuSize: '4', level: 'easy', count: 6, perPage: '6' } },
+      { id: 'bee-mazes', name: 'Help the bee home', group: 'Mazes', note: 'Two bright mazes for little ones', spec: { kind: 'maze', look: 'colour-pop', accent: '#E5386D', title: 'Help the bee find its hive', seed: 1357, mazeSize: 'small', count: 2, perPage: '2', showDate: false } },
       { id: 'maze-pack', name: 'Maze pack', group: 'Mazes', note: 'Four mazes, each on its own page', spec: { kind: 'maze', title: 'Maze pack', accent: '#15803D', font: 'Nunito', seed: 5150, mazeSize: 'medium', count: 4, perPage: '1' } },
       { id: 'little-mazes', name: 'Little mazes', group: 'Mazes', note: 'Four small mazes on one page', spec: { kind: 'maze', title: 'Little mazes', accent: '#EA580C', font: 'Fredoka', seed: 2468, mazeSize: 'small', count: 4, perPage: '4', showDate: false } },
       { id: 'giant-maze', name: 'Giant maze', group: 'Mazes', note: 'One big maze for a long sit-down', spec: { kind: 'maze', title: 'The giant maze', accent: '#7C3AED', font: 'Lexend', seed: 8128, mazeSize: 'large', count: 1, perPage: '1' } }
@@ -1126,27 +1369,29 @@
     controls: function () {
       function is() { var a = [].slice.call(arguments); return function (s) { return a.indexOf(s.kind) >= 0; }; }
       return [
-        { id: 'kind', type: 'select', label: 'Puzzle', group: 'Content', options: KINDS },
+        { id: 'kind', type: 'select', label: 'Puzzle', group: 'Content', options: KIND_OPTIONS },
         { id: 'title', type: 'text', label: 'Title', group: 'Content', max: 200, placeholder: 'Animal word search' },
         { id: 'words', type: 'lines', label: 'Words', group: 'Content', max: 60, rows: 8, placeholder: 'One word on each line', help: 'One word or short phrase on each line.', when: is('wordsearch', 'scramble', 'vowels') },
         { id: 'clues', type: 'lines', label: 'Words and clues', group: 'Content', max: 40, rows: 8, placeholder: 'SATURN | The planet with rings', help: 'One on each line: the word, an upright bar, then the clue.', when: is('crossword') },
         { id: 'quote', type: 'text', label: 'Quote or message', group: 'Content', rows: 3, max: 320, when: is('cryptogram') },
         { id: 'hints', type: 'number', label: 'Letters given at the start', group: 'Content', min: 0, max: 6, step: 1, when: is('cryptogram') },
-        { id: 'difficulty', type: 'select', label: 'Word directions', group: 'Content', options: [['easy', 'Across and down'], ['diagonal', 'Plus diagonals'], ['backwards', 'Plus backwards']], when: is('wordsearch') },
+        { id: 'difficulty', type: 'select', label: 'Word directions', group: 'Content', options: [['easy', 'Across and down', { sample: '→ ↓', note: 'Easiest, for young children' }], ['diagonal', 'Plus diagonals', { sample: '→ ↓ ↘', note: 'A fair challenge' }], ['backwards', 'Plus backwards', { sample: '↔ ↕ ⤡', note: 'Every direction: hard' }]], when: is('wordsearch') },
         { id: 'message', type: 'text', label: 'Hidden message', group: 'Content', max: 60, placeholder: 'Well done', help: 'Spelt by the first letters left over. Leave empty for none.', when: is('wordsearch') },
         { id: 'sudokuSize', type: 'select', label: 'Grid', group: 'Content', options: [['4', '4 by 4'], ['6', '6 by 6'], ['9', '9 by 9']], when: is('sudoku') },
         { id: 'level', type: 'select', label: 'Difficulty', group: 'Content', options: [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']], when: is('sudoku') },
         { id: 'mazeSize', type: 'select', label: 'Maze size', group: 'Content', options: [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']], when: is('maze') },
-        { id: 'answerStyle', type: 'select', label: 'Space for the answer', group: 'Content', options: [['boxes', 'A box for each letter'], ['line', 'A line']], when: is('scramble') },
+        { id: 'answerStyle', type: 'select', label: 'Space for the answer', group: 'Content', options: [['boxes', 'A box for each letter', { icon: 'boxes' }], ['line', 'A line', { icon: 'line' }]], when: is('scramble') },
         { id: 'upper', type: 'toggle', label: 'Capital letters', group: 'Content', when: is('wordsearch', 'crossword', 'scramble', 'vowels') },
-        { id: 'autoInst', type: 'toggle', label: 'Write the instruction for me', group: 'Content' },
-        { id: 'instruction', type: 'text', label: 'Instruction', group: 'Content', rows: 2, max: 300, when: function (s) { return !s.autoInst; } },
+        { id: 'autoInst', type: 'toggle', label: 'Write the instruction for me', group: 'Content', help: 'Type your own below, or click it on the page.' },
+        { id: 'instruction', type: 'text', label: 'Instruction', group: 'Content', rows: 2, max: 300 },
+        { id: 'school', type: 'text', label: 'School name', group: 'Content', max: 160, placeholder: 'Leave empty for none' },
+        { id: 'logo', type: 'image', label: 'School logo', group: 'Content', tabs: ['upload', 'samples', 'icons', 'illus'] },
         { id: 'count', type: 'number', label: 'Different puzzles', group: 'Content', min: 1, max: 12, step: 1, help: 'Each one is a new puzzle from the same settings.' },
         { id: 'seed', type: 'seed', label: 'New puzzle', group: 'Content' },
         { id: 'answers', type: 'toggle', label: 'Add answer pages at the end', group: 'Content' },
         { id: 'autoSize', type: 'toggle', label: 'Choose the grid size for me', group: 'Layout', when: is('wordsearch') },
         { id: 'size', type: 'range', label: 'Grid size', group: 'Layout', min: 8, max: 24, step: 1, unit: ' squares', when: function (s) { return s.kind === 'wordsearch' && !s.autoSize; } },
-        { id: 'listPlace', type: 'select', label: 'Word list', group: 'Layout', options: [['under', 'Under the grid'], ['beside', 'Beside the grid']], when: is('wordsearch') },
+        { id: 'listPlace', type: 'select', label: 'Word list', group: 'Layout', options: [['under', 'Under the grid', { icon: 'cols1' }], ['beside', 'Beside the grid', { icon: 'cols2' }]], when: is('wordsearch') },
         { id: 'listCols', type: 'select', label: 'List columns', group: 'Layout', options: [['auto', 'Automatic'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']], when: function (s) { return s.kind === 'wordsearch' && s.listPlace === 'under'; } },
         { id: 'sorted', type: 'toggle', label: 'Sort the list from A to Z', group: 'Layout', when: is('wordsearch') },
         { id: 'listTitle', type: 'text', label: 'List heading', group: 'Layout', max: 60, placeholder: 'Words to find', when: is('wordsearch') },
@@ -1154,9 +1399,11 @@
         { id: 'showName', type: 'toggle', label: 'Name line', group: 'Layout' },
         { id: 'showDate', type: 'toggle', label: 'Date line', group: 'Layout' },
         { id: 'accent', type: 'color', label: 'Colour', group: 'Look', options: ['#2F5BD6', '#0F766E', '#15803D', '#C2410C', '#BE123C', '#7C3AED', '#DB2777', '#16131C'] },
-        { id: 'font', type: 'font', label: 'Font', group: 'Look', options: FONTS },
+        { id: 'font', type: 'font', label: 'Font', group: 'Look', options: FONTS, when: function (s) { return !s.look; } },
+        { id: 'decor', type: 'select', label: 'Decoration', group: 'Look', options: [['full', 'Full'], ['quiet', 'Light'], ['none', 'None']], help: 'Light and None save ink.', when: function (s) { return !!s.look; } },
+        { id: 'art', type: 'image', label: 'Picture by the title', group: 'Look', help: 'An illustration or a photo for the theme.', tabs: ['illus', 'stock', 'samples', 'upload', 'stickers', 'icons'] },
         { id: 'paper', type: 'select', label: 'Paper', group: 'Paper', options: [['a4', 'A4'], ['letter', 'US Letter'], ['a5', 'A5']] },
-        { id: 'orientation', type: 'select', label: 'Direction', group: 'Paper', options: [['portrait', 'Upright'], ['landscape', 'Sideways']] }
+        { id: 'orientation', type: 'select', label: 'Direction', group: 'Paper', options: [['portrait', 'Upright', { icon: 'portrait' }], ['landscape', 'Sideways', { icon: 'landscape' }]] }
       ];
     },
     clean: function (s) {
@@ -1165,6 +1412,28 @@
       s.count = M.clamp(Math.round(s.count) || 1, 1, 12);
       s.size = M.clamp(Math.round(s.size) || 14, 8, 24);
       s.hints = M.clamp(Math.round(s.hints) || 0, 0, 6);
+      /* The instruction we write is kept in spec.instruction while "Write the instruction for me" is on (instAuto is the
+         text we last wrote), so the words on the page are the spec's own. When the instruction is no longer the one we
+         wrote, a person typed it (on the page or in the settings): it is theirs, and the switch goes off. */
+      if (s.autoInst) {
+        var auto = autoText(s), mine = tidy(s.instruction);
+        if (mine && s.instAuto && mine !== tidy(s.instAuto)) { s.autoInst = false; s.instAuto = ''; }
+        else { s.instruction = auto; s.instAuto = auto; }
+      } else s.instAuto = '';
+      /* A clue typed on the page lands in clueEdit; clueWas is what clueEdit held before. Where the two differ, that
+         clue goes into its "word | clue" line. Then both are drawn afresh from the lines. */
+      function cut(line) { var i = String(line).indexOf('|'); return i < 0 ? [String(line), ''] : [String(line).slice(0, i), String(line).slice(i + 1)]; }
+      var ed = s.clueEdit, was = s.clueWas;
+      if (ed.length === s.clues.length && was.length === s.clues.length) {
+        s.clues = s.clues.map(function (line, i) {
+          if (ed[i] === was[i]) return line;
+          var w = tidy(cut(line)[0]), c = tidy(ed[i]);
+          return c ? w + ' | ' + c : w;
+        });
+      }
+      s.clueEdit = s.clues.map(function (line) { return tidy(cut(line)[1]); });
+      s.clueWas = s.clueEdit.slice();
+      if (['full', 'quiet', 'none'].indexOf(s.decor) < 0) s.decor = 'full';
       return s;
     },
     title: function (s) { return tidy(s.title).slice(0, 80) || KIND[s.kind] || 'Puzzle'; },
