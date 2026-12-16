@@ -41,6 +41,35 @@
   var SCALE_GPA = [sc(93, 'A', '4.0', 4), sc(90, 'A-', '3.7', 3.7), sc(87, 'B+', '3.3', 3.3), sc(83, 'B', '3.0', 3), sc(80, 'B-', '2.7', 2.7), sc(77, 'C+', '2.3', 2.3), sc(73, 'C', '2.0', 2), sc(65, 'D', '1.0', 1), sc(0, 'F', '0.0', 0)];
   var SCALE_PRIMARY = [sc(85, 'A', 'Excellent', 4), sc(70, 'B', 'Good', 3), sc(50, 'C', 'Developing', 2), sc(0, 'D', 'Needs help', 1)];
   var SCALE_HI = [sc(91, 'क1', 'उत्कृष्ट', 10), sc(81, 'क2', 'अति उत्तम', 9), sc(71, 'ख1', 'बहुत अच्छा', 8), sc(61, 'ख2', 'अच्छा', 7), sc(51, 'ग1', 'संतोषजनक', 6), sc(41, 'ग2', 'सामान्य', 5), sc(33, 'घ', 'उत्तीर्ण', 4), sc(0, 'ङ', 'सुधार आवश्यक', 0)];
+  var SCALE_TEN = [sc(91, 'O', 'Outstanding', 10), sc(81, 'A+', 'Excellent', 9), sc(71, 'A', 'Very good', 8), sc(61, 'B+', 'Good', 7), sc(51, 'B', 'Above average', 6), sc(46, 'C', 'Average', 5), sc(40, 'P', 'Pass', 4), sc(0, 'RA', 'Re-appear', 0)];
+  var SCALE_STARS = [sc(85, '★★★', 'Shining', 3), sc(65, '★★', 'Growing well', 2), sc(0, '★', 'Getting there', 1)];
+
+  /* ---------- small ready-made pictures for the menus (our own drawings, inline, no files to fetch) ---------- */
+  function pic(body) {
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 170"><rect width="240" height="170" fill="#F3F4F8"/>' + body + '</svg>');
+  }
+  var INK = '#2A2F45', SOFT = '#C9CEDD', ACC = '#3D4DB7', TINT = '#E3E7F6';
+  function bars(x, y, w, n, step, c) { var s = ''; for (var i = 0; i < n; i++) s += '<rect x="' + x + '" y="' + (y + i * step) + '" width="' + (i % 3 === 2 ? w * 0.7 : w) + '" height="4" rx="2" fill="' + (c || SOFT) + '"/>'; return s; }
+  function sheet(x, y, w, h, extra) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="3" fill="#FFFFFF" stroke="' + SOFT + '" stroke-width="1.5"/>' + (extra || ''); }
+  var PIC_LAYOUT = {
+    classic: pic(sheet(64, 10, 112, 150, '<rect x="70" y="16" width="100" height="138" fill="none" stroke="' + ACC + '" stroke-width="2.5"/><rect x="90" y="24" width="60" height="7" rx="2" fill="' + INK + '"/><rect x="100" y="36" width="40" height="7" fill="' + ACC + '"/>' + bars(80, 54, 80, 9, 10))),
+    modern: pic(sheet(64, 10, 112, 150, '<rect x="70" y="16" width="100" height="26" rx="4" fill="' + ACC + '"/><rect x="78" y="24" width="50" height="6" rx="2" fill="#FFFFFF"/>' + bars(76, 52, 88, 10, 10))),
+    friendly: pic(sheet(64, 10, 112, 150, '<rect x="70" y="16" width="100" height="26" rx="10" fill="' + TINT + '" stroke="' + ACC + '" stroke-width="2"/><rect x="78" y="25" width="34" height="8" rx="4" fill="' + ACC + '"/><rect x="72" y="50" width="96" height="58" rx="9" fill="none" stroke="' + ACC + '" stroke-width="2"/>' + bars(80, 60, 80, 4, 11) + '<rect x="72" y="116" width="96" height="36" rx="9" fill="' + TINT + '"/>')),
+    slips: pic(sheet(64, 10, 112, 150, '<rect x="70" y="16" width="100" height="62" fill="none" stroke="' + ACC + '" stroke-width="2"/><rect x="70" y="16" width="100" height="5" fill="' + ACC + '"/>' + bars(76, 30, 70, 4, 11) + '<path d="M66 85h108" stroke="' + INK + '" stroke-width="1.5" stroke-dasharray="4 3"/><rect x="70" y="92" width="100" height="62" fill="none" stroke="' + ACC + '" stroke-width="2"/><rect x="70" y="92" width="100" height="5" fill="' + ACC + '"/>' + bars(76, 106, 70, 4, 11)))
+  };
+  function tickRow(y, at) { var s = '<rect x="40" y="' + y + '" width="80" height="5" rx="2.5" fill="' + SOFT + '"/>'; for (var i = 0; i < 3; i++) { s += '<rect x="' + (136 + i * 26) + '" y="' + (y - 5) + '" width="16" height="16" rx="3" fill="#FFFFFF" stroke="' + SOFT + '" stroke-width="1.5"/>'; if (i === at) s += '<path d="M' + (139 + i * 26) + ' ' + (y + 3) + ' l4 4 l7 -9" fill="none" stroke="' + ACC + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'; } return s; }
+  function gradeRow(y, g) { return '<rect x="40" y="' + y + '" width="90" height="5" rx="2.5" fill="' + SOFT + '"/><text x="178" y="' + (y + 7) + '" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="' + ACC + '" text-anchor="middle">' + g + '</text>'; }
+  var PIC_SKILLS = {
+    grades: pic(sheet(26, 22, 188, 126, gradeRow(46, 'A') + gradeRow(76, 'B') + gradeRow(106, 'A'))),
+    ticks: pic(sheet(26, 22, 188, 126, tickRow(46, 0) + tickRow(76, 1) + tickRow(106, 0)))
+  };
+  function rows(gap) { var s = '', y = 30; for (var i = 0; y < 140; i++, y += gap) s += '<rect x="44" y="' + y + '" width="' + (i % 4 === 3 ? 100 : 152) + '" height="5" rx="2.5" fill="' + (i ? SOFT : ACC) + '"/>'; return s; }
+  var PIC_DENSITY = { compact: pic(sheet(30, 16, 180, 138, rows(11))), normal: pic(sheet(30, 16, 180, 138, rows(16))), roomy: pic(sheet(30, 16, 180, 138, rows(23))) };
+  var PIC_SUMMARY = {
+    off: pic(sheet(84, 14, 72, 142, '<rect x="94" y="24" width="52" height="8" rx="2" fill="' + ACC + '"/>' + bars(94, 42, 52, 9, 11))),
+    first: pic(sheet(26, 34, 116, 102, '<rect x="34" y="42" width="60" height="7" rx="2" fill="' + ACC + '"/>' + bars(34, 56, 100, 6, 11, SOFT)) + sheet(156, 20, 60, 130, '<rect x="164" y="30" width="44" height="7" rx="2" fill="' + ACC + '"/>' + bars(164, 46, 44, 8, 11))),
+    only: pic(sheet(40, 30, 160, 110, '<rect x="50" y="40" width="70" height="8" rx="2" fill="' + ACC + '"/>' + bars(50, 56, 140, 7, 11)))
+  };
 
   /* ---------- the sums ---------- */
   function fmt(n) { return String(Math.round(n * 100) / 100); }
@@ -62,9 +91,9 @@
   }
   function compute(spec) {
     var marksMode = spec.mode === 'marks', scale = sortedScale(spec), ass = marksMode ? spec.assessments : [];
-    var fullSum = ass.reduce(function (a, x) { return a + Math.max(0, x.max); }, 0);
+    var fullSum = ass.reduce(function (a, x) { return a + Math.max(0, x.max); }, 0), si0 = 0;
     var list = spec.students.map(function (st) {
-      var r = { st: st, subs: [], tot: 0, max: 0, has: false, pct: null, grade: null, gpa: null, pass: null, rank: null, level: null };
+      var r = { st: st, i: si0++, subs: [], tot: 0, max: 0, has: false, pct: null, grade: null, gpa: null, pass: null, rank: null, level: null };
       var pts = 0, ptsN = 0, allPass = true, lv = 0, lvN = 0;
       spec.subjects.forEach(function (sub, si) {
         var line = String(st.marks[si] == null ? '' : st.marks[si]);
@@ -106,6 +135,7 @@
     ranked.forEach(function (r, i) { r.rank = i && Math.abs(ranked[i - 1].pct - r.pct) < 1e-9 ? ranked[i - 1].rank : i + 1; });
     return { list: list, ranked: ranked.length, scale: scale, marks: marksMode, ass: ass, fullSum: fullSum };
   }
+  var PRINCIPAL = /principal|head ?(of school|master|mistress|teacher)|प्रधानाचार्य|प्राचार्य/i;
   function firstName(n) { n = String(n || '').trim().split(/\s+/)[0]; return n; }
   function suggest(spec) {
     var c = compute(spec), bank = REMARKS[spec.lang] || REMARKS.en, changed = false;
@@ -188,6 +218,186 @@
     return { update: function () {}, destroy: function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); } };
   }
 
+  /* ---------- remarks from an AI assistant (docs/MINIAPPS.md, "AI prompt and import") ----------
+     The prompt lists the class by first name only (with an initial when two children share one) and asks for one line
+     per child, "Name: remark". The reader forgives what assistants really send: numbering, bullets, bold names, a name on
+     its own line with the remark under it, headings, a table, a JSON block, Hindi text, Windows line endings. */
+  function normName(s) {
+    return String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[*_`#"'“”‘’()\[\]]/g, ' ').replace(/[.,:;!?-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  /* aliases(students) → the short name each child goes by in the prompt: the first name, else first name and initial,
+     else the full name. */
+  function aliases(students) {
+    function initial(name) { var p = String(name || '').trim().split(/\s+/); return p.length > 1 ? Array.from(p[p.length - 1])[0].toUpperCase() : ''; }
+    function shortOf(name) { var f = firstName(name), i = initial(name); return i ? f + ' ' + i + '.' : String(name || '').trim(); }
+    var first = students.map(function (s) { return normName(firstName(s.name)); });
+    var short = students.map(function (s) { return normName(shortOf(s.name)); });
+    return students.map(function (s, i) {
+      if (!first[i]) return '';
+      if (first.filter(function (x) { return x === first[i]; }).length < 2) return firstName(s.name);
+      if (short.filter(function (x) { return x === short[i]; }).length < 2) return shortOf(s.name);
+      return String(s.name).trim();
+    });
+  }
+  function remarkPrompt(spec, a) {
+    a = a || {};
+    var C = compute(spec), al = aliases(spec.students), lang = a.language === 'auto' || !a.language ? (spec.lang === 'hi' ? 'hi' : 'en') : a.language;
+    var len = a.length === 'short' ? 'one or two sentences (about 25 words)' : a.length === 'long' ? 'a short paragraph of four or five sentences (about 80 words)' : 'two or three sentences (about 45 words)';
+    var tone = a.tone === 'formal' ? 'warm but formal, as a senior school or college report would be' : a.tone === 'young' ? 'very warm and simple, for the parents of a young child' : 'warm, kind and encouraging';
+    var notes = {};
+    (a.notes || []).forEach(function (l) { var m = /^\s*([^:：\-–]+?)\s*[:：\-–]\s*(.+)$/.exec(String(l)); if (m) notes[normName(m[1])] = m[2].trim(); });
+    var cls = [spec.className, spec.section].filter(Boolean).join(' ');
+    var lines = [];
+    spec.students.forEach(function (st, i) {
+      if (!al[i]) return;
+      if (a.who === 'empty' && String(st.remark || '').trim()) return;
+      var r = C.list[i], bits = [];
+      if (a.marks !== false) {
+        if (C.marks) {
+          spec.subjects.forEach(function (sub, si) { var s = r.subs[si]; if (sub.name && s && s.pct != null) bits.push(sub.name + ' ' + Math.round(s.pct) + '%' + (s.grade ? ' (' + s.grade.grade + ')' : '')); });
+          if (r.pct != null) bits.push('overall ' + pct1(r.pct) + '%');
+        } else spec.subjects.forEach(function (sub, si) { var s = r.subs[si]; if (sub.name && s && s.grade) bits.push(sub.name + ' ' + s.grade); });
+        var at = /^(\d+(?:\.\d+)?)\s*(?:\/|of)\s*(\d+(?:\.\d+)?)/.exec(String(st.attendance || '')), wd = M.num(spec.workingDays, 0);
+        if (at && +at[2] > 0) bits.push('attendance ' + Math.round(+at[1] / +at[2] * 100) + '%');
+        else if (/^\d+(?:\.\d+)?$/.test(String(st.attendance || '').trim()) && wd > 0) bits.push('attendance ' + Math.round(+st.attendance / wd * 100) + '%');
+      }
+      var note = notes[normName(al[i])] || notes[normName(st.name)] || '';
+      if (note) bits.push('teacher\'s note: ' + note);
+      lines.push('- ' + al[i] + (bits.length ? ': ' + bits.join(', ') : ''));
+    });
+    var extra = (a.notes || []).filter(function (l) { var m = /^\s*([^:：\-–]+?)\s*[:：\-–]/.exec(String(l)); return m && !spec.students.some(function (st, i) { return normName(m[1]) === normName(al[i]) || normName(m[1]) === normName(st.name); }); });
+    extra.forEach(function (l) { lines.push('- ' + String(l).trim()); });
+    return 'I am a class teacher writing report card remarks' + (cls ? ' for ' + cls : '') + (spec.term ? ', ' + spec.term : '') + (spec.title ? ' at ' + spec.title : '') + '.\n' +
+      'Write one remark for each student in the list below. Each remark should be ' + len + ', ' + tone + '.\n' +
+      'Make every remark personal and specific: name one real strength from the results or the note, and one clear, gentle next step. ' +
+      'Never compare children with each other, never label a child, and do not repeat the same sentence for different children. ' +
+      'Write about the child in the third person, using the first name. ' + (lang === 'hi' ? 'Write the remarks in simple Hindi (Devanagari script).' : 'Use British spelling and plain words.') + '\n\n' +
+      'Reply with only the remarks, one student per line, in exactly this format:\n' +
+      'Name: remark\n\n' +
+      'Students:\n' + (lines.length ? lines.join('\n') : '- (add your students here, one per line, with a word about each)') + '\n';
+  }
+  function stripMd(s) { return String(s).replace(/\*\*|__/g, '').replace(/^\s*[*_]+|[*_]+\s*$/g, '').replace(/`/g, '').trim(); }
+  /* readRemarks(text, isName?) → [{ name, remark }] in the order found. isName(name) says whether a word is one of the
+     class's names, so "Strengths: ..." under a child's heading stays part of that child's remark. */
+  function readRemarks(text, isName) {
+    var src = String(text || '').replace(/\r\n?/g, '\n'), out = [];
+    var fence = /```(?:json|JSON)?\s*([\s\S]*?)```/.exec(src), raw = fence ? fence[1] : src, data = null;
+    var jl = raw.indexOf('['), jo = raw.indexOf('{');
+    if (jl >= 0 || jo >= 0) {
+      var from = jl >= 0 && (jo < 0 || jl < jo) ? jl : jo, to = Math.max(raw.lastIndexOf(']'), raw.lastIndexOf('}'));
+      if (to > from) { try { data = JSON.parse(raw.slice(from, to + 1)); } catch (e) { data = null; } }
+    }
+    if (data && typeof data === 'object') {
+      var arr = Array.isArray(data) ? data : Array.isArray(data.remarks) ? data.remarks : Array.isArray(data.students) ? data.students : null;
+      if (arr) arr.forEach(function (o) { if (o && typeof o === 'object') { var n = o.name || o.student || o.Name || o.Student, r = o.remark || o.comment || o.Remark || o.text; if (n && r) out.push({ name: String(n), remark: String(r) }); } });
+      else Object.keys(data).forEach(function (k) { if (typeof data[k] === 'string') out.push({ name: k, remark: data[k] }); });
+      if (out.length) return out;
+    }
+    var lines = src.split('\n'), pending = null;
+    function flush() { if (pending && pending.remark.trim()) out.push({ name: pending.name, remark: pending.remark.trim() }); pending = null; }
+    lines.forEach(function (line) {
+      var l = line.trim();
+      if (!l || /^[-=*_]{3,}$/.test(l)) { if (pending && pending.remark) flush(); return; }
+      if (/^\|/.test(l)) {
+        var cells = l.replace(/^\||\|$/g, '').split('|').map(function (c) { return stripMd(c); });
+        if (cells.length >= 2 && !/^:?-{2,}:?$/.test(cells[0]) && !/^(name|student|नाम|विद्यार्थी)$/i.test(cells[0])) { flush(); out.push({ name: cells[cells.length - 2] && cells.length > 2 && /^\d+$/.test(cells[0]) ? cells[1] : cells[0], remark: cells[cells.length - 1] }); }
+        return;
+      }
+      var b = l.replace(/^#{1,6}\s*/, '').replace(/^>\s*/, '').replace(/^(?:[-*•●▪◦]|\d{1,3}[.)]|[a-z][.)])\s+/i, '').trim();
+      var m = /^(?:\*\*|__)?([^:：*_\n]{1,60}?)(?:\*\*|__)?\s*[:：]\s*(?:\*\*|__)?\s*(.+)$/.exec(b) || /^(?:\*\*|__)?(.{1,60}?)(?:\*\*|__)?\s+[–—-]\s+(?:\*\*|__)?\s*(.+)$/.exec(b);
+      var nm = m ? stripMd(m[1]) : '';
+      var looksName = function (x) { return x && x.split(/\s+/).length <= 5 && !/[!?]$/.test(x) && !/[^\s.]{2,}\.$/.test(x) && (!isName || isName(x)); };
+      if (m && stripMd(m[2]) && looksName(nm)) { flush(); out.push({ name: nm, remark: stripMd(m[2]) }); return; }
+      var head = /^(\*\*|__)?([^*_:：]{1,60}?)\s*([:：])?\s*(\*\*|__)?\s*([:：])?$/.exec(b), hn = head ? stripMd(head[2]) : '';
+      if (head && looksName(hn) && (head[1] || /^#/.test(l) || head[3] || head[5] || (isName && isName(hn)))) { flush(); pending = { name: hn, remark: '' }; return; }
+      if (pending) pending.remark += (pending.remark ? ' ' : '') + stripMd(b);
+    });
+    flush();
+    return out;
+  }
+  /* matchStudent(name, spec, al) → the index of the student a name in the reply means, or -1. */
+  function matchStudent(name, spec, al) {
+    var n = normName(name).replace(/^(remark for|for)\s+/, '');
+    if (!n) return -1;
+    var i, list = spec.students;
+    for (i = 0; i < list.length; i++) if (n === normName(al[i]) || n === normName(list[i].name)) return i;
+    var hits = [];
+    for (i = 0; i < list.length; i++) { var a = normName(al[i]), f = normName(firstName(list[i].name)); if (a && (n.indexOf(a + ' ') === 0 || a.indexOf(n + ' ') === 0) || (f && n === f)) hits.push(i); }
+    return hits.length === 1 ? hits[0] : -1;
+  }
+  function parseRemarks(text, spec) {
+    var al = aliases(spec.students), students = M.clone(spec.students), used = {}, miss = [], n = 0;
+    var strict = readRemarks(text, function (x) { return matchStudent(x, spec, al) >= 0; });
+    var loose = readRemarks(text), found = strict.length ? strict : loose;
+    var LABEL = /^(strengths?|areas?|next steps?|notes?|remarks?|comments?|overall|summary|focus|targets?|goals?|improvements?|tips?|subjects?|marks|grades?|attendance)\b/i;
+    loose.forEach(function (f) {
+      var nm = stripMd(f.name);
+      if (matchStudent(nm, spec, al) < 0 && nm.split(/\s+/).length <= 3 && !/\d/.test(nm) && !LABEL.test(nm) && miss.indexOf(nm) < 0) miss.push(nm.slice(0, 40));
+    });
+    found.forEach(function (f) {
+      var i = matchStudent(f.name, spec, al), r = f.remark.replace(/\s+/g, ' ').trim().slice(0, 900);
+      if (i < 0 || !r) return;
+      if (used[i]) return;
+      used[i] = 1; n++;
+      students[i].remark = r;
+    });
+    if (!n) throw new Error(found.length ? 'The names in the answer do not match the students on this page. Each line should start with a first name from the class, then a colon.' : 'No remarks were found. Paste the whole answer: one line for each student, starting with the name and a colon.');
+    var total = spec.students.filter(function (s) { return s.name; }).length, notes = [];
+    if (miss.length) notes.push((miss.length === 1 ? 'One name did not match a student: ' : miss.length + ' names did not match a student: ') + miss.slice(0, 6).join(', ') + '.');
+    if (n < total) notes.push((total - n) + (total - n === 1 ? ' student has' : ' students have') + ' no new remark and keep' + (total - n === 1 ? 's' : '') + ' the old one.');
+    return { patch: { students: students }, count: n, summary: 'Found remarks for ' + n + ' of ' + total + (total === 1 ? ' student.' : ' students.'), notes: notes };
+  }
+  /* "Fill empty remarks only": a remark from the reply goes in only where the teacher has not written one. */
+  function addRemarks(spec, patch) {
+    var by = {};
+    (patch.students || []).forEach(function (s) { by[s.name] = s.remark; });
+    return { students: spec.students.map(function (s) { if (String(s.remark || '').trim() || !by[s.name]) return s; var o = M.clone(s); o.remark = by[s.name]; return o; }) };
+  }
+
+  /* ---------- the class at a glance: attendance and remarks typed one child after another ---------- */
+  function inputCss(el, tall) { el.style.cssText = 'box-sizing:border-box;width:100%;min-width:0;font:inherit;font-size:16px;padding:' + (tall ? '8px 10px' : '0 10px') + ';min-height:44px;border-radius:8px;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit'; }
+  function mountClassList(field, host, api) {
+    var d = document, wrap = d.createElement('div'), sig = '', inputs = [];
+    wrap.style.cssText = 'display:flex;flex-direction:column;gap:10px;min-width:0';
+    host.appendChild(wrap);
+    function build(s) {
+      sig = s.students.map(function (x) { return x.name; }).join('\u0001') + '|' + s.workingDays;
+      wrap.textContent = ''; inputs = [];
+      if (!s.students.length) { var p = d.createElement('p'); p.style.margin = '0'; p.textContent = 'Add your students first. Then each one gets a box here.'; wrap.appendChild(p); return; }
+      s.students.forEach(function (st, i) {
+        var row = d.createElement('div'), id = 'rc-' + field + '-' + i + '-' + M.hash(String(host.childNodes.length) + field);
+        row.style.cssText = field === 'attendance' ? 'display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:10px;align-items:center' : 'display:flex;flex-direction:column;gap:4px';
+        var lab = d.createElement('label'); lab.setAttribute('for', id); lab.textContent = (st.roll ? st.roll + '. ' : '') + (st.name || 'Student ' + (i + 1));
+        lab.style.cssText = 'font-weight:600;overflow-wrap:anywhere';
+        var inp = d.createElement(field === 'remark' ? 'textarea' : 'input');
+        inp.id = id; inputCss(inp, field === 'remark');
+        if (field === 'remark') { inp.rows = 3; inp.maxLength = 900; inp.style.resize = 'vertical'; inp.placeholder = 'A kind, specific sentence or two'; }
+        else { inp.type = 'text'; inp.maxLength = 30; inp.inputMode = 'decimal'; inp.placeholder = s.workingDays > 0 ? 'Days present' : '182 / 190'; inp.autocomplete = 'off'; }
+        inp.value = st[field] || '';
+        inp.setAttribute('data-i', String(i));
+        function send(final) {
+          var cur = api.spec(), list = M.clone(cur.students), k = +inp.getAttribute('data-i');
+          if (!list[k]) return;
+          list[k][field] = inp.value;
+          api.set({ students: list }, final);
+        }
+        inp.addEventListener('input', function () { send(false); });
+        inp.addEventListener('change', function () { send(true); });
+        row.appendChild(lab); row.appendChild(inp); wrap.appendChild(row); inputs.push(inp);
+      });
+    }
+    build(api.spec());
+    return {
+      update: function (s) {
+        s = s || api.spec();
+        var now = s.students.map(function (x) { return x.name; }).join('\u0001') + '|' + s.workingDays;
+        if (now !== sig) { build(s); return; }
+        inputs.forEach(function (inp) { if (d.activeElement === inp) return; var v = (s.students[+inp.getAttribute('data-i')] || {})[field] || ''; if (inp.value !== v) inp.value = v; });
+      },
+      destroy: function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); inputs = []; }
+    };
+  }
+
   /* ---------- sample classes ---------- */
   function st(name, roll, dob, parent, attendance, marks, remark, skills) { return { name: name, roll: String(roll), dob: dob, parent: parent, attendance: attendance, remark: remark || '', marks: marks, skills: skills || [] }; }
   function subs(names) { return names.map(function (n) { return typeof n === 'string' ? { name: n, max: 0 } : n; }); }
@@ -214,10 +424,12 @@
     skillsOn: true, skillsTitle: 'Co-scholastic areas', skillsStyle: 'grades', skillCols: ['Always', 'Often', 'Sometimes'],
     skills: areas(['Art and craft', 'Music', 'Sports and games', 'Discipline']),
     showAttendance: true, showRemark: true, showKey: true, showSign: true, signs: SIGNS,
-    promotion: '', issued: '10 October 2026', summary: 'off'
+    promotion: '', issued: '10 October 2026', summary: 'off',
+    board: '', principal: '', workingDays: 0, decor: 'full'
   };
 
   var TEMPLATES = [
+    { id: 'gold-frame', name: 'Gold frame report', group: 'In a design style', note: 'Marble paper, a gold frame and carved capitals', spec: { look: 'marble', accent: '#9A7326', style: 'classic', board: 'Affiliated to CBSE, No. 1130245', principal: 'Mrs Sudha Kulkarni' } },
     { id: 'middle-school', name: 'Middle school report', group: 'Report cards', note: 'Two assessments, rank and co-scholastic grades', spec: {} },
     { id: 'primary-grades', name: 'Primary grades report', group: 'Report cards', note: 'Grades only with a skills checklist', spec: {
       style: 'friendly', accent: '#E0662B', font: 'Nunito', title: 'Little Oaks Primary School', tagline: 'Maple Lane, Bengaluru. Every child shines.', reportTitle: 'My Report Card', session: '2026-27', term: 'Term 2', className: 'Class 2', section: 'A',
@@ -354,6 +566,79 @@
         st('Imran Baig', 12, '27 January 2013', 'Mr Asif Baig', '181 / 205', ['15, 10, 34', '17, 11, 39', '13, 9, 28', '14, 10, 31', '15, 10, 33', '16, 11, 37', '17, 12, 40', '16, 11, 36'], 'Imran is courteous and works well in a team. He must practise mathematics every day.', ['1', '3', '1', '2']),
         st('Keerthi Varma', 15, '9 August 2013', 'Mrs Latha Varma', '199 / 205', ['20, 13, 47', '22, 14, 51', '18, 12, 43', '19, 12, 44', '20, 13, 46', '22, 14, 52', '21, 13, 49', '20, 13, 47'], 'Keerthi has had a very good term. She writes thoughtful answers and meets every deadline.', ['2', '1', '1', '2']),
         st('Sai Charan', 21, '18 March 2013', 'Mr Venkat Rao', '190 / 205', ['18, 12, 41', '18, 11, 40', '20, 13, 48', '19, 12, 45', '17, 11, 39', '18, 12, 42', '16, 10, 37', '17, 11, 40'], 'Sai Charan is curious and asks good questions. Careful revision will raise his scores.', ['2', '2', '1', '1'])
+      ] } },
+    { id: 'rainbow-primary', name: 'Rainbow primary card', group: 'In a design style', note: 'Bright colours and star grades for the youngest', spec: {
+      look: 'colour-pop', accent: '#E5386D', style: 'friendly', font: 'Nunito', title: 'Sunshine Primary School', tagline: 'Park Street, Kochi. Where every child shines.', reportTitle: 'My Report Card', session: '2026-27', term: 'Term 1', className: 'Class 1', section: 'Rose',
+      assessments: [{ name: 'Term work', max: 50 }], subjects: subs(['English', 'Malayalam', 'Mathematics', 'Our world', 'Art and craft']),
+      scale: SCALE_STARS, passMark: 40, passText: 'Well done!', supportText: 'Keep going', showRank: false,
+      skillsOn: true, skillsTitle: 'How I learn', skillsStyle: 'ticks', skillCols: ['Super star', 'Doing well', 'Getting there'],
+      skills: areas(['I listen to my teacher', 'I share and take turns', 'I keep my things tidy', 'I try new things']),
+      issued: '2 October 2026', signs: [{ role: 'Class teacher', name: 'Ms Anjali Thomas' }, { role: 'Parent or guardian', name: '' }],
+      students: [
+        st('Aditi Menon', 1, '', 'Mrs Lakshmi Menon', '86 / 90', ['46', '44', '45', '47', '49'], 'Aditi is a bright, happy learner who loves story time. She reads new words with confidence and helps her friends tidy up.', ['1', '1', '1', '2']),
+        st('Ben Joseph', 2, '', 'Mr Joseph Mathew', '82 / 90', ['38', '35', '43', '40', '44'], 'Ben counts quickly and loves our number games. Reading a picture book together each evening will help his English grow.', ['2', '1', '2', '1']),
+        st('Fathima Rasheed', 3, '', 'Mrs Sameera Rasheed', '89 / 90', ['44', '47', '41', '45', '48'], 'Fathima writes neat letters and sings with a big smile. She is always the first to welcome a new friend.', ['1', '1', '1', '1']),
+        st('Kiran Nair', 4, '', 'Mr Suresh Nair', '78 / 90', ['31', '33', '36', '35', '42'], 'Kiran is curious about everything, especially insects and rain. Taking turns to speak in class is his next small step.', ['2', '2', '3', '1']),
+        st('Sneha Pillai', 5, '', 'Mrs Divya Pillai', '87 / 90', ['42', '45', '44', '43', '46'], 'Sneha is kind and careful. Her paintings are full of colour, and she is growing more confident with sums every week.', ['1', '2', '1', '2'])
+      ] } },
+    { id: 'notebook-term', name: 'Notebook term report', group: 'In a design style', note: 'Squared paper, sticky-note results, a handwritten remark', spec: {
+      look: 'notebook', accent: '#D8473F', style: 'friendly', title: 'Bluebell Public School', tagline: 'Civil Lines, Nagpur 440001', reportTitle: 'Term Report', session: '2026-27', term: 'Term 1', className: 'Class 4', section: 'C',
+      assessments: [{ name: 'Class work', max: 20 }, { name: 'Term test', max: 30 }], subjects: subs(['English', 'Hindi', 'Mathematics', 'Science', 'Social Studies', 'Computer']),
+      scale: SCALE_AF, passMark: 40, showRank: false, skillsOn: true, skillsTitle: 'At school', skillsStyle: 'grades', skills: areas(['Reading', 'Handwriting', 'Teamwork', 'Sports']),
+      issued: '14 October 2026', principal: 'Mr Prakash Deshpande',
+      signs: [{ role: 'Class teacher', name: 'Mrs Neha Joshi' }, { role: 'Principal', name: '' }, { role: 'Parent or guardian', name: '' }],
+      students: [
+        st('Aryan Kale', 1, '3 May 2017', 'Mr Vinod Kale', '88 / 92', ['17, 26', '15, 22', '19, 28', '16, 25', '15, 23', '18, 27'], 'Aryan is a keen reader and his maths is quick and accurate. Next term, let us work on writing longer answers in Hindi.', ['A', 'B', 'A', 'A']),
+        st('Ishita Rao', 2, '18 September 2016', 'Mrs Kavya Rao', '92 / 92', ['19, 28', '18, 27', '18, 26', '19, 29', '18, 28', '19, 27'], 'Ishita takes great care with every task and her science notebook is beautiful. She could share her ideas more in class.', ['A', 'A', 'A', 'B']),
+        st('Om Thakre', 3, '27 January 2017', 'Mr Ganesh Thakre', '79 / 92', ['12, 17', '14, 20', '11, 15', '13, 19', '14, 21', '16, 24'], 'Om is cheerful and full of questions. Ten minutes of tables every evening will make maths feel much easier.', ['B', 'C', 'A', 'A']),
+        st('Riya Chopra', 4, '9 December 2016', 'Mrs Pooja Chopra', '90 / 92', ['16, 24', '17, 26', '15, 22', '16, 24', '17, 25', '17, 26'], 'Riya writes thoughtful stories and is a caring friend. Checking her sums once more will lift her marks even further.', ['A', 'A', 'B', 'B'])
+      ] } },
+    { id: 'senior-editorial', name: 'Senior secondary report', group: 'In a design style', note: 'Theory and practical marks in a clean editorial look', spec: {
+      look: 'editorial', accent: '#B3261E', style: 'modern', title: 'Westbrook Senior Secondary School', tagline: 'Sector 21, Gurugram 122016', board: 'Affiliated to CBSE, No. 530417', reportTitle: 'Report Card', session: '2026-27', term: 'Pre-board examination', className: 'Class 12', section: 'Science A',
+      assessments: [{ name: 'Theory', max: 70 }, { name: 'Practical', max: 30 }], subjects: subs(['English Core', 'Physics', 'Chemistry', 'Mathematics', 'Computer Science']),
+      passMark: 33, passEach: true, showRank: true, skillsOn: true, skillsTitle: 'Co-scholastic areas', skillsStyle: 'grades', skills: areas(['Work education', 'Health and physical education', 'Discipline']),
+      issued: '24 January 2027', principal: 'Dr Anjali Menon',
+      signs: [{ role: 'Class teacher', name: 'Mr Rohit Bhalla' }, { role: 'Principal', name: '' }, { role: 'Parent or guardian', name: '' }],
+      students: [
+        st('Aanya Kapoor', 1, '11 April 2009', 'Mr Vikram Kapoor', '168 / 176', ['61, 27', '58, 28', '55, 27', '63, 29', '60, 29'], 'Aanya prepares thoroughly and writes precise, well argued answers. With steady revision of organic chemistry she is set for an excellent board result.', ['A', 'A', 'A']),
+        st('Dev Malhotra', 2, '2 August 2008', 'Mrs Ritu Malhotra', '159 / 176', ['52, 25', '47, 26', '44, 24', '51, 27', '58, 29'], 'Dev has a real gift for programming and logical thinking. Timed practice papers in physics will help him finish every question.', ['A', 'B', 'A']),
+        st('Kavya Sinha', 3, '19 November 2008', 'Dr Amit Sinha', '172 / 176', ['64, 28', '62, 29', '60, 28', '66, 30', '61, 28'], 'Kavya leads by quiet example and has topped the section. She should keep a little time each week for rest as the boards draw near.', ['A', 'A', 'A']),
+        st('Nikhil Arora', 4, '6 March 2009', 'Mr Sanjay Arora', '151 / 176', ['48, 24', '39, 23', '36, 22', '41, 25', '47, 26'], 'Nikhil is courteous and works well in the laboratory. Regular doubt sessions in mathematics and chemistry will build his confidence for March.', ['B', 'A', 'A'])
+      ] } },
+    { id: 'college-grade-card', name: 'College grade card', group: 'In a design style', note: 'Ten-point grades and a grade point average', spec: {
+      look: 'minimal', accent: '#2F5BEA', style: 'modern', title: 'Hillview College of Science', tagline: 'Autonomous. Affiliated to Western Ghats University', reportTitle: 'Grade Card', session: '2026-27', term: 'Odd semester', className: 'B.Sc. Computer Science', section: 'Semester 3',
+      assessments: [{ name: 'Internal', max: 40 }, { name: 'End semester', max: 60 }], subjects: subs(['CS301 Data Structures', 'CS302 Discrete Mathematics', 'CS303 Operating Systems', 'CS304 Database Systems', 'ST301 Statistics', 'EN301 Technical Writing']),
+      scale: SCALE_TEN, passMark: 40, passEach: true, passText: 'Passed', supportText: 'Re-appear', showRank: false, showGpa: true, skillsOn: false, issued: '30 December 2026', principal: 'Dr Meera Kulkarni',
+      signs: [{ role: 'Class adviser', name: 'Dr Farooq Shaikh' }, { role: 'Principal', name: '' }, { role: 'Controller of examinations', name: '' }],
+      students: [
+        st('Abhishek Patil', 'HC24CS001', '', '', '58 / 62', ['34, 49', '31, 44', '35, 51', '33, 47', '30, 41', '36, 52'], 'A consistent semester with particularly strong work in operating systems. Keep up the regular practice in discrete mathematics.'),
+        st('Fiona D\'Souza', 'HC24CS014', '', '', '61 / 62', ['38, 56', '37, 54', '36, 52', '39, 57', '35, 50', '38, 55'], 'An outstanding semester. Fiona\'s database project was a model of careful design and clear documentation.'),
+        st('Mohammed Irfan', 'HC24CS027', '', '', '54 / 62', ['28, 38', '22, 27', '27, 35', '29, 40', '25, 33', '33, 47'], 'Irfan writes well and contributes in tutorials. Attending the extra sessions in discrete mathematics is strongly advised.'),
+        st('Sanjana Iyer', 'HC24CS032', '', '', '60 / 62', ['36, 53', '35, 50', '37, 54', '36, 51', '34, 49', '37, 54'], 'Sanjana is thorough and thoughtful. Her statistics work shows real depth; she could try a research elective next year.')
+      ] } },
+    { id: 'calm-international', name: 'Calm international report', group: 'In a design style', note: 'Grades and a learner profile with lots of white space', spec: {
+      look: 'japanese', accent: '#C23B2A', style: 'classic', title: 'Maple Leaf International School', tagline: 'Whitefield, Bengaluru 560066', reportTitle: 'Semester Report', session: '2026-27', term: 'Semester 1', className: 'Grade 3', section: 'Cedar',
+      mode: 'grades', subjects: subs(['Language and literature', 'Mathematics', 'Science', 'Individuals and societies', 'Visual arts', 'Music']), scale: SCALE_AF, showRank: false, showKey: true,
+      skillsOn: true, skillsTitle: 'Learner profile', skillsStyle: 'ticks', skillCols: ['Consistently', 'Usually', 'Sometimes'],
+      skills: areas(['Inquirer', 'Thinker', 'Communicator', 'Caring', 'Risk-taker']), issued: '18 December 2026',
+      signs: [{ role: 'Homeroom teacher', name: 'Ms Naomi Fernandes' }, { role: 'Head of school', name: 'Mr David Lobo' }],
+      students: [
+        st('Ira Bhatt', 1, '', 'Mrs Rupal Bhatt', '84 / 88', ['A', 'B', 'A', 'A', 'B', 'A'], 'Ira asks deep questions and follows them up with reading at home. In mathematics she is learning to explain her thinking step by step, and it is paying off.', ['1', '1', '2', '1', '2']),
+        st('Leo Mathews', 2, '', 'Mr Arun Mathews', '80 / 88', ['B', 'A', 'B', 'B', 'A', 'B'], 'Leo is a confident mathematician and a generous partner in group work. Reading for twenty minutes each evening will help his writing grow richer.', ['2', '1', '1', '1', '1']),
+        st('Mira Shah', 3, '', 'Mrs Hetal Shah', '87 / 88', ['A', 'A', 'A', 'B', 'A', 'A'], 'Mira is thoughtful and kind, and her science journal is full of careful drawings. Next semester she might try leading a group presentation.', ['1', '1', '1', '1', '2']),
+        st('Rehan Qureshi', 4, '', 'Dr Sana Qureshi', '82 / 88', ['B', 'B', 'A', 'A', 'B', 'A'], 'Rehan brings energy and humour to every lesson. Slowing down to check his work will help his clear ideas show on paper.', ['2', '2', '1', '1', '1'])
+      ] } },
+    { id: 'paper-nature', name: 'Nature school report', group: 'In a design style', note: 'Warm paper, marks and an outdoor learning list', spec: {
+      look: 'paper', accent: '#A4532A', style: 'friendly', title: 'Banyan Roots School', tagline: 'Auroville Road, Puducherry. Learning by doing.', reportTitle: 'Term Report', session: '2026-27', term: 'Monsoon term', className: 'Class 5', section: '',
+      assessments: [{ name: 'Term test', max: 50 }], subjects: subs(['English', 'Tamil', 'Mathematics', 'Science', 'Social Studies']),
+      scale: SCALE_AF, passMark: 40, showRank: false, skillsOn: true, skillsTitle: 'Outdoor learning', skillsStyle: 'ticks', skillCols: ['Often', 'Sometimes', 'Not yet'],
+      skills: areas(['Cares for the garden', 'Works well in a team', 'Notices and records nature', 'Solves problems calmly']), issued: '29 September 2026',
+      signs: [{ role: 'Class teacher', name: 'Mrs Kalpana Raj' }, { role: 'Parent or guardian', name: '' }],
+      students: [
+        st('Anbu Selvan', 1, '', 'Mr Selvan Murugan', '68 / 72', ['41', '46', '38', '44', '40'], 'Anbu knows every tree on the campus by name. His Tamil writing is rich and lively; regular practice with fractions will help his maths.', ['1', '1', '1', '2']),
+        st('Clara Joseph', 2, '', 'Mrs Rina Joseph', '71 / 72', ['47', '42', '45', '48', '46'], 'Clara is a careful observer and kept the best weather diary in class. She is a calm, kind leader in group work.', ['1', '1', '1', '1']),
+        st('Harini Venkat', 3, '', 'Mr Venkat Raman', '65 / 72', ['39', '44', '42', '37', '41'], 'Harini works steadily and loves the vegetable patch. Reading a chapter of her library book each night will build her English.', ['1', '2', '2', '1']),
+        st('Joel Prakash', 4, '', 'Mrs Anita Prakash', '62 / 72', ['35', '33', '43', '39', '36'], 'Joel is full of ideas and builds wonderful models. Finishing written work on time is his goal for next term.', ['2', '1', '3', '1'])
       ] } }
   ];
 
@@ -364,13 +649,14 @@
     return [
       { id: 'title', type: 'text', label: 'School name', group: 'Content', max: 120, placeholder: 'Greenfield Public School' },
       { id: 'tagline', type: 'text', label: 'Address or motto', group: 'Content', max: 200 },
-      { id: 'logo', type: 'image', label: 'School logo', group: 'Content', samples: ['garden-01', 'books-01', 'nature-02'] },
+      { id: 'board', type: 'text', label: 'Board or affiliation', group: 'Content', max: 120, placeholder: 'Affiliated to CBSE, No. 1130245', help: 'A small line under the address. Leave it empty to hide it.' },
+      { id: 'logo', type: 'image', label: 'School logo', group: 'Content', samples: ['garden-01', 'books-01', 'nature-02'], tabs: ['upload', 'samples', 'illus', 'icons', 'stock', 'stickers'] },
       { id: 'reportTitle', type: 'text', label: 'Report title', group: 'Content', max: 80, placeholder: 'Progress Report' },
       { id: 'session', type: 'text', label: 'Session', group: 'Content', max: 40, placeholder: '2026-27' },
       { id: 'term', type: 'text', label: 'Term or exam', group: 'Content', max: 60, placeholder: 'Term 1' },
       { id: 'className', type: 'text', label: 'Class', group: 'Content', max: 40, placeholder: 'Class 5' },
       { id: 'section', type: 'text', label: 'Section', group: 'Content', max: 20, placeholder: 'B' },
-      { id: 'mode', type: 'select', label: 'What you enter', group: 'Content', options: [['marks', 'Marks'], ['grades', 'Grades only']], help: 'Marks are added up for you. Grades only prints the letters you type.' },
+      { id: 'mode', type: 'select', label: 'What you enter', group: 'Content', options: [['marks', 'Marks', { sample: '78', note: 'Added up for you' }], ['grades', 'Grades only', { sample: 'A', note: 'Printed as you type them' }]], help: 'Marks are added up for you. Grades only prints the letters you type.' },
       { id: 'assessments', type: 'rows', label: 'Tests and exams', group: 'Content', max: 4, addLabel: 'Add a test or exam', blank: { name: '', max: 100 }, when: isMarks,
         help: 'One to four columns of marks, in the order you will type them.',
         itemLabel: function (it, i) { return (it.name || 'Test ' + (i + 1)) + ' (' + it.max + ')'; },
@@ -391,12 +677,15 @@
           { id: 'dob', type: 'text', label: 'Date of birth', max: 30 },
           { id: 'parent', type: 'text', label: 'Parent or guardian', max: 80 }
         ] },
+      { id: 'workingDays', type: 'number', label: 'Working days in the term', group: 'Content', min: 0, max: 400, step: 1, when: function (x) { return x.showAttendance; }, help: 'Type it once and each child needs only the days present. 0 means you type both, like 182 / 190.' },
+      { id: 'attendEd', type: 'custom', label: 'Attendance for each student', group: 'Content', when: function (x) { return x.showAttendance; }, mount: function (h, a) { return mountClassList('attendance', h, a); } },
+      { id: 'remarkEd', type: 'custom', label: 'Remark for each student', group: 'Content', when: function (x) { return x.showRemark; }, mount: function (h, a) { return mountClassList('remark', h, a); } },
       { id: 'suggest', type: 'action', label: 'Suggest remarks for empty ones', group: 'Content', help: 'Writes a kind sentence from each result. Your own remarks stay as they are.', run: suggest },
       { id: 'sortRoll', type: 'action', label: 'Sort students by roll number', group: 'Content', run: function (spec) {
         return { students: spec.students.slice().sort(function (a, b) { var x = parseFloat(a.roll), y = parseFloat(b.roll); if (isFinite(x) && isFinite(y) && x !== y) return x - y; return String(a.roll).localeCompare(String(b.roll)) || String(a.name).localeCompare(String(b.name)); }) };
       } },
 
-      { id: 'summary', type: 'select', label: 'Class summary sheet', group: 'Layout', options: [['off', 'Off'], ['first', 'First page'], ['only', 'On its own']], help: 'A list of the whole class for the teacher.' },
+      { id: 'summary', type: 'select', label: 'Class summary sheet', group: 'Layout', options: [['off', 'Off', { preview: PIC_SUMMARY.off }], ['first', 'First page', { preview: PIC_SUMMARY.first }], ['only', 'On its own', { preview: PIC_SUMMARY.only }]], help: 'A list of the whole class for the teacher.' },
       { id: 'scale', type: 'rows', label: 'Grading scale', group: 'Layout', max: 12, addLabel: 'Add a grade', blank: { min: 0, grade: '', label: '', points: 0 },
         itemLabel: function (it) { return (it.grade || 'Grade') + (marks ? ': ' + it.min + '% and above' : '') + (it.label ? ' (' + it.label + ')' : ''); },
         fields: [{ id: 'grade', type: 'text', label: 'Grade', max: 6 }, { id: 'min', type: 'number', label: 'From this percentage', min: 0, max: 100, step: 1 }, { id: 'label', type: 'text', label: 'Meaning', max: 40 }, { id: 'points', type: 'number', label: 'Grade points', min: 0, max: 10, step: 0.1 }] },
@@ -408,7 +697,7 @@
       { id: 'showGpa', type: 'toggle', label: 'Show grade points', group: 'Layout', when: isMarks, help: 'Adds a points column and the average of the points.' },
       { id: 'skillsOn', type: 'toggle', label: 'Skills or co-scholastic area', group: 'Layout' },
       { id: 'skillsTitle', type: 'text', label: 'Heading for skills', group: 'Layout', max: 60, when: function (x) { return x.skillsOn; } },
-      { id: 'skillsStyle', type: 'select', label: 'Skills are marked with', group: 'Layout', options: [['grades', 'A grade'], ['ticks', 'A tick']], when: function (x) { return x.skillsOn; } },
+      { id: 'skillsStyle', type: 'select', label: 'Skills are marked with', group: 'Layout', options: [['grades', 'A grade', { preview: PIC_SKILLS.grades }], ['ticks', 'A tick', { preview: PIC_SKILLS.ticks }]], when: function (x) { return x.skillsOn; } },
       { id: 'skillCols', type: 'lines', label: 'Tick columns', group: 'Layout', max: 5, rows: 3, help: 'One per line, best first.', when: function (x) { return x.skillsOn && x.skillsStyle === 'ticks'; } },
       { id: 'skills', type: 'rows', label: 'Skills', group: 'Layout', max: 24, addLabel: 'Add a skill', blank: { area: '' }, when: function (x) { return x.skillsOn; },
         help: 'End a name with a colon to make it a heading. Headings do not take a line in a student\'s skills.',
@@ -421,15 +710,19 @@
       { id: 'showSign', type: 'toggle', label: 'Signature lines', group: 'Layout' },
       { id: 'signs', type: 'rows', label: 'Who signs', group: 'Layout', max: 4, addLabel: 'Add a signature line', blank: { role: '', name: '' }, when: function (x) { return x.showSign; },
         itemLabel: function (it, i) { return it.role || 'Signature ' + (i + 1); }, fields: [{ id: 'role', type: 'text', label: 'Role', max: 40 }, { id: 'name', type: 'text', label: 'Typed name', max: 60 }] },
+      { id: 'principal', type: 'text', label: 'Principal\'s name', group: 'Layout', max: 60, placeholder: 'Dr Meenakshi Bedi', when: function (x) { return x.showSign; }, help: 'Printed under the Principal line when that line has no typed name.' },
 
-      { id: 'style', type: 'select', label: 'Style', group: 'Look', options: [['classic', 'Classic border'], ['modern', 'Modern band'], ['friendly', 'Friendly panels'], ['slips', 'Two slips a page']] },
+      { id: 'style', type: 'select', label: 'Page layout', group: 'Look', options: [
+        ['classic', 'Classic border', { preview: PIC_LAYOUT.classic, note: 'A framed certificate with a centred heading' }], ['modern', 'Modern band', { preview: PIC_LAYOUT.modern, note: 'A colour band across the top' }],
+        ['friendly', 'Friendly panels', { preview: PIC_LAYOUT.friendly, note: 'Rounded boxes for the younger classes' }], ['slips', 'Two slips a page', { preview: PIC_LAYOUT.slips, note: 'Short results to cut apart' }]] },
+      { id: 'decor', type: 'select', label: 'Decoration', group: 'Look', when: function (x) { return !!x.look; }, options: [['full', 'Full'], ['quiet', 'Light'], ['none', 'None']], help: 'Light saves ink: white paper and fewer motifs.' },
       { id: 'accent', type: 'color', label: 'Colour', group: 'Look', options: ['#1F3F7A', '#0F766E', '#1E6B45', '#8C2F1B', '#B4233C', '#7C4DBC', '#E0662B', '#33415C', '#16131C'] },
-      { id: 'font', type: 'font', label: 'Font', group: 'Look', options: FONTS },
-      { id: 'density', type: 'select', label: 'Table spacing', group: 'Look', options: [['compact', 'Compact'], ['normal', 'Normal'], ['roomy', 'Roomy']], help: 'Tables tighten by themselves when a page is full.' },
+      { id: 'font', type: 'font', label: 'Font', group: 'Look', options: FONTS, when: function (x) { return !x.look || x.lang !== 'en'; }, help: s.look ? 'For the Hindi letters. The design style chooses the rest.' : '' },
+      { id: 'density', type: 'select', label: 'Table spacing', group: 'Look', options: [['compact', 'Compact', { preview: PIC_DENSITY.compact }], ['normal', 'Normal', { preview: PIC_DENSITY.normal }], ['roomy', 'Roomy', { preview: PIC_DENSITY.roomy }]], help: 'Tables tighten by themselves when a page is full.' },
       { id: 'ink', type: 'toggle', label: 'Save ink', group: 'Look', help: 'No filled colour, only lines.' },
-      { id: 'lang', type: 'select', label: 'Words on the page', group: 'Look', options: [['en', 'English'], ['hi', 'हिन्दी']], help: 'Headings such as Subject, Total and Grade.' },
+      { id: 'lang', type: 'select', label: 'Words on the page', group: 'Look', options: [['en', 'English', { sample: 'Aa' }], ['hi', 'हिन्दी', { sample: 'अ', font: 'Noto Sans Devanagari' }]], help: 'Headings such as Subject, Total and Grade.' },
       { id: 'paper', type: 'select', label: 'Paper', group: 'Paper', options: [['a4', 'A4'], ['letter', 'US Letter'], ['a5', 'A5'], ['legal', 'US Legal']] },
-      { id: 'orientation', type: 'select', label: 'Direction', group: 'Paper', options: [['portrait', 'Upright'], ['landscape', 'Sideways']] }
+      { id: 'orientation', type: 'select', label: 'Direction', group: 'Paper', options: [['portrait', 'Upright', { icon: 'portrait' }], ['landscape', 'Sideways', { icon: 'landscape' }]] }
     ];
   }
 
@@ -456,9 +749,14 @@
     var slips = spec.style === 'slips', land = P.landscape, marks = C.marks;
     var small = Math.min(P.w, P.h) < 180;
     var pad = spec.style === 'classic' ? (small ? 12 : 15) : (small || slips ? 9 : 12);
+    /* A design style (env.look) brings its faces, paper and decoration; the layout (spec.style) then only decides the
+       heading (centred for Classic), rounded boxes (Friendly) or two slips a page. */
+    var look = env.look || null, edit = env.edit || function (n) { return n; };
+    var decor = look ? (spec.ink && spec.decor === 'full' ? 'quiet' : spec.decor) : null;
+    var paperC = look && decor === 'full' ? (M.hex(look.palette.paper) || '#FFFFFF') : '#FFFFFF';
     var A = M.hex(spec.accent) || '#1F3F7A', aInk = A;
-    for (var d = 0; d < 8 && M.contrast(aInk, '#FFFFFF') < 4.8; d++) aInk = M.darken(aInk, 0.15);
-    var colours = { '--rc-a': spec.ink ? aInk : A, '--rc-ai': aInk, '--rc-on': spec.ink ? aInk : M.readable(A), '--rc-soft': spec.ink ? '#FFFFFF' : M.lighten(A, 0.91), '--rc-soft2': spec.ink ? '#FFFFFF' : M.lighten(A, 0.8), '--rc-rule': M.mix(aInk, '#FFFFFF', 0.55) };
+    for (var d = 0; d < 8 && M.contrast(aInk, paperC) < 4.8; d++) aInk = M.darken(aInk, 0.15);
+    var colours = { '--rc-a': spec.ink ? aInk : A, '--rc-ai': aInk, '--rc-on': spec.ink ? aInk : M.readable(A), '--rc-soft': spec.ink ? paperC : M.mix(A, paperC, 0.91), '--rc-soft2': spec.ink ? paperC : M.mix(A, paperC, 0.8), '--rc-rule': look ? (M.hex(look.palette.line) || M.mix(aInk, paperC, 0.55)) : M.mix(aInk, '#FFFFFF', 0.55) };
     var cap = spec.density === 'roomy' ? 1 : spec.density === 'compact' ? 0.4 : 0.72;
     var xCap = spec.density === 'roomy' ? 2.4 : spec.density === 'compact' ? 0.7 : 1.5;
     var classLine = [spec.className, spec.section].filter(Boolean).join(' ');
@@ -469,14 +767,19 @@
     var tickCols = spec.skillCols.filter(Boolean);
     var anyDob = spec.students.some(function (x) { return x.dob; }), anyParent = spec.students.some(function (x) { return x.parent; });
 
+    var skin = look ? 'rc-lk rc-lk-' + (spec.style === 'classic' ? 'c' : 'l') + (spec.style === 'friendly' ? ' rc-lk-r' : '') + (slips ? ' rc-s-slips' : '') : 'rc-s-' + spec.style;
     function newPage(cls) {
-      var pg = env.page({ pad: pad, cls: 'rc-s-' + spec.style + (spec.ink ? ' rc-ink' : '') + (small ? ' rc-small' : '') + (land ? ' rc-land' : '') + (plain ? ' rc-plain' : '') + (cls ? ' ' + cls : '') });
+      var o = { pad: pad, cls: skin + (spec.ink ? ' rc-ink' : '') + (small ? ' rc-small' : '') + (land ? ' rc-land' : '') + (plain ? ' rc-plain' : '') + (cls ? ' ' + cls : '') };
+      if (look) o.decor = decor;
+      var pg = env.page(o);
       Object.keys(colours).forEach(function (k) { pg.style.setProperty(k, colours[k]); });
       pg.style.setProperty('--rc-font', '"' + spec.font + '"');
+      /* Other scripts in a style: the style's Latin face first, then the chosen font for the letters it lacks. */
+      if (look && plain) pg.style.fontFamily = '"' + look.fonts.body[0] + '", "' + spec.font + '", var(--mp-font)';
       pg.style.setProperty('--rc-p', String(slips ? 0.74 : small ? 0.76 : 1));
       pg.style.setProperty('--rc-b', (slips || small ? 9.6 : 10.6) + 'pt');
       level(pg, cap, 0, 0);
-      if (spec.style === 'classic') pg.appendChild(e('div', 'rc-frame'));
+      if (spec.style === 'classic' && !look) pg.appendChild(e('div', 'rc-frame'));
       return pg;
     }
     function level(pg, t, x, g) {
@@ -499,31 +802,34 @@
     function head() {
       var h = e('div', 'rc-head');
       if (logo) { var im = e('img', 'rc-logo'); im.alt = ''; im.src = logo; h.appendChild(im); }
-      var sch = e('div', 'rc-school');
-      sch.appendChild(e('div', 'rc-name' + (spec.title.length > 34 ? ' rc-long' : ''), spec.title));
-      if (spec.tagline) sch.appendChild(e('div', 'rc-tag', spec.tagline));
+      var sch = e('div', 'rc-school'), long = Array.from(spec.title).length > 34;
+      sch.appendChild(edit(e('div', look ? 'rc-lname mp-h1' + (spec.style === 'classic' && !land ? ' mp-center' : '') + (long ? ' rc-long' : '') : 'rc-name' + (long ? ' rc-long' : ''), spec.title), 'title', { max: 120 }));
+      if (spec.tagline) sch.appendChild(edit(e('div', 'rc-tag', spec.tagline), 'tagline', { max: 200 }));
+      if (spec.board) sch.appendChild(edit(e('div', 'rc-tag rc-board', spec.board), 'board', { max: 120 }));
       h.appendChild(sch);
       var meta = e('div', 'rc-meta');
-      if (spec.reportTitle) meta.appendChild(e('div', 'rc-rtitle', spec.reportTitle));
+      if (spec.reportTitle) meta.appendChild(edit(e('div', look ? 'rc-ltitle mp-tag' : 'rc-rtitle', spec.reportTitle), 'reportTitle', { max: 80 }));
       if (sessLine) meta.appendChild(e('div', 'rc-sess', sessLine));
       if (meta.firstChild) h.appendChild(meta);
       return h;
     }
     function attendanceText(v) {
       v = String(v || '').trim();
+      var wd = M.num(spec.workingDays, 0);
+      if (wd > 0 && /^\d+(?:\.\d+)?$/.test(v)) v = v + ' / ' + fmt(wd);
       var m = /^(\d+(?:\.\d+)?)\s*(?:\/|of|out of)\s*(\d+(?:\.\d+)?)\s*$/i.exec(v);
       if (m && parseFloat(m[2]) > 0) return m[1] + ' / ' + m[2] + '  (' + pct1(Math.min(100, parseFloat(m[1]) / parseFloat(m[2]) * 100)) + '%)';
       return v;
     }
-    function info(st) {
-      var b = e('div', 'rc-info');
-      function item(label, value, cls) { var i = e('div', 'rc-f' + (cls ? ' ' + cls : '')); i.appendChild(e('span', 'rc-fl', label)); i.appendChild(e('span', 'rc-fv', value || ' ')); b.appendChild(i); }
-      item(L.name, st.name, 'rc-f-name');
-      item(L.roll, st.roll);
+    function info(st, si) {
+      var b = e('div', 'rc-info'), base = 'students.' + si + '.';
+      function item(label, value, cls, path, max) { var i = e('div', 'rc-f' + (cls ? ' ' + cls : '')); i.appendChild(e('span', 'rc-fl', label)); var v = e('span', 'rc-fv', value || ' '); if (path) edit(v, path, { max: max || 80 }); i.appendChild(v); b.appendChild(i); }
+      item(L.name, st.name, 'rc-f-name', base + 'name', 80);
+      item(L.roll, st.roll, '', base + 'roll', 12);
       item(L.cls, classLine);
-      if (anyDob && !slips) item(L.dob, st.dob);
-      if (anyParent && !slips) item(L.parent, st.parent);
-      if (spec.showAttendance) item(L.attendance, attendanceText(st.attendance));
+      if (anyDob && !slips) item(L.dob, st.dob, '', base + 'dob', 30);
+      if (anyParent && !slips) item(L.parent, st.parent, '', base + 'parent', 80);
+      if (spec.showAttendance) item(L.attendance, attendanceText(st.attendance), '', base + 'attendance', 30);
       return b;
     }
     function gradeCell(g) { var c = td('', 'rc-g'); c.appendChild(e('span', 'rc-chip', g || '–')); return c; }
@@ -538,19 +844,27 @@
       var usum = units.reduce(function (a, b) { return a + b; }, 0), w = M.clamp(66 / usum, 8.5, marks ? 16 : 26);
       var widths = [100 - usum * w]; units.forEach(function (u) { widths.push(u * w); });
       var T = table('rc-marks rc-grow', widths), hd = [th(L.subject, null, 'rc-l')];
-      if (marks) C.ass.forEach(function (a) { hd.push(th(a.name || L.marks, a.max > 0 ? '(' + fmt(a.max) + ')' : null)); });
+      if (marks) C.ass.forEach(function (a, ai) {
+        var c = e('th', ''); c.appendChild(a.name ? edit(e('span', 'rc-an', a.name), 'assessments.' + ai + '.name', { max: 40 }) : e('span', 'rc-an', L.marks));
+        if (a.max > 0) c.appendChild(e('span', 'rc-sub', '(' + fmt(a.max) + ')'));
+        hd.push(c);
+      });
       if (showTot) hd.push(th(L.total, C.fullSum > 0 ? '(' + fmt(C.fullSum) + ')' : null));
       hd.push(th(L.grade));
       if (gp) hd.push(th(L.points));
       T.row(hd, 'rc-hr');
       var colTot = C.ass.map(function () { return { v: 0, n: 0 }; });
+      var mpath = 'students.' + r.i + '.marks.';
       spec.subjects.forEach(function (sub, si) {
-        var s = r.subs[si], cells = [td(sub.name || ' ', 'rc-l rc-subj')];
-        if (!marks) { cells.push(gradeCell(s.grade)); T.row(cells); return; }
+        var s = r.subs[si], cells = [edit(td(sub.name || ' ', 'rc-l rc-subj'), 'subjects.' + si + '.name', { max: 60 })];
+        var has = r.st.marks[si] != null;
+        if (!marks) { var gc = gradeCell(s.grade); if (has) edit(gc.firstChild, mpath + si, { max: 16 }); cells.push(gc); T.row(cells); return; }
         s.cells.forEach(function (c, ci) {
           var txt = cellText(c);
           if (!showTot && s.own && s.tot != null) txt += ' / ' + fmt(s.max);
-          cells.push(td(txt, c.k === 'ab' ? 'rc-ab' : ''));
+          var cell = td(txt, c.k === 'ab' ? 'rc-ab' : '');
+          if (has) edit(cell, mpath + si, { max: 60 });
+          cells.push(cell);
           if (c.k === 'num' || c.k === 'ab') { colTot[ci].v += c.v; colTot[ci].n++; }
         });
         if (showTot) cells.push(td(s.tot == null ? '–' : fmt(s.tot) + (s.own ? ' / ' + fmt(s.max) : ''), 'rc-tot'));
@@ -571,7 +885,7 @@
     function sumBlock(r) {
       if (!marks || !r.has) return null;
       var b = e('div', 'rc-sum');
-      function tile(label, value, extra, cls) { var t = e('div', 'rc-tile' + (cls ? ' ' + cls : '')); t.appendChild(e('div', 'rc-tl', label)); var v = e('div', 'rc-tv', value); t.appendChild(v); if (extra) t.appendChild(e('div', 'rc-tx', extra)); b.appendChild(t); }
+      function tile(label, value, extra, cls) { var t = e('div', (look && !slips ? 'rc-ltile mp-card' : 'rc-tile') + (cls ? ' ' + cls : '')); t.appendChild(e('div', 'rc-tl', label)); var v = e('div', 'rc-tv', value); t.appendChild(v); if (extra) t.appendChild(e('div', 'rc-tx', extra)); b.appendChild(t); }
       tile(L.percentage, r.pct == null ? '–' : pct1(r.pct) + '%');
       tile(spec.showGpa && !slips ? L.grade : L.overall, r.grade ? r.grade.grade : '–', r.grade && !slips ? r.grade.label : '');
       if (spec.showGpa) tile(L.gpa, r.gpa == null ? '–' : r.gpa.toFixed(2));
@@ -584,14 +898,14 @@
       var ticks = spec.skillsStyle === 'ticks' && tickCols.length > 0, n = ticks ? tickCols.length : 1, w = ticks ? M.clamp(50 / n, 10, 17) : 20;
       var widths = [100 - n * w]; for (var i = 0; i < n; i++) widths.push(w);
       var sec = e('div', 'rc-sec');
-      var T = table('rc-skills rc-grow', widths), hd = [th(spec.skillsTitle || L.area, null, 'rc-l')];
+      var T = table('rc-skills rc-grow', widths), hd = [spec.skillsTitle ? edit(th(spec.skillsTitle, null, 'rc-l'), 'skillsTitle', { max: 60 }) : th(L.area, null, 'rc-l')];
       if (ticks) tickCols.forEach(function (c) { hd.push(th(c)); }); else hd.push(th(L.grade));
       T.row(hd, 'rc-hr');
       var li = 0;
       skillRows.forEach(function (sk) {
-        var name = sk.area.trim();
+        var name = sk.area.trim(), ski = spec.skills.indexOf(sk);
         if (/[:：]$/.test(name) && name.length > 1) { var c = td(name.replace(/[:：]$/, ''), 'rc-l rc-grp'); c.colSpan = n + 1; T.row([c], 'rc-gr'); return; }
-        var v = String(r.st.skills[li++] == null ? '' : r.st.skills[li - 1]).trim(), cells = [td(name, 'rc-l')];
+        var v = String(r.st.skills[li++] == null ? '' : r.st.skills[li - 1]).trim(), cells = [name === sk.area ? edit(td(name, 'rc-l'), 'skills.' + ski + '.area', { max: 80 }) : td(name, 'rc-l')];
         if (!ticks) { cells.push(gradeCell(v.slice(0, 16))); T.row(cells); return; }
         var at = -1, num = parseInt(v, 10);
         if (isFinite(num) && num >= 1 && num <= n) at = num - 1;
@@ -604,16 +918,16 @@
     }
     function remarkBlock(r) {
       if (!spec.showRemark) return null;
-      var b = e('div', 'rc-remark');
-      b.appendChild(e('div', 'rc-h', L.remark));
+      var card = look && !slips, b = e('div', card ? 'rc-lremark mp-card' : 'rc-remark');
+      b.appendChild(e('div', look ? 'rc-lh mp-h2' : 'rc-h', L.remark));
       var text = String(r.st.remark || '').trim();
-      b.appendChild(e('div', 'rc-rtext' + (text ? '' : ' rc-blank') + (text.length > 420 ? ' rc-longtext' : ''), text || ' '));
+      b.appendChild(edit(e('div', 'rc-rtext' + (text ? '' : ' rc-blank') + (text.length > 420 ? ' rc-longtext' : ''), text || ' '), 'students.' + r.i + '.remark', { lines: true, max: 900 }));
       return b;
     }
     function keyBlock() {
       if (!spec.showKey || !C.scale.length || slips) return null;
       var b = e('div', 'rc-key');
-      b.appendChild(e('div', 'rc-h', L.key));
+      b.appendChild(e('div', look ? 'rc-lh mp-h2' : 'rc-h', L.key));
       var list = e('div', 'rc-keys');
       C.scale.forEach(function (g, i) {
         var it = e('span', 'rc-k');
@@ -629,15 +943,21 @@
       var promo = spec.promotion && r.pass !== false && r.has ? spec.promotion : '';
       if (!promo && !spec.issued) return null;
       var b = e('div', 'rc-note');
-      b.appendChild(e('div', 'rc-promo', promo));
-      if (spec.issued) { var dt = e('div', 'rc-date'); dt.appendChild(e('span', 'rc-fl', L.date)); dt.appendChild(e('span', '', spec.issued)); b.appendChild(dt); }
+      b.appendChild(promo ? edit(e('div', 'rc-promo', promo), 'promotion', { max: 80 }) : e('div', 'rc-promo', ''));
+      if (spec.issued) { var dt = e('div', 'rc-date'); dt.appendChild(e('span', 'rc-fl', L.date)); dt.appendChild(edit(e('span', '', spec.issued), 'issued', { max: 40 })); b.appendChild(dt); }
       return b;
     }
     function signBlock() {
-      var list = spec.showSign ? spec.signs.filter(function (x) { return x.role || x.name; }) : [];
+      var list = [];
+      if (spec.showSign) spec.signs.forEach(function (x, k) { if (x.role || x.name) list.push({ sg: x, k: k }); });
       if (!list.length) return null;
       var b = e('div', 'rc-signs');
-      list.forEach(function (sg) { var i = e('div', 'rc-sign'); i.appendChild(e('div', 'rc-sname', sg.name || ' ')); i.appendChild(e('div', 'rc-srole', sg.role)); b.appendChild(i); });
+      list.forEach(function (o) {
+        var sg = o.sg, i = e('div', 'rc-sign'), head = !sg.name && spec.principal && PRINCIPAL.test(sg.role);
+        i.appendChild(head ? edit(e('div', 'rc-sname', spec.principal), 'principal', { max: 60 }) : edit(e('div', 'rc-sname', sg.name || ' '), 'signs.' + o.k + '.name', { max: 60 }));
+        i.appendChild(edit(e('div', 'rc-srole', sg.role), 'signs.' + o.k + '.role', { max: 40 }));
+        b.appendChild(i);
+      });
       return b;
     }
 
@@ -650,7 +970,7 @@
       return { page: pg, body: col(wrap) };
     }
     function addUnit(r, host, pg) {
-      var left = [info(r.st), marksBlock(r), sumBlock(r)], right = [skillsBlock(r), remarkBlock(r), keyBlock(), noteBlock(r)], sign = signBlock();
+      var left = [info(r.st, r.i), marksBlock(r), sumBlock(r)], right = [skillsBlock(r), remarkBlock(r), keyBlock(), noteBlock(r)], sign = signBlock();
       var two = land && !slips, u = { r: r, page: pg, cols: [], flowed: false };
       if (two) {
         pg.insertBefore(head(), host);
@@ -804,11 +1124,67 @@
     },
     maxItems: { students: 80, subjects: 14, assessments: 4 },
     maxPages: 170,
-    fonts: function (s) { return [[s.font, 400], [s.font, 700]]; },
+    fonts: function (s) { return [[s.font, 400], [s.font, 700]].concat(M.lookFonts(s)); },
+    /* The styles that suit a report a parent keeps: calm classic ones for the senior years and college, bright ones for
+       the primary years. Comic, gradient and origami would fight with a table of marks. */
+    styles: ['editorial', 'minimal', 'marble', 'japanese', 'paper', 'colour-pop', 'notebook'],
+    onLook: function (spec, style) {
+      if (!style || spec.style === 'slips') return null;
+      var lay = { marble: 'classic', japanese: 'classic', editorial: 'modern', minimal: 'modern', 'colour-pop': 'friendly', notebook: 'friendly' }[style.id];
+      var out = { ink: false };
+      if (lay) out.style = lay;
+      return out;
+    },
+    profile: {
+      title: 'name',
+      tagline: function (p) { return [String(p.address || '').trim().replace(/[.\s]+$/, ''), String(p.motto || '').trim()].filter(Boolean).join('. '); },
+      board: 'board',
+      logo: 'logo',
+      accent: 'accent',
+      principal: 'principal'
+    },
+    wizard: [
+      { id: 'school', kind: 'profile', title: 'Your school', note: 'Type your school\'s details once. Every report card, and every other maker, fills them in from now on.' },
+      { id: 'start', kind: 'template', title: 'Pick a report card', note: 'Choose the one closest to your class. The names, subjects and marks can all be changed in the next steps.' },
+      { id: 'style', kind: 'style', title: 'Choose a design style', ids: ['style', 'decor'], note: 'Calm styles suit the senior classes; the bright ones make a primary report card a joy to take home.' },
+      { id: 'report', kind: 'controls', title: 'About this report', ids: ['reportTitle', 'session', 'term', 'className', 'section', 'issued'], note: 'These words go at the top of every card.' },
+      { id: 'students', kind: 'controls', title: 'Your students', ids: ['paste', 'students', 'sortRoll'], note: 'Paste the class from a spreadsheet, or add each child by hand. Each child gets a page of their own.' },
+      { id: 'marks', kind: 'controls', title: 'Subjects and marks', ids: ['mode', 'assessments', 'subjects', 'scale', 'passMark', 'showRank'], note: 'Totals, percentages and grades are worked out for you from the grading scale. You can also click any mark on the page to change it.' },
+      { id: 'attendance', kind: 'controls', title: 'Attendance', ids: ['showAttendance', 'workingDays', 'attendEd'], note: 'Type the working days once, then the days each child was present.' },
+      { id: 'ai', kind: 'import', title: 'Write remarks with an AI assistant', note: 'Copy the prompt into ChatGPT, Gemini or Grok. It writes a kind, personal remark for every child; paste the answer back here. Only first names and results go in the prompt. Read every remark before you print.' },
+      { id: 'remarks', kind: 'controls', title: 'Check the remarks', ids: ['showRemark', 'remarkEd', 'suggest'], note: 'Change any word here or on the page itself. A remark in your own words means the most to a parent.' },
+      { id: 'sign', kind: 'controls', title: 'Signatures', ids: ['showSign', 'signs', 'principal', 'promotion'], note: 'Name the people who sign. The principal\'s name comes from your school profile.' },
+      { id: 'extras', kind: 'elements', title: 'Add a seal, a photo or a sticker', note: 'A school seal sits well beside the signatures. Stars and stickers brighten a primary report card. Drag anything into place on the page.' },
+      { id: 'done', kind: 'review', title: 'Print or download', note: 'Every child\'s card is ready. Print them all at once, or save a PDF to share.' }
+    ],
+    ai: {
+      name: 'remarks',
+      label: 'Write remarks with ChatGPT or Gemini',
+      addLabel: 'Fill empty remarks only',
+      replaceLabel: 'Use these remarks',
+      ask: [
+        { id: 'length', type: 'select', label: 'How long', options: [['short', 'One or two sentences'], ['medium', 'Two or three sentences'], ['long', 'A short paragraph']], value: 'medium' },
+        { id: 'tone', type: 'select', label: 'Tone', options: [['warm', 'Warm and encouraging'], ['young', 'Simple, for young children'], ['formal', 'Warm but formal']], value: 'warm' },
+        { id: 'who', type: 'select', label: 'For whom', options: [['all', 'Every student'], ['empty', 'Only those with no remark yet']], value: 'all' },
+        { id: 'marks', type: 'toggle', label: 'Include each child\'s results', value: true },
+        { id: 'language', type: 'select', label: 'Language', options: [['auto', 'Same as the page'], ['en', 'English'], ['hi', 'Hindi']], value: 'auto' },
+        { id: 'notes', type: 'lines', label: 'A word about a child (optional)', rows: 4, placeholder: 'Aarav: loves science, shy when reading aloud', value: [] }
+      ],
+      prompt: remarkPrompt,
+      parse: parseRemarks,
+      add: addRemarks,
+      example: 'Aarav: Aarav has had a strong term, and his work in mathematics is careful and confident. Reading aloud a little each evening will help his Hindi grow just as well.\n' +
+        'Diya: Diya has done outstanding work in every subject and asks thoughtful questions in class. Her next step is to try the harder challenge problems on her own.\n' +
+        'Kabir: Kabir brings cheerful energy to class discussions and does well in Hindi. A few minutes of sums practice each day will build his confidence in mathematics.\n' +
+        'Meera: Meera works neatly and has grown in confidence this term. Taking part in class discussions more often will help her share her good ideas.\n' +
+        'Rohan: Rohan is kind to everyone and keeps trying when work is hard. Coming to school every day and a fixed study time at home will help him catch up.'
+    },
     templates: TEMPLATES,
     controls: controls,
     clean: clean,
     title: function (s) { return [s.reportTitle, s.className, s.section, s.term].filter(Boolean).join(' ').slice(0, 80) || 'Report cards'; },
-    render: render
+    render: render,
+    /* for the tests: the AI prompt's reader and the short names */
+    _test: { readRemarks: readRemarks, parseRemarks: parseRemarks, aliases: aliases, remarkPrompt: remarkPrompt, addRemarks: addRemarks }
   });
 })();

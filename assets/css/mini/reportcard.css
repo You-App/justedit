@@ -188,3 +188,112 @@
 .mp-reportcard.rc-plain .rc-tv, .mp-reportcard.rc-plain .rc-rtitle { line-height: 1.4; }
 .mp-reportcard.rc-s-slips .rc-tl { letter-spacing: 0.02em; overflow-wrap: break-word; }
 .mp-reportcard.rc-s-slips .rc-sum { gap: 1.5mm; }
+
+.mp-reportcard .rc-board { margin-top: 0.4mm; font-size: calc(var(--rc-k) * 8.2pt); }
+
+/* ===== In a design style (rc-lk). The style gives the faces, paper, colours and decoration (mini-styles.css); the
+   headings, the report title, the result tiles and the remark take its helper classes (mp-h1, mp-tag, mp-h2, mp-card).
+   These rules set only sizes and layout for those, so each style's own treatment shows. rc-lk-c: a centred heading
+   (Classic). rc-lk-r: rounded boxes (Friendly). ===== */
+.mp-reportcard.rc-lk { font-family: var(--mp-body-font); }
+.mp-reportcard.rc-lk .rc-head { padding-bottom: calc(var(--rc-p) * 3.2mm); border-bottom: 0.3mm solid var(--rc-rule); }
+.mp-reportcard.rc-lk .rc-lname { font-size: calc(var(--rc-p) * var(--rc-k) * 23pt); line-height: 1.08; margin: 0; }
+.mp-reportcard.rc-lk .rc-lname.rc-long { font-size: calc(var(--rc-p) * var(--rc-k) * 16pt); }
+.mp-reportcard.rc-lk .rc-lname::after { margin-top: 1.6mm; }
+.mp-reportcard.rc-lk .rc-tag { margin-top: 1.2mm; }
+.mp-reportcard.rc-lk .rc-ltitle { font-size: calc(var(--rc-p) * var(--rc-k) * 8.4pt); }
+.mp-reportcard.rc-lk .rc-sess { margin-top: 1.2mm; }
+.mp-reportcard.rc-lk-c .rc-head { flex-direction: column; text-align: center; gap: 1.8mm; }
+.mp-reportcard.rc-lk-c .rc-school { flex: none; max-width: 100%; }
+.mp-reportcard.rc-lk-c .rc-meta { max-width: 100%; text-align: center; }
+.mp-reportcard.rc-lk-c.rc-land > .rc-head { flex-direction: row; text-align: left; gap: 5mm; }
+.mp-reportcard.rc-lk-c.rc-land .rc-school { flex: 1 1 0; }
+.mp-reportcard.rc-lk-c.rc-land .rc-meta { max-width: 42%; text-align: right; }
+.mp-reportcard.rc-lk .rc-logo { border-color: var(--rc-rule); }
+
+.mp-reportcard.rc-lk .rc-lh { margin: 0 0 1.4mm; font-size: calc(var(--rc-k) * 9.6pt); line-height: 1.2; }
+.mp-reportcard.rc-lk .rc-ltile { flex: 1 1 0; min-width: 0; padding: calc(var(--rc-v) * 1.1mm + 0.7mm) 2mm; text-align: center; }
+.mp-reportcard.rc-lk .rc-ltile .rc-tv { font-family: var(--mp-head-font); color: var(--rc-ai); }
+.mp-reportcard.rc-lk .rc-lremark { padding: calc(var(--rc-v) * 1.2mm + 1mm) 3.2mm; }
+.mp-reportcard.rc-lk .rc-f { border-bottom-color: var(--rc-rule); }
+.mp-reportcard.rc-lk .rc-chip { color: var(--rc-ai); }
+
+/* tables in a style: quiet by default, each style below gives its own */
+.mp-reportcard.rc-lk .rc-tw { border: 0.3mm solid var(--rc-rule); background: rgba(255, 255, 255, 0.55); }
+.mp-reportcard.rc-lk .rc-t th, .mp-reportcard.rc-lk .rc-t td { border-color: var(--rc-rule); }
+.mp-reportcard.rc-lk .rc-t th { background: var(--rc-soft); color: var(--mp-ink); }
+.mp-reportcard.rc-lk .rc-fr td { background: var(--rc-soft); border-top-color: var(--mp-accent); }
+.mp-reportcard.rc-lk-r .rc-tw { border-radius: 3mm; overflow: hidden; }
+.mp-reportcard.rc-lk-r .rc-k { border-radius: 99mm; }
+.mp-reportcard.rc-lk .rc-k { border-color: var(--rc-rule); }
+.mp-reportcard.rc-lk .rc-srole { border-top-color: var(--mp-ink); }
+
+/* Editorial: fine rules, no boxes, small capitals over the columns */
+.mp-reportcard.mp-look-editorial .rc-head { border-bottom: 0.7mm solid var(--mp-ink); }
+.mp-reportcard.mp-look-editorial .rc-tw { border: 0; border-top: 0.9mm solid var(--mp-ink); border-bottom: 0.25mm solid var(--mp-ink); background: none; border-radius: 0; }
+.mp-reportcard.mp-look-editorial .rc-t th, .mp-reportcard.mp-look-editorial .rc-t td { border: 0; border-bottom: 0.2mm solid var(--rc-rule); }
+.mp-reportcard.mp-look-editorial .rc-t th { background: none; border-bottom: 0.25mm solid var(--mp-ink); font-size: 0.72em; letter-spacing: 0.07em; text-transform: uppercase; }
+.mp-reportcard.mp-look-editorial.rc-small .rc-t th, .mp-reportcard.mp-look-editorial.rc-land .rc-t th { letter-spacing: 0.02em; }
+.mp-reportcard.mp-look-editorial .rc-fr td { background: none; border-top: 0.25mm solid var(--mp-ink); border-bottom: 0; }
+.mp-reportcard.mp-look-editorial .rc-gr td { background: none; }
+.mp-reportcard.mp-look-editorial .rc-ltile .rc-tv { color: var(--mp-ink); }
+.mp-reportcard.mp-look-editorial .rc-k { border: 0; padding-left: 0; }
+.mp-reportcard.mp-look-editorial .rc-lremark { padding-left: 0; padding-right: 0; }
+.mp-reportcard.mp-look-editorial .rc-lremark .rc-lh, .mp-reportcard.mp-look-editorial .rc-key .rc-lh { padding-top: 0; border-top: 0; }
+
+/* Minimal: hairlines in ink, one colour for the grades */
+.mp-reportcard.mp-look-minimal .rc-head { border-bottom: 0.25mm solid var(--mp-ink); }
+.mp-reportcard.mp-look-minimal .rc-tw { border: 0; border-top: 0.25mm solid var(--mp-ink); border-bottom: 0.25mm solid var(--mp-ink); background: none; }
+.mp-reportcard.mp-look-minimal .rc-t th, .mp-reportcard.mp-look-minimal .rc-t td { border: 0; border-bottom: 0.2mm solid var(--rc-rule); }
+.mp-reportcard.mp-look-minimal .rc-t th { background: none; font-weight: 600; border-bottom: 0.4mm solid var(--mp-ink); }
+.mp-reportcard.mp-look-minimal .rc-fr td { background: none; border-top: 0.4mm solid var(--mp-ink); border-bottom: 0; }
+.mp-reportcard.mp-look-minimal .rc-gr td { background: none; }
+.mp-reportcard.mp-look-minimal .rc-ltile .rc-tv { font-weight: 600; }
+
+/* Marble: a double gold frame, carved capitals over the columns */
+.mp-reportcard.mp-look-marble .rc-head { border-bottom: 0.25mm solid var(--mp-accent); }
+.mp-reportcard.mp-look-marble .rc-tw { border: 0.9mm double var(--mp-accent); }
+.mp-reportcard.mp-look-marble .rc-t th { font-variant: small-caps; font-weight: 600; letter-spacing: 0.04em; }
+.mp-reportcard.mp-look-marble .rc-t th.rc-l { font-family: var(--mp-head-font); font-variant: normal; }
+.mp-reportcard.mp-look-marble .rc-fr td { border-top: 0.3mm solid var(--mp-accent); }
+
+/* Paper: soft dashed lines on warm paper */
+.mp-reportcard.mp-look-paper .rc-head { border-bottom: 0.3mm dashed var(--mp-muted); }
+.mp-reportcard.mp-look-paper .rc-tw { border: 0.3mm dashed var(--mp-muted); border-radius: 1.5mm; overflow: hidden; }
+.mp-reportcard.mp-look-paper .rc-t td { border-style: dashed; }
+.mp-reportcard.mp-look-paper .rc-t th { font-family: var(--mp-head-font); font-weight: 600; }
+
+/* Japanese: white space, thin ink lines, the colour in one small place */
+.mp-reportcard.mp-look-japanese .rc-head { border-bottom: 0.3mm solid var(--mp-ink); }
+.mp-reportcard.mp-look-japanese .rc-tw { border: 0; border-top: 0.3mm solid var(--mp-ink); border-bottom: 0.3mm solid var(--mp-ink); background: none; }
+.mp-reportcard.mp-look-japanese .rc-t th, .mp-reportcard.mp-look-japanese .rc-t td { border: 0; border-bottom: 0.2mm solid var(--rc-rule); }
+.mp-reportcard.mp-look-japanese .rc-t th { background: none; font-weight: 600; }
+.mp-reportcard.mp-look-japanese .rc-fr td { background: var(--mp-soft); border-top: 0; border-bottom: 0; }
+.mp-reportcard.mp-look-japanese .rc-gr td { background: none; }
+
+/* Colour pop: a thick outline, the colour over the columns, bright tiles */
+.mp-reportcard.mp-look-colour-pop .rc-head { border-bottom: 0.9mm dotted var(--mp-accent); }
+.mp-reportcard.mp-look-colour-pop .rc-tw { border: 0.6mm solid var(--mp-ink); border-radius: 3.5mm; overflow: hidden; background: #FFFFFF; }
+.mp-reportcard.mp-look-colour-pop .rc-t th { background: var(--mp-accent); color: var(--mp-accent-ink); border-color: var(--mp-accent); }
+.mp-reportcard.mp-look-colour-pop .rc-t th .rc-sub { color: inherit; opacity: 0.85; }
+.mp-reportcard.mp-look-colour-pop .rc-t tr:nth-child(odd) td { background: var(--mp-soft); }
+.mp-reportcard.mp-look-colour-pop .rc-fr td { background: #FFE9A8; border-top: 0.5mm solid var(--mp-ink); }
+.mp-reportcard.mp-look-colour-pop .rc-sum { padding: 0 1.3mm 1.3mm 0; }
+.mp-reportcard.mp-look-colour-pop .rc-ltile .rc-tv { color: var(--mp-accent-deep); }
+.mp-reportcard.mp-look-colour-pop .rc-lremark { margin-right: 1.3mm; margin-bottom: 1.3mm; }
+.mp-reportcard.mp-look-colour-pop .rc-k { border-radius: 99mm; }
+.mp-reportcard.mp-look-colour-pop.mp-decor-quiet .rc-tw, .mp-reportcard.mp-look-colour-pop.mp-decor-none .rc-tw { border-color: var(--mp-accent); }
+
+/* Notebook: a table on squared paper, the teacher's remark in handwriting, the tiles as sticky notes */
+.mp-reportcard.mp-look-notebook .rc-head { border-bottom: 0; }
+.mp-reportcard.mp-look-notebook .rc-tw { background: #FFFFFF; border: 0.35mm solid var(--mp-accent-deep); border-radius: 1.2mm; overflow: hidden; }
+.mp-reportcard.mp-look-notebook .rc-t th { background: #FFFFFF; color: var(--mp-accent-deep); border-bottom: 0.4mm solid var(--mp-accent); font-family: var(--mp-head-font); font-weight: 700; }
+.mp-reportcard.mp-look-notebook .rc-fr td { background: var(--mp-soft); border-top: 0.4mm solid var(--mp-accent-deep); }
+.mp-reportcard.mp-look-notebook .rc-lremark .rc-rtext { font-family: var(--mp-hand-font); font-size: 1.34em; line-height: 1.18; }
+.mp-reportcard.mp-look-notebook .rc-sum { padding-bottom: 0.9mm; }
+.mp-reportcard.mp-look-notebook .rc-info { padding: 1.5mm 2.5mm; background: #FFFFFF; border-radius: 1mm; }
+
+/* other scripts in a style: no capitals or letter spacing that break joined letters */
+.mp-reportcard.rc-lk.rc-plain .rc-lname, .mp-reportcard.rc-lk.rc-plain .rc-ltitle, .mp-reportcard.rc-lk.rc-plain .rc-lh, .mp-reportcard.rc-lk.rc-plain .rc-t th { letter-spacing: 0; text-transform: none; line-height: 1.4; }
+.mp-reportcard.rc-lk.rc-plain .rc-lremark .rc-rtext, .mp-reportcard.rc-lk.rc-plain .rc-lname, .mp-reportcard.rc-lk.rc-plain .rc-ltitle, .mp-reportcard.rc-lk.rc-plain .rc-lh, .mp-reportcard.rc-lk.rc-plain .rc-t th, .mp-reportcard.rc-lk.rc-plain .rc-tv { font-family: inherit; }
+.mp-reportcard.rc-lk.rc-plain .rc-lremark .rc-rtext { font-size: 1em; }
