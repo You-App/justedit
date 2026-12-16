@@ -785,6 +785,12 @@
 
     /* ---------- menus ---------- */
     var menus = [[dlB, dlMenu], [moreB, moreMenu], [addElB, addMenu]];
+    /* on a phone a menu is a sheet from the bottom: it gets a title and a labelled Close */
+    [[dlMenu, 'Download and print'], [moreMenu, 'More'], [addMenu, 'Add to the page']].forEach(function (p) {
+      var c = h('button', { class: 'btn ms-menu-close', text: 'Close' });
+      c.addEventListener('click', function () { menus.forEach(function (q) { if (q[1] === p[0]) openMenu(q[0], q[1], false); }); });
+      p[0].insertBefore(h('div', { class: 'ms-menu-top' }, [h('b', { text: p[1] }), c]), p[0].firstChild);
+    });
     function openMenu(b, m, on) {
       menus.forEach(function (p) { if (p[1] !== m || !on) { p[1].hidden = true; p[0].setAttribute('aria-expanded', 'false'); } });
       if (on) { m.hidden = false; b.setAttribute('aria-expanded', 'true'); }
@@ -998,7 +1004,7 @@
       drawP = lock(function () { return M.render(id, s, { fast: !!fast }); }).then(function (r) {
         /* the elements a person added are drawn on top of each page before it is shown */
         if (!extras.length) return r;
-        return needEls().then(function (E) { return E.prepare(extras); }).then(function () { return r; }, function () { return r; });
+        return needEls().then(function (E) { return tidy(E).prepare(extras); }).then(function () { return r; }, function () { return r; });
       }).then(show, function (e) {
         if (global.console) console.error(e);
         if (!last) waitSheet('These pages could not be drawn. Pick another template, or reload the page.', true);
@@ -1025,7 +1031,7 @@
       var carry = null;
       if (editing && !editing.node.closest('.mx')) { carry = { key: editing.node.getAttribute('data-ed'), text: edText(editing), raw: editing.raw }; endEdit(false); }
       last = r;
-      if (Els) Els.layer(r.pages, extras);
+      if (Els) Els.layer(r.pages, tidy(Els) && extras);
       r.pages.forEach(function (pg, i) {
         var inn = h('div', { class: 'ms-sheet-in' }, [pg]);
         frag.appendChild(h('div', { class: 'ms-sheet', 'data-n': String(i + 1), role: 'group', 'aria-label': 'Page ' + (i + 1) + ' of ' + r.pages.length }, [inn]));
@@ -1087,7 +1093,7 @@
         lock(function () { return M.render(id, box._spec, { thumb: true }); }).then(function (r) {
           var pg = r.pages[0];
           if (!pg || dead) return;
-          if (Els && box._extras && box._extras.length) { try { Els.layer([pg], box._extras); } catch (e) { /* the thumbnail shows the page without them */ } }
+          if (Els && box._extras && box._extras.length) { try { Els.layer([pg], Els.clean(box._extras)); } catch (e) { /* the thumbnail shows the page without them */ } }
           pg.setAttribute('aria-hidden', 'true');
           thumbs[box._key] = { node: pg, w: r.paper.w * PX, h: r.paper.h * PX };
           if (box.isConnected) placeThumb(box, thumbs[box._key]);
@@ -1859,6 +1865,8 @@
     function pickImage(o) { return part('picker').then(function (P) { return P.open(o || {}); }).catch(failed); }
 
     /* ---------- elements on the page ---------- */
+    var cleanRef = null;
+    function tidy(E) { if (cleanRef !== extras) { extras = E.clean(extras); cleanRef = extras; } return E; }
     function needEls() {
       if (Els) return Promise.resolve(Els);
       if (!elsJob) { elsJob = part('elements').then(function (E) { Els = E; return E; }); elsJob.catch(function () { elsJob = null; }); }
@@ -1868,7 +1876,7 @@
     function relayer() {
       if (!last || dead) return layerP;
       if (!Els && !extras.length) return layerP;
-      layerP = needEls().then(function (E) { return E.prepare(extras).then(function () { if (!dead && last) { E.layer(last.pages, extras); E.refresh(); } }); }).catch(noop);
+      layerP = needEls().then(function (E) { tidy(E); return E.prepare(extras).then(function () { if (!dead && last) { E.layer(last.pages, extras); E.refresh(); } }); }).catch(noop);
       return layerP;
     }
     function addElement(kind, props) { endEdit(true); return needEls().then(function (E) { return E.add(kind, props); }).catch(failed); }

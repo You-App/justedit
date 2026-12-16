@@ -76,7 +76,7 @@
     var top = 'st' + uid, bot = 'sb' + uid, serif = 'Georgia, "Times New Roman", serif';
     return sv('svg', { viewBox: '0 0 200 200', width: '100%', height: '100%', style: 'display:block;max-width:none;overflow:visible' }, [
       sv('defs', {}, [sv('path', { id: top, d: 'M 27 100 A 73 73 0 0 1 173 100', fill: 'none' }), sv('path', { id: bot, d: 'M 20 100 A 80 80 0 0 0 180 100', fill: 'none' })]),
-      sv('circle', { cx: 100, cy: 100, r: 96, fill: '#FFFFFF', stroke: c, 'stroke-width': 3.2 }),
+      sv('circle', { cx: 100, cy: 100, r: 96, fill: 'none', stroke: c, 'stroke-width': 3.2 }),
       sv('circle', { cx: 100, cy: 100, r: 90, fill: 'none', stroke: c, 'stroke-width': 0.9 }),
       sv('circle', { cx: 100, cy: 100, r: 58, fill: 'none', stroke: c, 'stroke-width': 1.4 }),
       sv('circle', { cx: 100, cy: 100, r: 54.500, fill: 'none', stroke: c, 'stroke-width': 0.6, 'stroke-dasharray': '1.2 2.4' }),

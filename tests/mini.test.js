@@ -841,6 +841,14 @@ cases['shell+: a saved copy and a settings file carry the elements, and a file i
   const ex = (await state(page)).extras;
   h.assert(ex.length === 2 && ex[0].props.size === 96 && /^#[0-9A-F]{6}$/.test(ex[0].props.color) && ex[0].props.evil === undefined && typeof ex[1].x === 'number', 'unknown kinds go, values are held to their ranges (' + JSON.stringify(ex).slice(0, 160) + ')');
   h.assert.equal(await page.locator('.ms-sheet .mp-extras script').count(), 0, 'markup in an element is only ever a picture, never live');
+  /* what is kept on the device is cleaned as well: a broken list still opens */
+  await page.goto(base + '/404.html', { waitUntil: 'load' });
+  await page.evaluate(() => { const k = 'le-mini-demo', d = JSON.parse(localStorage.getItem(k)); d.extras = [{ kind: 'image' }, { kind: 'qr', props: null, x: 'a', w: -5 }, 7, null, { kind: 'seal', props: { name: 12 } }]; localStorage.setItem(k, JSON.stringify(d)); });
+  await page.goto(base + DEMO, { waitUntil: 'networkidle' });
+  await page.evaluate(() => window.LEMiniLab.ready.then(() => window.LEMiniLab.flush()));
+  const kept = (await state(page)).extras;
+  h.assert(kept.length === 3 && kept.every((e) => e.w >= 2 && e.props && typeof e.id === 'string'), 'a list from storage is cleaned before it is drawn (' + JSON.stringify(kept).slice(0, 160) + ')');
+  h.assert.equal(await page.locator('.ms-sheet .mp-extras > .mx').count(), 3, 'and drawn');
   h.assert.noErrors(page);
 };
 
@@ -863,6 +871,7 @@ cases['shell+: phones 320 to 430: page in view, sheets, 44 px targets, 16 px inp
     h.assert(seen, tag + 'the page is still on screen after scrolling the settings');
     /* targets and inputs */
     for (const f of ['Layout', 'Look', 'Paper']) await page.click('.ms-fold-h[data-k="fold:' + f + '"]');
+    await page.waitForTimeout(300);   /* a pressed button is drawn a little smaller for a moment */
     const small = await page.evaluate(() => { const bad = []; document.querySelectorAll('.ms button, .ms a, .ms input, .ms textarea').forEach((n) => { if (n.offsetParent === null || n.type === 'file' || /ms-pick|ms-zb|ms-brand|ms-about-link/.test(n.className)) return; const r = n.getBoundingClientRect(); if (r.width && r.height < 43.5) bad.push((n.className || n.tagName) + ' ' + Math.round(r.height)); }); return [...new Set(bad)]; });
     h.assert.equal(small.join(', '), '', tag + 'every control is at least 44 px tall');
     const tiny = await page.evaluate(() => [...document.querySelectorAll('.ms input, .ms textarea')].filter((n) => n.offsetParent !== null && !/range|color|file/.test(n.type) && parseFloat(getComputedStyle(n).fontSize) < 16).length);
