@@ -15,7 +15,8 @@
 <body class="ms-body">
 <a class="skip" href="#ms-stage">Skip to the pages</a>
 <h1 class="ms-sr">Fixture maker</h1>
-<!-- Development and test page for the studio (docs/MINIAPPS.md). Not shipped. ?app=<id> mounts a real app instead of the fixture. -->
+<!-- Development and test page for the studio (docs/MINIAPPS.md). Not shipped. ?app=<id> mounts a real app instead of the fixture;
+     ?app=demo mounts demo.js, which shows the wizard, the profile, the AI import and typing on the page. -->
 <div class="ms" id="ms" data-app="fixture" data-state="loading"></div>
 <script>(function(){var a=new URLSearchParams(location.search).get('app');if(a&&/^[a-z]{2,20}$/.test(a))document.getElementById('ms').setAttribute('data-app',a);})();</script>
 <script src="../../assets/js/app.js"></script>
@@ -23,6 +24,7 @@
 <script src="../../assets/js/le-fonts-originals.js" defer></script>
 <script src="../../assets/js/le-mini.js" defer></script>
 <script src="fixture.js" defer></script>
+<script src="demo.js" defer></script>
 <script src="../../assets/js/le-mini-studio.js" defer></script>
 </body>
 </html>

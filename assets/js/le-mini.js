@@ -373,6 +373,9 @@
         paper: pp, fast: !!opts.fast, thumb: !!opts.thumb, maxPages: opts.thumb ? 1 : clamp(num(def.maxPages, 60), 1, 200), M: api, el: el, svg: svg,
         /* look: the design style of this spec (an entry of LE.mini.STYLES), or null for the app's own design. */
         look: lk,
+        /* edit(node, path, { lines, max }): marks text the studio lets a person change on the page itself (docs/MINIAPPS.md,
+           "Edit on the page"); outside the studio it only sets attributes, so pages and checks are the same. */
+        edit: function (n, path, o) { if (n && n.setAttribute && path != null && path !== '') { n.setAttribute('data-ed', String(path)); if (o && o.lines) n.setAttribute('data-ed-lines', ''); if (o && o.max) n.setAttribute('data-ed-max', String(o.max)); } return n; },
         page: function (o) {
           o = o || {};
           if (!lk) return page(pp, { cls: cls + (o.cls ? ' ' + o.cls : ''), pad: o.pad, bg: o.bg, accent: o.accent || s.accent, label: o.label });
