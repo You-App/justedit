@@ -311,4 +311,39 @@ cases['studio: opening another template keeps the person\'s own date; the school
   await page.context().close();
 };
 
+cases['styles: Watercolour washes and the Japanese ink circle never sit behind the days, the day names or the headings'] = async ({ browser, base, h }) => {
+  const page = await lab(browser, base, h);
+  const r = await page.evaluate(async () => {
+    const M = window.LE.mini, def = M.get('calendar'), out = [], full = [];
+    const tpls = ['clean-wall', 'photo-family', 'colour-block', 'birthday-calendar', 'school-year', 'academic-poster', 'desk-quarter', 'planner-strip', 'roster-list'];
+    const SEL = '.cal-hd-line, .cal-hd-over, .cal-hd-sub, .cal-dn, .cal-g, .cal-yg, .cal-lc, .cal-strip-l, .cal-strip-r, .cal-mini, .cal-dl, .cal-q-hd, .cal-q-name, .cal-notes';
+    for (const look of ['watercolour', 'japanese']) {
+      for (const id of tpls) {
+        for (const orientation of ['portrait', 'landscape']) {
+          const s = M.templateSpec(def, id);
+          Object.assign(s, M.lookPatch(def, s, look), { orientation, decor: 'full' });
+          const res = await M.render('calendar', s, { thumb: true });
+          const pg = res.pages[0], tag = look + ' ' + id + ' ' + orientation + ': ';
+          M.sandbox().appendChild(pg);
+          if (pg.classList.contains('mp-decor-full')) full.push(look + ' ' + id + ' ' + orientation);
+          const motifs = [...pg.querySelectorAll('.mp-decor img, .mp-decor .mp-decor-box')].map((n) => n.getBoundingClientRect()).filter((q) => q.width > 20 && q.height > 20);
+          const mm = pg.getBoundingClientRect().width / Number(pg.style.getPropertyValue('--mp-w'));
+          pg.querySelectorAll(SEL).forEach((n) => {
+            const q = n.getBoundingClientRect();
+            motifs.forEach((m) => {
+              const w = Math.min(q.right, m.right) - Math.max(q.left, m.left), hh = Math.min(q.bottom, m.bottom) - Math.max(q.top, m.top);
+              if (w > mm && hh > mm) out.push(tag + n.className.split(' ')[0] + ' is under a motif');
+            });
+          });
+          pg.remove();
+        }
+      }
+    }
+    return { out: [...new Set(out)], full };
+  });
+  h.assert.equal(r.out.slice(0, 12).join('\n'), '', r.out.length + ' overlaps');
+  h.assert(r.full.includes('japanese photo-family portrait'), 'Japanese keeps its full look where the photo covers the circle: ' + r.full.join());
+  h.assert(!r.full.some((x) => /^watercolour/.test(x)), 'Watercolour draws its light version on a calendar');
+};
+
 module.exports = cases;
