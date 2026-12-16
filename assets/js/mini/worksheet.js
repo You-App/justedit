@@ -1077,6 +1077,8 @@
         var marked = /^\s*(?:>\s*)?#{1,6}\s/.test(raw) || /^\s*\*\*[^*]+\*\*\s*:?\s*$/.test(raw) || /^\s*__[^_]+__\s*:?\s*$/.test(raw);
         var line = stripQuote(raw), plain = unmark(line);
         if (/^\|?\s*:?-{2,}/.test(plain) || /^[-=*_]{3,}$/.test(plain)) continue;
+        /* a table's header row: | Column A | Column B | */
+        if (/^\|.*\|$/.test(plain) && cells(plain).every(function (c) { return !c || /^(?:column|col\.?)\s*[a-z0-9]?$|^(?:a|b|left|right|word|words|meaning|term|definition|question|answer|statement|no\.?|#)$/i.test(c); })) continue;
         if (/^(?:answer key|answers|key|solutions?|उत्तर कुंजी|उत्तरमाला)\s*[:：]?\s*$/i.test(plain.replace(/^[\s*#>:.\-–—]+/, ''))) break;
         if ((m = /^(?:worksheet\s+)?title\s*[:\-–]\s*(.+)$/i.exec(plain)) || (m = /^शीर्षक\s*[:\-–]\s*(.+)$/.exec(plain))) { got.title = m[1].trim(); continue; }
         if ((m = /^(?:instructions?|directions?|निर्देश)\s*[:\-–]\s*(.+)$/i.exec(plain))) { got.instruction = m[1].trim(); continue; }
@@ -1093,7 +1095,7 @@
           continue;
         }
         /* "Answer: c" under a question */
-        if (last && (m = /^(?:ans(?:wer)?|correct answer|right answer|उत्तर)\s*[:.\-–]\s*(.+)$/i.exec(unmark(un.t)))) {
+        if (last && ((m = /^(?:ans(?:wer)?|correct answer|right answer|उत्तर)\s*[:.\-–]\s*(.+)$/i.exec(unmark(un.t))) || (cur.type !== 'choice' && (m = /^a\s*:\s*(.+)$/i.exec(unmark(un.t)))))) {
           var ansT = m[1].trim(), k;
           if (cur.type === 'choice' && (k = /^\(?([a-fA-F])\)?[.)]?(?:\s+(.*))?$/.exec(ansT))) { var at = k[1].toLowerCase().charCodeAt(0) - 97; ansT = last.opts[at] || (k[2] ? k[2].trim() : k[1]); }
           if (cur.type === 'tf') ansT = tfAnswer(ansT);
@@ -1101,9 +1103,13 @@
           continue;
         }
         if (cur && cur.type === 'choice' && last && last.opts.length < 6 && (m = /^\(?([a-fA-F])[).]\s+(.+)$/.exec(unmark(line).replace(/^[-*•]\s+/, ''))) && m[1].toLowerCase().charCodeAt(0) - 97 === last.opts.length) {
-          var ot = m[2].trim(), st = /\s*(?:\*+|\(correct\)|✓|✔)\s*$/i.exec(ot);
-          if (st) { ot = ot.slice(0, st.index).trim(); last.a = ot; }
-          last.opts.push(ot);
+          /* one option on the line, or all of them: (a) the sea (b) the sky (c) ... */
+          var row = inlineOpts(m[0]), list = row && !row.q && !last.opts.length ? row.opts : [m[2]];
+          list.forEach(function (o) {
+            var ot = o.trim(), st = /\s*(?:\*+|\(correct\)|✓|✔)\s*$/i.exec(ot);
+            if (st) { ot = ot.slice(0, st.index).trim(); last.a = ot; }
+            if (ot && last.opts.length < 6) last.opts.push(ot);
+          });
           continue;
         }
         if (!cur) {

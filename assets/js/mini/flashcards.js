@@ -91,6 +91,8 @@
         var l = unmark(raw);
         if (/^\|?\s*:?-{2,}/.test(l) || /^[-=*_]{3,}$/.test(l)) continue;
         if ((m = /^(?:title|set name|set)\s*[:\-–]\s*(.+)$/i.exec(l))) { title = m[1].trim(); continue; }
+        /* a heading line (markdown or all in bold): before the first card it names the set, later it is skipped */
+        if (/^\s*(?:#{1,6}\s|\*\*[^*|]+\*\*\s*:?\s*$|__[^_|]+__\s*$)/.test(raw)) { if (!out.length && !title) title = l.replace(/^(?:flash\s?cards?|cards?)\s*(?:on|about|[:\-–])\s*/i, '').replace(/[:：]\s*$/, ''); continue; }
         /* "Front: x" then "Back: y", or "Q: x" then "A: y" */
         if ((m = /^(?:\d{1,3}\s*[.)]\s*)?(?:front|term|word|question|q)\s*\d*\s*[:\-–]\s*(.+)$/i.exec(l)) && !/\|/.test(l)) {
           var inline = /^(.*?)\s+(?:back|definition|meaning|answer|a)\s*[:\-–]\s*(.+)$/i.exec(m[1]);
@@ -355,7 +357,7 @@
     if (text) {
       var long = isLong(text, back), tall = TALL.test(text + note);
       box = env.el('div', 'fc-txt' + (long ? ' fc-long' : '') + (spec.upper && !long ? ' fc-upper' : '') + (tall ? ' fc-tall' : ''));
-      box.appendChild(edit(env.el('div', 'fc-w', text), at + tKey, { lines: true, max: back ? 600 : 300 }));
+      box.appendChild(edit(env.el('div', 'fc-w', text), at + tKey, { lines: back || text.indexOf('\n') >= 0, max: back ? 600 : 300 }));
       if (note) box.appendChild(edit(env.el('div', 'fc-note', note), at + nKey, { max: 80 }));
       ctx.fits.push({ box: box, kind: long ? 'long' : 'main', group: (back ? 'b' : 'f') + (long ? 'l' : 'm') });
     }
