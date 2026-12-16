@@ -62,3 +62,62 @@
 .mp-flashcards .fc-rules svg { width: 100%; height: 100%; }
 .mp-flashcards .fc-fill { flex: 1 1 0; min-height: 0; }
 .mp-flashcards .fc-foot { flex: none; height: 4mm; margin-top: 1mm; font-size: 7pt; line-height: 4mm; font-weight: 400; color: var(--mp-muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- design styles: each card is dressed, the sheet keeps its margins ----------
+   The page has the style's classes and variables (decoration "none"), so these rules dress .fc-face. */
+.mp-flashcards.mp-look .fc-face { border-radius: 0; }
+.mp-flashcards.mp-look .fc-txt { font-family: var(--mp-head-font); }
+.mp-flashcards.mp-look .fc-txt.fc-long, .mp-flashcards.mp-look .fc-note, .mp-flashcards.mp-look .fc-foot, .mp-flashcards.mp-look .fc-strip { font-family: var(--mp-body-font); }
+.mp-flashcards.mp-look .fc-tag, .mp-flashcards.mp-look .fc-bandname, .mp-flashcards.mp-look .fc-num { font-family: var(--mp-head-font); }
+.mp-flashcards .fc-motif { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; }
+.mp-flashcards .fc-dressed > :not(.fc-motif):not(.fc-enso):not(.fc-seal) { position: relative; }
+.mp-flashcards .fc-enso { position: absolute; left: 50%; top: 50%; width: 56%; height: auto; max-width: none; transform: translate(-50%, -54%); opacity: 0.1; pointer-events: none; }
+.mp-flashcards .fc-seal { position: absolute; right: 2mm; bottom: 2mm; pointer-events: none; }
+
+/* Colour pop: a thick outline, a sunny shadow and confetti */
+.mp-flashcards.mp-look-colour-pop .fc-face { border: 0.6mm solid var(--mp-ink); border-radius: 4mm; box-shadow: 1mm 1mm 0 #FFC83D; background: #FFFFFF; }
+.mp-flashcards.mp-look-colour-pop .fc-front { background: var(--fc-soft); }
+.mp-flashcards.mp-look-colour-pop .fc-txt { color: var(--fc-ct); }
+.mp-flashcards.mp-look-colour-pop .fc-txt.fc-long { color: var(--mp-ink); }
+.mp-flashcards.mp-look-colour-pop .fc-tag { border-radius: 99mm; }
+
+/* Comic: a black outline and shadow, halftone dots, a pale yellow back */
+.mp-flashcards.mp-look-comic .fc-face { border: 0.7mm solid #141414; border-radius: 1mm; box-shadow: 1.1mm 1.1mm 0 #141414; background: #FFFFFF; }
+.mp-flashcards.mp-look-comic .fc-back { background: #FFF4BF; }
+.mp-flashcards.mp-look-comic .fc-front .fc-txt { color: var(--fc-ct); letter-spacing: 0.03em; }
+.mp-flashcards.mp-look-comic .fc-back .fc-txt { font-family: var(--mp-body-font); font-weight: 700; }
+.mp-flashcards.mp-look-comic .fc-txt.fc-long { color: var(--mp-ink); letter-spacing: 0; font-weight: 400; }
+.mp-flashcards.mp-look-comic .fc-tag { border-radius: 0; border: 0.4mm solid #141414; background: #FFD21F; color: #141414; }
+
+/* Gradient: soft colour clouds, round corners */
+.mp-flashcards.mp-look-gradient .fc-face { border-radius: 5mm; background-image: linear-gradient(140deg, var(--fc-soft) 0%, #FFFFFF 55%, var(--fc-soft2, #F3EEFF) 100%); border: 0.25mm solid var(--fc-edge); }
+.mp-flashcards.mp-look-gradient .fc-txt { color: var(--fc-ct); letter-spacing: -0.015em; }
+.mp-flashcards.mp-look-gradient .fc-txt.fc-long { color: var(--mp-ink); letter-spacing: 0; }
+
+/* Japanese: white space, a hairline, an ink circle and a red seal */
+.mp-flashcards.mp-look-japanese .fc-face { border: 0.25mm solid var(--mp-line); background: #FFFFFF; }
+.mp-flashcards.mp-look-japanese .fc-txt { color: var(--mp-ink); font-weight: 600; }
+.mp-flashcards.mp-look-japanese .fc-tag { border-radius: 0.8mm; }
+
+/* Origami: folded paper, a turned corner and facets */
+.mp-flashcards.mp-look-origami .fc-face { background: #F5F2EC; }
+.mp-flashcards.mp-look-origami .fc-back { background: #FFFFFF; border: 0.25mm solid #D3D8E0; }
+.mp-flashcards.mp-look-origami .fc-face::after { content: ""; position: absolute; top: 0; right: 0; width: 0; height: 0; border-style: solid; border-width: 0 6mm 6mm 0; border-color: transparent #FFFFFF #D3D8E0 transparent; }
+.mp-flashcards.mp-look-origami .fc-txt { color: var(--mp-ink); letter-spacing: 0.02em; }
+.mp-flashcards.mp-look-origami .fc-tag { border-radius: 0; }
+
+/* Minimal: one hairline and one bar */
+.mp-flashcards.mp-look-minimal .fc-face { border: 0.25mm solid var(--mp-ink); background: #FFFFFF; }
+.mp-flashcards.mp-look-minimal .fc-txt { color: var(--mp-ink); letter-spacing: -0.02em; }
+.mp-flashcards.mp-look-minimal .fc-tag { border-radius: 0; }
+
+/* Notebook: squared paper with a red margin */
+.mp-flashcards.mp-look-notebook .fc-face { border: 0.25mm solid #B9CCE8; border-radius: 1mm; background-color: #FFFFFF; background-image: linear-gradient(90deg, transparent 5.2mm, #E58C86 5.2mm, #E58C86 5.5mm, transparent 5.5mm), linear-gradient(#DCE6F5 0.2mm, transparent 0.2mm), linear-gradient(90deg, #DCE6F5 0.2mm, transparent 0.2mm); background-size: 100% 100%, 5mm 5mm, 5mm 5mm; padding-left: calc(var(--fc-p, 3mm) + 4mm); }
+.mp-flashcards.mp-look-notebook .fc-txt { color: var(--fc-ct); }
+.mp-flashcards.mp-look-notebook .fc-txt.fc-long { color: var(--mp-ink); }
+.mp-flashcards.mp-look-notebook .fc-tag { border-radius: 1mm; }
+
+/* Watercolour: loose washes in two corners */
+.mp-flashcards.mp-look-watercolour .fc-face { border-radius: 3mm; background: #FFFFFF; border: 0.25mm solid var(--fc-edge); }
+.mp-flashcards.mp-look-watercolour .fc-txt { color: var(--fc-ct); font-weight: 400; }
+.mp-flashcards.mp-look-watercolour .fc-txt.fc-long { color: var(--mp-ink); }
