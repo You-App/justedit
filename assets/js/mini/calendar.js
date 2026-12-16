@@ -1268,6 +1268,8 @@
     wizard: WIZARD,
     ai: AI,
     carry: carry,
+    /* the school profile card and wizard step only for a school or college calendar */
+    profileWhen: function (s) { return !!s.school; },
     title: function (s) { return 'Calendar ' + yearLabel(monthsOf(s)); },
     render: render
   });

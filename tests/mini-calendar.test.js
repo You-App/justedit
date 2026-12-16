@@ -284,4 +284,31 @@ cases['studio: the wizard walks through the calendar and the page is typed on, a
   }
 };
 
+cases['studio: opening another template keeps the person\'s own date; the school profile card shows only on a school calendar'] = async ({ browser, base, h }) => {
+  const page = await h.open(browser, base, '/scripts/mini/studio-dev.html?app=calendar', 'desktop');
+  await page.waitForFunction(() => window.LEMiniLab);
+  await page.evaluate(() => window.LEMiniLab.ready.then(() => window.LEMiniLab.flush()));
+  await page.waitForSelector('.ms[data-state="ready"] .ms-sheet .mp-page');
+  const card = () => page.evaluate(() => !!document.querySelector('.ms-qcard-ico') && /school profile|Your school/i.test(document.querySelector('.ms-quick, .ms-right').textContent));
+  const first = await page.evaluate(() => window.LEMiniLab.state().spec.school);
+  h.assert(!first, 'the first calendar is a family one');
+  h.assert(!(await card()), 'a family calendar does not offer the school profile');
+  /* the person adds a date of their own, then opens another template */
+  await page.evaluate(() => { const L = window.LEMiniLab, s = L.state().spec; const d = (s.dates || []).concat([{ date: '2027-03-12', label: 'Rohan turns nine', kind: 'birthday', yearly: true }]); return L.set ? L.set({ dates: d }) : null; });
+  await page.evaluate(() => window.LEMiniLab.flush());
+  const before = await page.evaluate(() => (window.LEMiniLab.state().spec.dates || []).some((d) => d.label === 'Rohan turns nine'));
+  h.assert(before, 'the date was added (LEMiniLab.set exists)');
+  const other = await page.evaluate(() => { const L = window.LEMiniLab, cards = [...document.querySelectorAll('.ms-left .ms-card')]; const c = cards.find((x) => x.getAttribute('data-card') === 't:clean-wall'); c.querySelector('.ms-pick').click(); return c.getAttribute('data-card'); });
+  await page.evaluate(() => new Promise((r) => setTimeout(r, 300)).then(() => window.LEMiniLab.flush()));
+  const after = await page.evaluate(() => (window.LEMiniLab.state().spec.dates || []).some((d) => d.label === 'Rohan turns nine'));
+  h.assert(after, 'the person\'s date moved to ' + other);
+  /* a school calendar offers the profile */
+  await page.evaluate(() => document.querySelector('.ms-left .ms-card[data-card="t:school-year"] .ms-pick').click());
+  await page.evaluate(() => new Promise((r) => setTimeout(r, 300)).then(() => window.LEMiniLab.flush()));
+  h.assert(await page.evaluate(() => window.LEMiniLab.state().spec.school), 'a school template is a school calendar');
+  h.assert(await page.waitForFunction(() => /school profile/i.test((document.querySelector('.ms-right') || document.body).textContent), null, { timeout: 5000 }).then(() => true, () => false), 'a school calendar offers the school profile');
+  h.assert.noErrors(page);
+  await page.context().close();
+};
+
 module.exports = cases;

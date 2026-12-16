@@ -915,8 +915,10 @@
       markLibrary();
     }
     /* A template opens with the school's own name, logo and colours when a profile is saved: new work starts filled in. */
+    /* def.profileWhen(spec): the profile belongs on these pages (a school calendar, not a family one). Without it, always. */
+    function profileOn(s) { try { return !!(def && def.profile) && (typeof def.profileWhen !== 'function' || !!def.profileWhen(s || spec)); } catch (e) { return !!(def && def.profile); } }
     function withProfile(s) {
-      if (!def.profile || !profileHas()) return s;
+      if (!profileOn(s) || !profileHas()) return s;
       var p = profilePatch(def, s), keys = Object.keys(p);
       if (!keys.length) return s;
       s = clone(s);
@@ -926,9 +928,13 @@
     function useTemplate(tid, quiet) {
       var t = def.templates.filter(function (x) { return x.id === tid; })[0];
       if (!t) return false;
-      var plain = M.templateSpec(def, tid), next = quiet ? plain : withProfile(plain);
+      var plain = M.templateSpec(def, tid), next = quiet ? plain : withProfile(plain), carried = false;
+      /* def.carry(prev, next, { from, to }): what the person made themselves (their dates, their photos) moves to the new template */
+      if (!quiet && spec && typeof def.carry === 'function') {
+        try { var kept = def.carry(clone(spec), clone(next), { from: tpl, to: tid }); if (kept && typeof kept === 'object' && !same(kept, next)) { next = M.clean(def, kept); carried = true; } } catch (e) { /* the template as it is */ }
+      }
       swap(next, tid);
-      if (!quiet) say(t.name + ' opened' + (next !== plain ? ' with your ' + profileNoun() + ' profile' : '') + '. Undo brings your pages back.');
+      if (!quiet) say(t.name + ' opened' + (carried ? ' with your own changes kept' : next !== plain ? ' with your ' + profileNoun() + ' profile' : '') + '. Undo brings your pages back.');
       return true;
     }
     resetB.addEventListener('click', function () {
@@ -1972,7 +1978,7 @@
 
     /* ---------- the profile, and the short cuts at the top of the settings ---------- */
     function useProfile(quiet) {
-      if (!def || !def.profile) return false;
+      if (!def || !profileOn()) return false;
       var p = profilePatch(def, spec);
       if (!Object.keys(p).length) { if (!quiet) say('Your ' + profileNoun() + ' profile is already on these pages.'); return false; }
       patch(p, { force: true });
@@ -1982,7 +1988,7 @@
     function openProfile() {
       return part('profile').then(function (P) { return P.open(); }).then(function (saved) {
         quickSig = '';
-        if (saved && def && def.profile) useProfile(true);
+        if (saved && def && profileOn()) useProfile(true);
         drawQuick();
         return saved;
       }).catch(failed);
@@ -1995,11 +2001,11 @@
     function drawQuick() {
       if (!def || !spec) return;
       var p = profileGet(), has = profileHas(p), noun = profileNoun(p), cr = usedCredits();
-      var sigq = JSON.stringify([p, !!def.profile, !!def.ai, has && def.profile ? Object.keys(profilePatch(def, spec, p)).length : 0, cr, !!M.images.url(p.logo)]);
+      var sigq = JSON.stringify([p, profileOn(), !!def.ai, has && profileOn() ? Object.keys(profilePatch(def, spec, p)).length : 0, cr, !!M.images.url(p.logo)]);
       if (sigq === quickSig) return;
       quickSig = sigq;
       quickBox.textContent = '';
-      if (def.profile) {
+      if (profileOn()) {
         var logo = p.logo && M.images.url(p.logo), pending = has && Object.keys(profilePatch(def, spec, p)).length > 0;
         var ico = h('span', { class: 'ms-qcard-ico' }, [logo ? h('img', { src: logo, alt: '', 'data-noskel': true }) : icon('school')]);
         var useB = has ? h('button', { class: 'btn ms-btn ms-useprofile' + (pending ? ' btn-primary' : ''), text: 'Use my ' + noun + ' profile' }) : null;
@@ -2045,7 +2051,7 @@
       var list = Array.isArray(def.wizard) && def.wizard.length ? def.wizard.slice() : null;
       if (!list) {
         list = [];
-        if (def.profile) list.push({ id: 'profile', kind: 'profile', title: 'Your school' });
+        if (def.profile) list.push({ id: 'profile', kind: 'profile', title: 'Your school', when: function (sp) { return profileOn(sp); } });
         if (def.templates.length > 1) list.push({ id: 'template', kind: 'template', title: 'Pick a starting point' });
         if (looks().length) list.push({ id: 'style', kind: 'style', title: 'Choose a design style' });
         var groups = [];
