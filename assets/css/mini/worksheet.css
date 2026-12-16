@@ -216,3 +216,6 @@
 .mp-worksheet.mp-look-watercolour .ws-sec { font-weight: 400; }
 .mp-worksheet.mp-look-paper .ws-bank { border-style: dashed; }
 .mp-worksheet.mp-look-watercolour .ws-title, .mp-worksheet.mp-look-japanese .ws-title { line-height: 1.36; }
+/* Watercolour: the wash behind the heading is painted lightly, so it never fights the title; the one at the foot too */
+.mp-worksheet.mp-look-watercolour .mp-decor-under > .mp-decor-box:nth-child(1) { opacity: 0.35; }
+.mp-worksheet.mp-look-watercolour .mp-decor-under > .mp-decor-box:nth-child(3) { opacity: 0.6; }
