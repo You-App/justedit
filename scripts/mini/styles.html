@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<title>Mini app design styles (development tool)</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../../assets/css/mini-pages.css">
+<style>
+  body { margin: 0; padding: 16px; background: #D9D6D0; font: 14px system-ui, sans-serif; }
+  #out { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  #out figure { margin: 0; }
+  #out figcaption { margin: 0 0 6px; font: 600 14px system-ui, sans-serif; color: #17131F; }
+  #out .mp-page { box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+</style>
+</head>
+<body>
+<div id="out"></div>
+<script src="../../assets/js/le-fonts.js"></script>
+<script src="../../assets/js/le-fonts-originals.js"></script>
+<script src="../../assets/js/le-mini.js"></script>
+<script src="styles-demo.js"></script>
+<script>
+/* Development tool for the design styles (docs/MINIAPPS.md, "Design styles"): the demo page in any style, at its real
+   size. Not shipped. By hand: styles.html?look=comic&paper=letter&orientation=landscape&decor=quiet (no look: every style).
+   scripts/build-mini-styles.js and tests/mini-styles.test.js drive it through window.StylesLab. */
+(function () {
+  'use strict';
+  var M = LE.mini, out = document.getElementById('out');
+  function spec(o) {
+    var st = M.style(o.look || ''), s = { look: st ? st.id : '', accent: o.accent || (st ? st.palette.accent : '#3D4DB7') };
+    ['paper', 'orientation', 'decor', 'title', 'second', 'school', 'note', 'label'].forEach(function (k) { if (o[k]) s[k] = o[k]; });
+    if (o.compact) s.compact = true;
+    if (o.questions) s.questions = o.questions;
+    return s;
+  }
+  window.StylesLab = {
+    spec: spec,
+    /* show({ look, paper, orientation, decor, accent, compact }) → { pages, ms }; the pages get ids pg-1, pg-2, ... */
+    show: function (o) {
+      o = o || {};
+      if (!o.keep) out.textContent = '';
+      var t = performance.now();
+      return M.render('styledemo', spec(o)).then(function (r) {
+        var ms = Math.round(performance.now() - t), fig = document.createElement('figure'), cap = document.createElement('figcaption');
+        cap.textContent = (o.look || 'plain') + '  ·  ' + r.paper.name + (r.paper.landscape ? ' landscape' : '') + '  ·  ' + (r.spec.decor) + '  ·  ' + ms + ' ms';
+        fig.appendChild(cap);
+        r.pages.forEach(function (p, i) { p.id = 'pg-' + (o.keep ? (o.look || 'plain') + '-' : '') + (i + 1); fig.appendChild(p); });
+        out.appendChild(fig);
+        return Promise.all(r.pages.map(function (p) { return M.lookReady(p); })).then(function () { return document.fonts.ready; }).then(function () { return { pages: r.pages.length, ms: ms }; });
+      });
+    }
+  };
+  var q = new URLSearchParams(location.search), base = { paper: q.get('paper') || '', orientation: q.get('orientation') || '', decor: q.get('decor') || '', accent: q.get('accent') || '', compact: q.has('compact') };
+  if (q.has('look')) window.StylesLab.show(Object.assign({ look: q.get('look') }, base));
+  else if (!q.has('idle')) M.STYLES.reduce(function (job, s) { return job.then(function () { return window.StylesLab.show(Object.assign({ look: s.id, keep: true }, base)); }); }, Promise.resolve());
+})();
+</script>
+</body>
+</html>

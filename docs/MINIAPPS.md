@@ -166,3 +166,131 @@ that overflow or break, not pages that are ugly.
 - Print (the browser's print dialog at the exact paper size, sharp text, "Save as PDF" there), Download PDF and
   Download pictures (pages drawn to pictures on the device), and a settings file to share or keep.
 - Storage: `localStorage` `le-mini-<id>` (the last spec) and `le-mini-<id>-saved`; chosen photos in IndexedDB.
+
+## Design styles
+
+A design style is a whole look for a page: two or three faces, a palette, and a decoration layer drawn behind the
+content. A person picks one in the studio; the choice is the shared spec key `look` (`''` is the app's own design).
+Styles are never forced on an app: an app opts in, and lists only the ones that suit it.
+
+| Path | What |
+|---|---|
+| `assets/js/le-mini.js` | `LE.mini.STYLES` (the catalogue: all a picker needs), `look` in `clean`, `env.look`, `env.page({ decor })`, `lookFonts`, `lookPatch`, `lookReady`. |
+| `assets/js/le-mini-styles.js`, `assets/css/mini-styles.css` | What a style does to a page: variables, margin, the `.mp-decor` layer, the helper classes. Fetched the first time a page uses a style, so an app that uses none pays nothing. |
+| `assets/img/mini-styles/` | `<id>.webp` (the picker's preview, 240 x 170, under 20 KB), `tex-*.webp` and `art-*.webp` (paper, marble, the ink circle and stroke, the washes; each under 60 KB). |
+| `scripts/build-mini-styles.js` | Makes every picture in that folder from code (our own art, fixed seeds), and takes review screenshots. |
+| `scripts/mini/styles-demo.js`, `styles.html`, `styles-studio.html` | The demo app (the reference for using a style), a page that shows it in any style, and the same in the studio. Not shipped. |
+| `tests/mini-styles.test.js` | The checks. |
+
+### The catalogue
+
+`LE.mini.STYLES` is a list of `{ id, name, group, note, preview, fonts: { head: [family, weight], body: [family, weight],
+hand?: [family, weight] }, palette: { paper, ink, muted, accent, soft, line }, ink: 'light' | 'colour' }`. `preview` is a
+path from the site root (`LE.mini.root + style.preview`). `ink: 'colour'` means the full decoration prints a lot of
+colour: say "Uses more ink" beside it. `LE.mini.style(id)` finds one; `LE.mini.styles(def)` lists the ones an app offers.
+
+| id | Name | Group | Faces (head, body, hand) | Ink |
+|---|---|---|---|---|
+| `colour-pop` | Colour pop | Playful | Fredoka 600, Nunito, Gochi Hand | colour |
+| `comic` | Comic | Playful | Bangers, Comic Neue, Permanent Marker | colour |
+| `notebook` | Notebook | Playful | Kalam 700, Nunito, Caveat | light |
+| `editorial` | Editorial | Classic | Playfair Display 800, Newsreader | light |
+| `minimal` | Minimal | Classic | Inter Tight 600, Inter | light |
+| `marble` | Marble | Classic | Cinzel 600, EB Garamond | light |
+| `gradient` | Gradient | Artistic | Syne 700, DM Sans | colour |
+| `japanese` | Japanese | Artistic | Cormorant Garamond 600, Mulish, Caveat | light |
+| `origami` | Origami | Artistic | Josefin Sans 700, Karla | light |
+| `watercolour` | Watercolour | Artistic | DM Serif Display, Lato, Caveat | colour |
+| `paper` | Paper | Textured | Fraunces 600, Literata, Caveat | colour |
+
+The font library has no Japanese display face that is always on disk (the Chinese, Japanese and Korean families are
+fetched at deploy time), so the Japanese style sets Latin text in a calligraphic serif; other scripts fall back to the
+device's fonts in every style, because each stack ends in `var(--mp-font)` or `var(--mp-serif)`.
+
+### An app opts in
+
+```js
+M.define({
+  id: 'timetable',
+  styles: ['minimal', 'editorial', 'paper', 'colour-pop'],        // or true for all of them
+  defaults: { paper: 'a4', accent: '#3D4DB7', decor: 'full', ... }, // the core adds look: '' when it is missing
+  fonts: function (s) { return [[s.font, 400], [s.font, 700]].concat(M.lookFonts(s)); },
+  onLook: function (spec, style) { return style ? { font: style.fonts.body[0] } : { font: 'Inter' }; },   // optional
+  render: function (s, env) {
+    var pg = env.page({ pad: 12 });                                // decor: 'full' unless you say otherwise
+    pg.appendChild(env.el('span', 'mp-tag', 'Class 7B'));
+    pg.appendChild(env.el('h1', 'mp-h1', s.title));
+    ...
+  }
+});
+```
+
+- `styles` adds the key `look` to the app's defaults. `clean` keeps a look only when the app allows it; anything else
+  becomes `''`. An app that already has its own key called `look` must rename it before it opts in (the worksheet has
+  one today).
+- `M.lookFonts(spec)` gives the style's faces as `[[family, weight], ...]` (head, body, body bold, hand), or `[]`. Add
+  them in `fonts(spec)`. The core loads them as well, so a page never measures with the wrong face.
+- `M.lookPatch(def, spec, id)` is the one change that puts a style on: `{ look, accent }` (the style's accent, when the
+  app has an `accent`) plus whatever `def.onLook(spec, style)` returns (`style` is `null` when the look is taken off).
+  The studio's picker applies this patch, as one undo step.
+- A spec with `look: ''`, and every app that does not opt in, draws exactly as before: same markup, and neither style
+  file is fetched.
+
+### What a page gets
+
+When the spec has a look, `env.look` is the style (else `null`) and `env.page(o)` returns a page with:
+
+- the classes `mp-look mp-look-<id> mp-decor-<full|quiet|none>` and `data-look="<id>"`;
+- the variables `--mp-head-font`, `--mp-body-font`, `--mp-hand-font` (font stacks that end in a generic family),
+  `--mp-paper`, `--mp-ink`, `--mp-muted`, `--mp-soft`, `--mp-line`; `--mp-accent` stays the person's colour, and from it
+  `--mp-accent-2`, `--mp-accent-3` (two neighbours), `--mp-accent-ink` (text on it), `--mp-accent-soft` (a pale tint),
+  `--mp-accent-deep` (it, dark enough to read as text). The page's own font is the body face;
+- the decoration layer `.mp-decor`: the page's first child, behind everything (`z-index: -1`), no pointer events.
+
+`env.page({ decor })` chooses how much decoration, per page: `'full'` (the default), `'quiet'` (the ink-saving version:
+white paper, no texture, a few light motifs) or `'none'` (faces, colours and helper classes only). When the app does
+not say, the spec key `decor` is used if the app has one, so an app can offer it as a control
+(`{ id: 'decor', type: 'select', label: 'Decoration', options: [['full', 'Full'], ['quiet', 'Light'], ['none', 'None']] }`).
+`bg` is ignored on a page in a style: the paper is the style's (`palette.paper` with full decoration, white otherwise).
+
+**The margin.** Motifs live inside the printable area, 8 mm in from every edge, and the strong ones in the band between
+that and the text, so nothing sits under body text in a way that hurts reading and nothing is cut off by a home
+printer. Only the paper itself (a tone, fibres, marble) covers the whole sheet. To leave room, a style raises the
+page's `pad` to its own minimum on each side (never lowers it; `decor: 'none'` leaves it alone): for example Origami
+needs `[18, 15, 21, 15]` mm. Lay out with `env.body` and `env.flow`, which measure the real page, and do not work out
+positions from the pad you passed. `LE.mini.loadLooks().then(function (L) { L.margin(id, decor); })` gives the numbers.
+
+**Helper classes** for an app's own elements, styled per look in `mini-styles.css`: `.mp-h1` and `.mp-h2` (headings:
+a caption box in Comic, a tracked small-caps label in Editorial, a pill in Colour pop), `.mp-card` (a box), `.mp-rule`
+(a divider, on an empty `div`), `.mp-tag` (a small label), `.mp-hand` (the handwriting face), `.mp-center` with
+`.mp-h1`. They do nothing on a page without a look, so give those elements your own class too. A rule of yours with
+one more class (`.mp-timetable.mp-look .tt-title`) wins over them; sizes set inline always win.
+
+**Small drawings** to place yourself: `M.lookArt(name, { w, h, fill, ink, stroke })` returns an inline `<svg>` sized in
+mm: `'burst'` (a comic star burst to put a word on), `'bubble'` (a speech bubble), `'seal'`, `'crane'`, `'spark'`. It
+exists once a page with a look has been drawn (inside `render` when `env.look` is set).
+
+### Print, PDF and pictures
+
+The decoration is ordinary page content under the page rules: elements in mm, inline SVG with colours as attributes,
+CSS gradients, and small pictures from this site (`<img>` and one repeating background). No filters, blend modes,
+masks, clip paths or ids. So print, Download PDF and Download pictures draw it as they draw the rest of the page, with
+no hook: `render` waits for a style's files, faces and pictures before the app draws, and the studio's picture of a
+page inlines `<img>` and `url(...)` as it already does (`tests/mini-styles.test.js` reads pixels from it).
+`LE.mini.lookReady(page)` is there for anything that copies a page into a new document just before a snapshot: it
+resolves when the pictures of that page's decoration are loaded, and never rejects.
+
+Watercolour recolours a wash without a mask: the paint is a coloured box, and the picture on top is white with a
+see-through patch in the shape of the wash. That is why Watercolour and Japanese are always on white paper.
+
+### Adding or changing a style
+
+1. Add the entry to `STYLES` in `le-mini.js` (faces from the font library only, dark ink on light paper, contrast of
+   ink on paper at least 7).
+2. Add its `pad` and `draw(L, colours, quiet)` to `LOOKS` in `le-mini-styles.js` (millimetres; `L.art` draws in the
+   printable area, `L.full` on the whole sheet for paper tone only, `L.img`, `L.box`, `L.tile`, `L.sheet`; fixed seeds
+   with `M.rng(n)`), any pictures to `ASSETS`, and its helper classes to `mini-styles.css`.
+3. `node scripts/build-mini-styles.js` (pictures and previews), then
+   `node scripts/build-mini-styles.js shots <dir> [--look <id>] [--paper letter] [--orientation landscape] [--decor quiet]`
+   and look at the pages, or open `/scripts/mini/styles.html?look=<id>` on the local server.
+4. `node tests/run.js mini-styles`.
