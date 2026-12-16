@@ -372,3 +372,5 @@
 .mp-calendar.cal-rainbow.cal-cell-lines .cal-c:not(.cal-out):not(.cal-blank) { border-top-color: var(--cal-a); }
 /* serif faces with old-style figures still give dates that line up */
 .mp-calendar.mp-look .cal-n, .mp-calendar.mp-look .cal-mini-g, .mp-calendar.mp-look .cal-hd-small, .mp-calendar.mp-look .cal-hd-yr, .mp-calendar.mp-look .cal-dl-d, .mp-calendar.mp-look .cal-hd-big { font-variant-numeric: lining-nums; }
+/* a quarter page's title strip that steps round Watercolour's wash keeps its words at the foot of the band */
+.mp-calendar .cal-strip-low { align-items: flex-end; padding-bottom: 1.2mm; }

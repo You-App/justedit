@@ -237,6 +237,7 @@
     }
     line.style.fontSize = pt(bigPt);
     ctx.fits.push([line, bigPt, Math.max(9, bigPt * 0.4)]);
+    if (ctx.indent && !o.compact) h.style.marginLeft = mm(ctx.indent);
     if (ctx.crest) {
       var cr = el('img', 'cal-crest');
       cr.alt = '';
@@ -434,7 +435,7 @@
   }
   function newPage(ctx, label, mo) {
     var s = ctx.s, lk = ctx.look;
-    var pg = ctx.env.page({ pad: ctx.pad, label: label, cls: 'cal-l-' + s.layout + ' cal-cell-' + s.cell + ' cal-np-' + s.numPos + (ctx.latin ? ' cal-latin' : '') +
+    var pg = ctx.env.page({ pad: ctx.pad, decor: ctx.decor, label: label, cls: 'cal-l-' + s.layout + ' cal-cell-' + s.cell + ' cal-np-' + s.numPos + (ctx.latin ? ' cal-latin' : '') +
       (s.shade ? ' cal-shade' : '') + (s.inkSaver ? ' cal-ink' : '') + (s.rainbow ? ' cal-rainbow' : '') });
     pg.style.fontFamily = ctx.stack;
     paint(pg, ctx.colOf(mo));
@@ -507,7 +508,7 @@
     var block = photoBlock(ctx, mo, side), hd = has ? monthHead(ctx, mo, { hh: hh, compact: true }) : null;
     if (hd) hd.style.marginBottom = mm(hGap);
     if (side) {
-      var pw = ctx.W * (has ? (land ? 0.43 : 0.4) : (land ? 0.34 : 0.33)), cw = ctx.W - pw - 2 * ctx.gap;
+      var pw = Math.max(ctx.W * (has ? (land ? 0.43 : 0.4) : (land ? 0.34 : 0.33)), ctx.indent ? ctx.indent + 1 : 0), cw = ctx.W - pw - 2 * ctx.gap;
       var cols = cw > 120 ? 2 : 1, list = items.length ? datesBox(ctx, items, { cols: cols, lines: cols === 2 ? 3 : 5, title: s.listTitle, cls: 'cal-dl-strip' }) : null;
       var listH = list ? list.mmH + ctx.gap : 0, avail = bodyH - hh - hGap - listH;
       var cW = (cw - (s.weekNumbers ? 6 * k : 0)) / 7, maxH = 8 * k + 6 * cW * 1.3, spare = avail - maxH;
@@ -519,7 +520,7 @@
     } else {
       var cols2 = land ? 4 : 3, list2 = items.length ? datesBox(ctx, items, { cols: cols2, lines: 2, title: s.listTitle, cls: 'cal-dl-strip' }) : null;
       var listH2 = list2 ? list2.mmH + ctx.gap : 0;
-      var ph = bodyH * (has ? (land ? 0.44 : 0.47) : (land ? 0.3 : 0.27));
+      var ph = Math.max(bodyH * (has ? (land ? 0.44 : 0.47) : (land ? 0.3 : 0.27)), ctx.reserveH);
       block.style.height = mm(ph);
       block.style.marginBottom = mm(has ? ctx.gap * 0.9 : ctx.gap * 1.2);
       add(pg, block, hd, grid(ctx, mo, { w: ctx.W, h: bodyH - ph - ctx.gap * 1.2 - hh - hGap - listH2 }), list2);
@@ -530,7 +531,7 @@
 
   function pageYear(ctx, part, shape) {
     var s = ctx.s, el = ctx.env.el, k = ctx.k, pg = newPage(ctx, yearLabel(part));
-    var hh = M.clamp(26 * k, 18, 40), items = [];
+    var hh = Math.max(M.clamp(26 * k, 18, 40), ctx.reserveH), items = [];
     if (s.eventList) part.forEach(function (mo) { items = items.concat(monthMarks(ctx, mo)); });
     var cols = ctx.land ? 4 : 3, lines = ctx.land ? 4 : 5;
     var listH = items.length ? datesH(ctx, items.length, cols, lines, true) + ctx.gap * 1.5 : 0;
@@ -555,6 +556,7 @@
   function strip(ctx, left, right) {
     var el = ctx.env.el, st = el('div', 'cal-strip' + (ctx.s.header === 'band' ? ' cal-strip-band' : ''));
     st.style.height = mm(ctx.stripH);
+    if (ctx.indent) { st.style.marginLeft = mm(ctx.indent); if (ctx.reserveH) st.classList.add('cal-strip-low'); }
     st.style.fontSize = pt(M.clamp(13 * ctx.k, 9, 19));
     return add(st, typeof left === 'string' ? el('div', 'cal-strip-l', left) : left, el('div', 'cal-strip-r', right));
   }
@@ -595,7 +597,7 @@
 
   function pagePlanner(ctx, mo) {
     var s = ctx.s, el = ctx.env.el, k = ctx.k, land = ctx.land, pg = newPage(ctx, label(ctx, mo), mo);
-    var hh = ctx.hh * 0.86, items = s.eventList ? monthMarks(ctx, mo) : [];
+    var hh = Math.max(ctx.hh * 0.86, ctx.reserveH), items = s.eventList ? monthMarks(ctx, mo) : [];
     pg.appendChild(monthHead(ctx, mo, { hh: hh }));
     var three = [shift(mo, -1), mo, shift(mo, 1)], st = el('div', 'cal-pl-strip'), main = el('div', 'cal-col'), list;
     if (land) {
@@ -622,7 +624,7 @@
 
   function pageList(ctx, mo) {
     var s = ctx.s, el = ctx.env.el, k = ctx.k, pg = newPage(ctx, label(ctx, mo), mo);
-    var hh = ctx.hh * 0.86, dim = dimOf(mo.y, mo.m), ncol = ctx.land ? 2 : 1, per = ncol === 2 ? 16 : 31;
+    var hh = Math.max(ctx.hh * 0.86, ctx.reserveH), dim = dimOf(mo.y, mo.m), ncol = ctx.land ? 2 : 1, per = ncol === 2 ? 16 : 31;
     var extra = s.columns.map(function (c) { return String(c || '').trim(); }).filter(Boolean).slice(0, 6);
     var headH = extra.length ? M.clamp(6.5 * k, 5.5, 9) : 0, colW = (ctx.W - (ncol - 1) * 8 * k) / ncol;
     var rowH = (ctx.H - hh - ctx.gap - ctx.footAll - headH) / per, fs = M.clamp(rowH * 0.5 * PT, 8, 13);
@@ -683,7 +685,7 @@
     var pp = env.paper, k = Math.min(pp.w, pp.h) / 210, P = M.clamp(Math.round(12 * k), 9, 16), lk = env.look, i;
     var pad = [P, P, P, P];
     if (margin) for (i = 0; i < 4; i++) pad[i] = Math.max(P, margin[i]);
-    var lc = lk && M.lookColours ? M.lookColours(lk.id, s.accent, s.decor) : null, paper = lc ? lc.paper : WHITE;
+    var lc = lk && M.lookColours ? M.lookColours(lk.id, s.accent, decorOf(s, env)) : null, paper = lc ? lc.paper : WHITE;
     var col = colours(s.accent, s, paper);
     var ws = WEEK_START[s.weekStart] != null ? WEEK_START[s.weekStart] : 1, we = {};
     (WEEKEND[s.weekend] || WEEKEND.satsun).forEach(function (d) { we[d] = true; });
@@ -695,7 +697,7 @@
     var own = s.photoMode === 'each' ? s.photos.map(function (p) { return p && p.photo; }) : [];
     var pics = s.photoMode === 'each' ? own.filter(Boolean) : (s.photo ? [s.photo] : []);
     var gapped = s.cell === 'lines' || s.cell === 'open';
-    var foot = footText(s), rainbow = {};
+    var foot = footText(s), rainbow = {}, decor = decorOf(s, env), clear = keepClear(s, env, pad, decor);
     return {
       s: s, env: env, k: k, pad: pad, W: pp.w - pad[1] - pad[3], H: pp.h - pad[0] - pad[2], land: pp.w > pp.h, list: list, ws: ws, we: we, col: col, stack: stack,
       look: lk, lc: lc, paper: paper, latin: !!LATIN[s.lang], rtl: s.lang === 'ar', fits: [],
@@ -709,7 +711,8 @@
       marks: markIndex(s), moon: s.moon ? moonPhases([shift(list[0], -1)].concat(list)) : null,
       /* a month's own photo first; months without one take the chosen photos in turn */
       photo: function (n) { var key = own[n] || (pics.length ? pics[n % pics.length] : ''); return key ? env.image(key) : null; },
-      hh: M.clamp(30 * k, 20, 46), gap: 4 * k, gapX: gapped ? 1.6 * k : 0, stripH: M.clamp(11 * k, 8, 16),
+      hh: Math.max(M.clamp(30 * k, 20, 46), clear.h), gap: 4 * k, gapX: gapped ? 1.6 * k : 0, stripH: Math.max(M.clamp(11 * k, 8, 16), clear.h),
+      decor: decor, reserveH: clear.h, indent: clear.w,
       smallPt: smallPt, rowH: smallPt / PT * 1.55, capPt: M.clamp(7.6 * k, 7, 10), capH: M.clamp(5.6 * k, 4.6, 8),
       foot: foot, footH: footH, footAll: foot ? footH + 2 * k : 0
     };
@@ -744,7 +747,31 @@
   /* A page in a design style has the style's own margin: ask for it first, so every size is worked out from the real box. */
   function render(s, env) {
     if (!env.look || !M.loadLooks) return draw(s, env, null);
-    return M.loadLooks().then(function (L) { return draw(s, env, L.margin(env.look.id, s.decor)); });
+    return M.loadLooks().then(function (L) { return draw(s, env, L.margin(env.look.id, decorOf(s, env))); });
+  }
+  /* The decoration the calendar draws. Two styles put large motifs where the days are: Watercolour's corner washes and
+     the ink circle of Japanese. The calendar keeps them away from its days: Watercolour always draws its light version
+     (one wash, top left, which the layout then steps around), and Japanese keeps its full look only on a photo calendar
+     with the photo on top, where the photo covers the circle; elsewhere it draws the light version, which has no circle. */
+  var ENSO = { top: 14, size: 84 };                       /* le-mini-styles.js: the circle at 8 + 6 mm, 84 mm across */
+  function decorOf(s, env) {
+    var lk = env.look, d = DECOR.indexOf(s.decor) >= 0 ? s.decor : 'full';
+    if (!lk || d === 'none') return d;
+    if (lk.id === 'watercolour') return 'quiet';
+    if (lk.id === 'japanese' && d === 'full') {
+      var pp = env.paper, k = Math.min(pp.w, pp.h) / 210, P = M.clamp(Math.round(12 * k), 9, 16), top = Math.max(P, 18), bottom = Math.max(P, 21);
+      var foot = footText(s) ? M.clamp(6 * k, 5, 8) + 2 * k : 0, has = s.photoMode === 'each' ? s.photos.some(function (x) { return x && x.photo; }) : !!s.photo;
+      var bodyH = pp.h - top - bottom - foot, ph = bodyH * (has ? (pp.w > pp.h ? 0.44 : 0.47) : (pp.w > pp.h ? 0.3 : 0.27));
+      return s.layout === 'photo' && s.photoPlace !== 'side' && top + ph >= ENSO.top + ENSO.size + 1 ? 'full' : 'quiet';
+    }
+    return d;
+  }
+  /* The corner that Watercolour's light wash takes (le-mini-styles.js: from 8 mm in, 0.66 by 0.42 of min(112, 0.56 of the
+     width)): how far the first thing on the page must reach down (h) and how far a heading steps right (w), in mm. */
+  function keepClear(s, env, pad, decor) {
+    if (!env.look || env.look.id !== 'watercolour' || decor === 'none') return { h: 0, w: 0 };
+    var ww = Math.min(112, env.paper.w * 0.56), right = 8 + ww * 0.66, bottom = 8 + ww * 0.42;
+    return { h: Math.max(0, r2(bottom + 1.5 - pad[0])), w: Math.max(0, r2(right + 2.5 - pad[3])) };
   }
 
   /* ---------- sample content ---------- */
@@ -1223,7 +1250,7 @@
       { id: 'numSize', type: 'select', label: 'Date number size', group: 'Look', options: [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large'], ['huge', 'Huge']], when: is('month', 'photo', 'notes', 'quarter') },
       { id: 'accent', type: 'color', label: 'Colour', group: 'Look', options: ['#C2410C', '#B91C1C', '#BE185D', '#7C3AED', '#1D4ED8', '#0369A1', '#0F766E', '#4D7C0F', '#334155', '#16131C'] },
       { id: 'rainbow', type: 'toggle', label: 'A new colour every month', group: 'Look', help: 'Twelve bright colours in turn, one for each month.' },
-      { id: 'decor', type: 'select', label: 'Decoration', group: 'Look', options: [['full', 'Full'], ['quiet', 'Light'], ['none', 'None']], help: 'Light keeps white paper and saves ink.', when: function (x) { return !!(M.style && M.style(x.look)); } },
+      { id: 'decor', type: 'select', label: 'Decoration', group: 'Look', options: [['full', 'Full'], ['quiet', 'Light'], ['none', 'None']], help: s.look === 'watercolour' || s.look === 'japanese' ? 'Around the days this style always stays light, so nothing sits behind them.' : 'Light keeps white paper and saves ink.', when: function (x) { return !!(M.style && M.style(x.look)); } },
       { id: 'font', type: 'font', label: 'Font', group: 'Look', options: FONTS, when: function (x) { return !(M.style && M.style(x.look)); } },
       { id: 'inkSaver', type: 'toggle', label: 'Save ink', group: 'Look', help: styled ? 'Swaps solid colour for outlines. For the style\'s decoration choose Light above.' : 'Swaps solid colour for outlines and lighter shading.' },
 
