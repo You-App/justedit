@@ -20,6 +20,14 @@
     ['fr', 'French (Français)'], ['de', 'German (Deutsch)'], ['pt', 'Portuguese (Português)'], ['ar', 'Arabic (العربية)'],
     ['id', 'Indonesian (Bahasa Indonesia)'], ['zh', 'Chinese (中文)'], ['ja', 'Japanese (日本語)']];
   var SWATCHES = ['#3D4DB7', '#0F766E', '#B45309', '#BE123C', '#7C3AED', '#0369A1', '#4D7C0F', '#16131C'];
+  /* "A different colour for each section": strong colours that print well, in turn */
+  var RAINBOW = ['#2F6FD6', '#D6336C', '#2B8A3E', '#E8590C', '#7048E8', '#0C8599', '#C92A2A', '#B7791F'];
+  /* Design styles that suit pages people write on by hand. Comic, marble and the heavier looks are left out. */
+  var STYLE_IDS = ['minimal', 'notebook', 'editorial', 'japanese', 'paper', 'watercolour', 'origami', 'gradient', 'colour-pop'];
+  var DECOR = ['full', 'quiet', 'none'];
+  /* what a style changes when it is chosen (one Undo step): the heading that shows it best */
+  var LOOK_FIT = { minimal: { header: 'plain' }, notebook: { header: 'plain', ruling: 'lined' }, editorial: { header: 'underline' }, japanese: { header: 'plain', tint: false },
+    paper: { header: 'plain' }, watercolour: { header: 'plain' }, origami: { header: 'band' }, gradient: { header: 'band' }, 'colour-pop': { header: 'band', tint: true } };
 
   var DEF = {
     paper: 'a4', orientation: 'portrait', accent: '#3D4DB7', font: 'Inter',
@@ -57,7 +65,9 @@
     /* reading */
     readCols: ['Date', 'Book title', 'Author', 'Pages', 'Rating'], readStars: true,
     /* goal */
-    goalNames: ['My goal', 'Why it matters', 'Steps to get there', 'What could get in the way', 'How I will celebrate']
+    goalNames: ['My goal', 'Why it matters', 'Steps to get there', 'What could get in the way', 'How I will celebrate'],
+    /* colour and style */
+    rainbow: false, decor: 'full'
   };
 
   /* ---------- small helpers ---------- */
@@ -67,6 +77,14 @@
   function names(v, d) { return d.map(function (x, i) { return txt(v && v[i]) || x; }); }
   /* list(list, fallback, max) → the lines a person typed, without the empty ones */
   function list(v, d, max) { var out = (v || []).map(txt).filter(Boolean); if (!out.length && d) out = d.slice(); return out.slice(0, max || 40); }
+  /* the same, with where each line lives in the spec (for typing on the page): [{ t, path }]; standard lines have no path */
+  function listAt(v, key, d, max) {
+    var out = [];
+    (v || []).forEach(function (x, i) { var t = txt(x); if (t) out.push({ t: t, path: key + '.' + i }); });
+    if (!out.length && d) out = d.map(function (t) { return { t: t, path: '' }; });
+    return out.slice(0, max || 40);
+  }
+  function edit(C, node, path, o) { return path && C.env.edit ? C.env.edit(node, path, o || { max: 120 }) : node; }
   /* "[] To do" → a box of tick lines called "To do" */
   function boxName(t) { var m = /^\[\s*\]\s*(.*)$/.exec(t); return m ? { tick: true, name: m[1] || 'To do' } : { tick: false, name: t }; }
   function r2(v) { return Math.round(v * 100) / 100; }
@@ -81,31 +99,42 @@
   function share(n, pc) { n.style.flex = '0 1 ' + pc + '%'; return n; }
 
   /* ---------- the sheet: margins, heading, the body that everything shares ---------- */
-  function context(s, env) {
-    var pp = env.paper, small = pp.id === 'a5', base = small ? 8 : 10, extra = small ? 8 : 9;
+  function context(s, env, margin) {
+    var pp = env.paper, small = pp.id === 'a5', base = small ? 8 : 10, extra = small ? 8 : 9, i;
     var pad = [base, base, base, base];
+    if (margin) for (i = 0; i < 4; i++) pad[i] = Math.max(pad[i], margin[i]);
     if (s.binding === 'top') pad[0] += extra;
     if (s.binding === 'right') pad[1] += extra;
     if (s.binding === 'left') pad[3] += extra;
-    var gap = small ? 3 : 4, hh = small ? 13 : 15;
+    var gap = small ? 3 : 4, hh = small ? 13 : 15, lk = env.look;
+    var lc = lk && M.lookColours ? M.lookColours(lk.id, s.accent, s.decor) : null;
     return {
-      s: s, env: env, pp: pp, small: small, pad: pad, gap: gap, jobs: [],
+      s: s, env: env, pp: pp, small: small, pad: pad, gap: gap, jobs: [], look: lk, lc: lc, paper: lc ? lc.paper : '#FFFFFF', pi: 0,
       W: pp.w - pad[1] - pad[3], H: pp.h - pad[0] - pad[2], bodyH: pp.h - pad[0] - pad[2] - hh - gap,
       title: txt(s.title) || kindName(s.kind),
-      line: ensure(s.accent, 2.4), label: ensure(s.accent, 4.5), on: M.readable(s.accent), tintBg: M.lighten(s.accent, 0.88),
+      line: ensure(s.accent, 2.4), label: ensure(s.accent, 4.5), on: M.readable(s.accent), tintBg: M.mix(s.accent, lc ? lc.paper : '#FFFFFF', 0.88),
       edge: '#85828F'
     };
   }
   function sheet(C, meta) {
     var s = C.s;
-    var pg = C.env.page({ pad: C.pad, label: C.title, cls: 'pl-k-' + s.kind + ' pl-hd-' + s.header + (s.tint ? ' pl-tint' : '') + (C.small ? ' pl-small' : '') });
-    pg.style.fontFamily = '"' + s.font + '", var(--mp-font)';
+    var pg = C.env.page({ pad: C.pad, label: C.title, cls: 'pl-k-' + s.kind + ' pl-hd-' + s.header + (s.tint ? ' pl-tint' : '') + (C.small ? ' pl-small' : '') + (s.rainbow ? ' pl-rainbow' : '') });
+    pg.style.fontFamily = C.look ? 'var(--mp-body-font)' : '"' + s.font + '", var(--mp-font)';
     pg.style.setProperty('--pl-acc', C.line);
     pg.style.setProperty('--pl-label', C.label);
     pg.style.setProperty('--pl-on', C.on);
     pg.style.setProperty('--pl-tint', C.tintBg);
+    if (C.look) {
+      /* a design style: its heading face at the one weight that is loaded, rules and tints from its palette */
+      pg.style.setProperty('--pl-hw', String(C.look.fonts.head[1] || 700));
+      pg.style.setProperty('--pl-rule', M.mix(C.lc.line, C.lc.ink, 0.25));
+      pg.style.setProperty('--pl-faint', M.mix(C.lc.line, C.paper, 0.35));
+      pg.style.setProperty('--pl-edge', M.mix(C.lc.muted, C.paper, 0.2));
+      pg.style.setProperty('--pl-paper', C.paper);
+    }
+    C.pi = 0;
     var head = add(pg, 'header', 'pl-head');
-    var t = add(head, 'div', 'pl-title', C.title);
+    var t = edit(C, add(head, 'div', 'pl-title', C.title), 'title', { max: 120 });
     if (meta && meta.length) { var m = add(head, 'div', 'pl-meta'); meta.forEach(function (n) { m.appendChild(n); }); }
     return { page: pg, body: C.env.body(pg, 'pl-body'), title: t };
   }
@@ -135,14 +164,24 @@
     fields.forEach(function (f) { var x = field(f[0]); x.style.flex = (f[1] || 1) + ' 1 0mm'; r.appendChild(x); });
     return r;
   }
-  function panel(parent, title, extra, cls) {
+  function panel(parent, title, extra, cls, path, C) {
     var box = add(parent, 'div', 'pl-box' + (cls ? ' ' + cls : ''));
+    if (C) hue(C, box);
     if (title != null) {
-      var h = add(box, 'div', 'pl-h');
-      add(h, 'span', 'pl-ht', title);
+      var h = add(box, 'div', 'pl-h'), ht = add(h, 'span', 'pl-ht', title);
+      if (C && path) edit(C, ht, path, { max: 80 });
       if (extra) add(h, 'span', 'pl-hx', extra);
     }
     return { box: box, w: add(box, 'div', 'pl-w') };
+  }
+  /* "A different colour for each section": the next colour in turn on a box, its heading and its tint */
+  function hue(C, node) {
+    if (!C.s.rainbow) return node;
+    var c = RAINBOW[C.pi++ % RAINBOW.length], line = ensure(c, 2.4);
+    node.style.setProperty('--pl-acc', line);
+    node.style.setProperty('--pl-label', ensure(c, 4.5));
+    node.style.setProperty('--pl-tint', M.mix(c, C.paper, 0.88));
+    return node;
   }
   function icon(C, w, h, vb, kids) { return C.env.svg('svg', { viewBox: vb, width: w + 'mm', height: h + 'mm', 'aria-hidden': 'true' }, kids); }
   function glass(C) {
@@ -217,7 +256,7 @@
       });
     }
     host.classList.add('pl-t');
-    if (headH) cells(add(host, 'div', 'pl-tr pl-th'), function (td, c) { if (c.name) add(td, 'span', 'pl-tx', c.name); });
+    if (headH) cells(add(host, 'div', 'pl-tr pl-th'), function (td, c) { if (c.name) edit(C, add(td, 'span', 'pl-tx', c.name), c.path, { max: 60 }); });
     else host.classList.add('pl-t-nohead');
     var bodyH = hm - headH, sp = Math.max(o.rowH || C.s.spacing, 5);
     var n = o.rows || Math.max(1, Math.floor((bodyH + 0.05) / sp));
@@ -229,7 +268,7 @@
         if (c.type === 'tick') add(td, 'span', 'pl-cb');
         else if (c.type === 'stars') stars(C, td);
         else if (c.type === 'num') add(td, 'span', 'pl-tx', String(i + 1));
-        else if (t) add(td, 'span', 'pl-tx', t);
+        else if (t) edit(C, add(td, 'span', 'pl-tx', t), o.paths ? o.paths(i, ci) : '', { max: 120 });
       };
     }
     for (var i = 0; i < n; i++) {
@@ -238,11 +277,13 @@
     }
     return n;
   }
-  function table(C, host, o) { C.jobs.push({ n: host, f: function (wm, hm) { tableInto(C, host, o, wm, hm); } }); }
+  function table(C, host, o) { if (!o.inBox) hue(C, host); C.jobs.push({ n: host, f: function (wm, hm) { tableInto(C, host, o, wm, hm); } }); }
+  /* paths for the columns of a log table from the lines a person typed (listAt) */
+  function named(cols, at) { cols.forEach(function (c, i) { if (at[i]) c.path = at[i].path; }); return cols; }
 
   /* A titled box of lines in the page's ruling; "[] name" makes tick lines. top: the coloured rule sits above the name. */
-  function sideBox(C, parent, raw, top) {
-    var b = boxName(raw), p = panel(parent, b.name, '', top ? 'pl-box-top' : '');
+  function sideBox(C, parent, raw, top, path) {
+    var b = boxName(raw), p = panel(parent, b.name, '', top ? 'pl-box-top' : '', path, C);
     grow(p.box, 1);
     rule(C, p.w, b.tick ? { kind: 'tick' } : {});
     return p;
@@ -276,26 +317,26 @@
     }
     var sh = sheet(C, meta), main = grow(add(sh.body, 'div', 'pl-row'), 1);
     var ncol = s.schedule && land ? 3 : 2, colW = (C.W - C.gap * (ncol - 1)) / ncol, wide = colW >= 87;
-    if (s.schedule) { var sc = panel(main, nm[0]); grow(sc.box, land ? 1 : 0.86); schedule(C, sc.w); }
+    if (s.schedule) { var sc = panel(main, nm[0], '', '', 'dailyNames.0', C); grow(sc.box, land ? 1 : 0.86); schedule(C, sc.w); }
     var a = grow(add(main, 'div', 'pl-col'), 1);
     var b = s.schedule && !land ? a : grow(add(main, 'div', 'pl-col'), 1);
-    if (s.priorities > 0) { var p = panel(a, nm[1]); fix(p.box, 7 + s.priorities * 9); rule(C, p.w, { kind: 'num', rows: s.priorities }); }
-    var td = panel(a, nm[2]); grow(td.box, 1.25); rule(C, td.w, { kind: 'tick' });
-    var no = panel(b, nm[3]); grow(no.box, 1); rule(C, no.w);
+    if (s.priorities > 0) { var p = panel(a, nm[1], '', '', 'dailyNames.1', C); fix(p.box, 7 + s.priorities * 9); rule(C, p.w, { kind: 'num', rows: s.priorities }); }
+    var td = panel(a, nm[2], '', '', 'dailyNames.2', C); grow(td.box, 1.25); rule(C, td.w, { kind: 'tick' });
+    var no = panel(b, nm[3], '', '', 'dailyNames.3', C); grow(no.box, 1); rule(C, no.w);
     var tw = [];
-    if (s.water) tw.push([nm[4], function (host) { for (var g = 0; g < 8; g++) host.appendChild(glass(C)); }]);
-    if (s.mood) tw.push([nm[5], function (host) { for (var f = 0; f < 5; f++) host.appendChild(face(C, f)); }]);
+    if (s.water) tw.push([nm[4], 4, function (host) { for (var g = 0; g < 8; g++) host.appendChild(glass(C)); }]);
+    if (s.mood) tw.push([nm[5], 5, function (host) { for (var f = 0; f < 5; f++) host.appendChild(face(C, f)); }]);
     if (tw.length && wide) {
       var tr = fix(add(b, 'div', 'pl-row'), 17);
-      tw.forEach(function (t) { var q = panel(tr, t[0]); grow(q.box, 1); q.w.classList.add('pl-icons', 'pl-icons-wide'); t[1](q.w); });
+      tw.forEach(function (t) { var q = panel(tr, t[0], '', '', 'dailyNames.' + t[1], C); grow(q.box, 1); q.w.classList.add('pl-icons', 'pl-icons-wide'); t[2](q.w); });
     } else {
-      tw.forEach(function (t) { var r = fix(add(b, 'div', 'pl-trk'), 9); add(r, 'span', 'pl-ht', t[0]); t[1](add(r, 'div', 'pl-icons')); });
+      tw.forEach(function (t) { var r = hue(C, fix(add(b, 'div', 'pl-trk'), 9)); edit(C, add(r, 'span', 'pl-ht', t[0]), 'dailyNames.' + t[1], { max: 80 }); t[2](add(r, 'div', 'pl-icons')); });
     }
     if (s.mealLine) {
-      var ml = list(s.meals, DEF.meals, 6), per = wide ? 2 : 1, mp = panel(b, nm[6]);
+      var ml = listAt(s.meals, 'meals', DEF.meals, 6), per = wide ? 2 : 1, mp = panel(b, nm[6], '', '', 'dailyNames.6', C);
       fix(mp.box, 7 + Math.ceil(ml.length / per) * 8.5);
       mp.w.classList.add('pl-meals');
-      for (i = 0; i < ml.length; i++) { var it = add(mp.w, 'div', 'pl-ml' + (per === 2 ? ' pl-ml-half' : '')); add(it, 'span', 'pl-fl', ml[i]); }
+      for (i = 0; i < ml.length; i++) { var it = add(mp.w, 'div', 'pl-ml' + (per === 2 ? ' pl-ml-half' : '')); edit(C, add(it, 'span', 'pl-fl', ml[i].t), ml[i].path, { max: 60 }); }
     }
     return finish(C, sh);
   }
@@ -306,11 +347,11 @@
     var meta = date ? [value(fmt(s.lang, { day: 'numeric', month: 'short' }, date) + ' - ' + fmt(s.lang, { day: 'numeric', month: 'short', year: 'numeric' }, shift(date, 6)))]
       : [field('Week of', C.small ? 26 : 38)];
     var sh = sheet(C, meta), body = sh.body, lay = s.weekLayout;
-    var side = list(s.weekSide, null, 4);
+    var side = listAt(s.weekSide, 'weekSide', null, 4);
     var long = M.dayNames(s.lang, 'long', ws), short = M.dayNames(s.lang, 'short', ws), days = [];
     for (i = 0; i < 7; i++) days.push({ long: long[i], short: short[i], date: date ? fmt(s.lang, { day: 'numeric', month: 'short' }, shift(date, i)) : '' });
     var cells = shared ? days.slice(0, 5).map(function (d) { return [d]; }).concat([[days[5], days[6]]]) : days.map(function (d) { return [d]; });
-    function dayPanel(parent, d, tight) { var p = panel(parent, tight ? d.short : d.long, d.date); grow(p.box, 1); rule(C, p.w); return p; }
+    function dayPanel(parent, d, tight) { var p = panel(parent, tight ? d.short : d.long, d.date, '', '', C); grow(p.box, 1); rule(C, p.w); return p; }
     function cellInto(parent, cell, tight) {
       if (cell.length === 1) return dayPanel(parent, cell[0], tight);
       var c = grow(add(parent, 'div', 'pl-col'), 1);
@@ -321,7 +362,7 @@
       var main = grow(add(body, 'div', 'pl-row'), 1), dl = grow(add(main, 'div', 'pl-days'), 1);
       var sideW = side.length ? 0.31 : 0, gw = C.small ? 19 : 26, tight = C.small;
       cells.forEach(function (cell) {
-        var r = add(dl, 'div', 'pl-dayrow');
+        var r = hue(C, add(dl, 'div', 'pl-dayrow'));
         cell.forEach(function (d) {
           var g = add(r, 'div', 'pl-gut');
           g.style.flex = '0 0 ' + (cell.length > 1 && !tight ? gw - 4 : gw) + 'mm';
@@ -330,22 +371,22 @@
           rule(C, add(r, 'div', 'pl-w'), { open: true });
         });
       });
-      if (sideW) { var sc = share(add(main, 'div', 'pl-col'), 31); side.forEach(function (b) { sideBox(C, sc, b, true); }); }
+      if (sideW) { var sc = share(add(main, 'div', 'pl-col'), 31); side.forEach(function (b) { sideBox(C, sc, b.t, true, b.path); }); }
     } else if (lay === 'spread') {
       var grid = grow(add(body, 'div', 'pl-row'), 1), rows = Math.ceil(cells.length / 2);
       var L = grow(add(grid, 'div', 'pl-col'), 1), R = grow(add(grid, 'div', 'pl-col'), 1);
       cells.forEach(function (cell, ci) { cellInto(ci < rows ? L : R, cell, false); });
       if (cells.length % 2) {
         var slot = grow(add(R, 'div', 'pl-col'), 1);
-        (side.length ? side : ['Notes']).forEach(function (b) { sideBox(C, slot, b); });
+        (side.length ? side : [{ t: 'Notes', path: '' }]).forEach(function (b) { sideBox(C, slot, b.t, false, b.path); });
       } else if (side.length) {
         var st = share(add(body, 'div', 'pl-row'), 22);
-        side.forEach(function (b) { sideBox(C, st, b); });
+        side.forEach(function (b) { sideBox(C, st, b.t, false, b.path); });
       }
     } else {
       var g2 = grow(add(body, 'div', 'pl-row pl-row-tight'), 1), cw = C.W / cells.length;
       cells.forEach(function (cell) { cellInto(g2, cell, cw < 34); });
-      if (side.length) { var st2 = share(add(body, 'div', 'pl-row'), 26); side.forEach(function (b) { sideBox(C, st2, b); }); }
+      if (side.length) { var st2 = share(add(body, 'div', 'pl-row'), 26); side.forEach(function (b) { sideBox(C, st2, b.t, false, b.path); }); }
     }
     return finish(C, sh);
   }
@@ -353,7 +394,7 @@
   function kMonthly(C) {
     var s = C.s, ws = weekStart(s), rows = s.monthRows === '6' ? 6 : 5, i, j;
     var sh = sheet(C, [field('Month', C.small ? 26 : 40), field('Year', C.small ? 14 : 20)]);
-    var boxes = list(s.monthBoxes, null, 4), strip = boxes.length ? s.monthStrip : 'none';
+    var boxes = listAt(s.monthBoxes, 'monthBoxes', null, 4), strip = boxes.length ? s.monthStrip : 'none';
     var wrap = grow(add(sh.body, 'div', strip === 'side' ? 'pl-row' : 'pl-col'), 1);
     var g = grow(add(wrap, 'div', 'pl-mg'), 1);
     var cw = (strip === 'side' ? C.W * 0.76 : C.W) / 7;
@@ -366,13 +407,13 @@
     }
     if (strip !== 'none') {
       var sc = share(add(wrap, 'div', strip === 'side' ? 'pl-col' : 'pl-row'), strip === 'side' ? 24 : 20);
-      boxes.forEach(function (b) { sideBox(C, sc, b); });
+      boxes.forEach(function (b) { sideBox(C, sc, b.t, false, b.path); });
     }
     return finish(C, sh);
   }
 
   function kHabit(C) {
-    var s = C.s, week = s.habitDays === '7', nd = week ? 7 : 31, hs = list(s.habits, null, 40), i;
+    var s = C.s, week = s.habitDays === '7', nd = week ? 7 : 31, hs = listAt(s.habits, 'habits', null, 40), i;
     var sh = sheet(C, [week ? field('Week of', C.small ? 26 : 38) : field('Month', C.small ? 26 : 40)]);
     var dn = week ? M.dayNames(s.lang, 'short', weekStart(s)) : null;
     var cols = [{ name: 'Habit', w: C.small ? 32 : (C.W > 240 ? 58 : 44), cls: 'pl-td-name' }];
@@ -381,14 +422,14 @@
     var rows = Math.max(s.habitRows, 1), host = add(sh.body, 'div', 'pl-w'), full = 7 + rows * (week ? 13 : 11);
     var spare = C.bodyH - full - C.gap;
     if (spare >= 26) { fix(host, full); sideBox(C, sh.body, 'Notes'); } else grow(host, 1);
-    table(C, host, { cols: cols, rows: rows, maxFixed: 0.5, texts: function (r, c) { return c === 0 ? hs[r] : ''; } });
+    table(C, host, { cols: cols, rows: rows, maxFixed: 0.5, texts: function (r, c) { return c === 0 && hs[r] ? hs[r].t : ''; }, paths: function (r) { return hs[r] ? hs[r].path : ''; } });
     return finish(C, sh);
   }
 
   function kTodo(C) {
-    var s = C.s, two = s.todoCols === '2', items = list(s.todoItems, null, 160);
+    var s = C.s, two = s.todoCols === '2', items = listAt(s.todoItems, 'todoItems', null, 160);
     var sh = sheet(C, [field('Date', C.small ? 22 : 34)]);
-    var host = grow(add(sh.body, 'div', 'pl-row pl-row-wide'), 1);
+    var host = hue(C, grow(add(sh.body, 'div', 'pl-row pl-row-wide'), 1));
     C.jobs.push({ n: host, f: function (wm, hm) {
       var k = two ? 2 : 1, gap = C.small ? 5 : 7, cw = (wm - (k - 1) * gap) / k, wide = cw >= 105;
       var cols = [{ w: 6.5, type: 'tick', cls: 'pl-td-tk' }, { name: 'Task', fr: 1, cls: 'pl-td-task' }];
@@ -399,7 +440,8 @@
       for (var c = 0; c < k; c++) {
         (function (c) {
           var colEl = grow(add(host, 'div', 'pl-w'), 1);
-          tableInto(C, colEl, { cols: cols, head: head, rows: per, maxFixed: 0.5, texts: function (r, ci) { return ci === 1 ? items[c * per + r] : ''; } }, cw, hm);
+          tableInto(C, colEl, { cols: cols, head: head, rows: per, maxFixed: 0.5, texts: function (r, ci) { var it = items[c * per + r]; return ci === 1 && it ? it.t : ''; },
+            paths: function (r) { var it = items[c * per + r]; return it ? it.path : ''; } }, cw, hm);
         })(c);
       }
     } });
@@ -407,32 +449,32 @@
   }
 
   function kMeal(C) {
-    var s = C.s, ml = list(s.meals, DEF.meals, 6);
+    var s = C.s, ml = listAt(s.meals, 'meals', DEF.meals, 6);
     var sh = sheet(C, [field('Week of', C.small ? 26 : 38)]);
     var main = grow(add(sh.body, 'div', 'pl-row'), 1);
     var tw = C.W * (s.mealShop ? 0.7 : 1), longDay = !C.small && tw / (ml.length + 1) >= 24;
     var dn = M.dayNames(s.lang, longDay ? 'long' : 'short', weekStart(s));
-    var cols = [{ name: '', w: longDay ? 25 : 13, cls: 'pl-td-b pl-td-top' }].concat(ml.map(function (m) { return { name: m, fr: 1 }; }));
+    var cols = [{ name: '', w: longDay ? 25 : 13, cls: 'pl-td-b pl-td-top' }].concat(ml.map(function (m) { return { name: m.t, path: m.path, fr: 1 }; }));
     table(C, grow(add(main, 'div', 'pl-w'), 1), { cols: cols, rows: 7, maxFixed: 0.3, texts: function (r, c) { return c === 0 ? dn[r] : ''; } });
-    if (s.mealShop) { var p = panel(main, 'Shopping list'); share(p.box, 29); rule(C, p.w, { kind: 'tick' }); }
+    if (s.mealShop) { var p = panel(main, 'Shopping list', '', '', '', C); share(p.box, 29); rule(C, p.w, { kind: 'tick' }); }
     return finish(C, sh);
   }
 
   function kStudy(C) {
-    var s = C.s, blocks = list(s.blocks, null, 14), subs = list(s.subjects, null, 16);
+    var s = C.s, blocks = listAt(s.blocks, 'blocks', null, 14), subs = listAt(s.subjects, 'subjects', null, 16);
     var sh = sheet(C, [field('Week of', C.small ? 26 : 38)]), body = sh.body;
     if (s.studyExam) info(body, [['Next exam', 2.2], ['Exam date', 1.3], ['Days left', 0.9]]);
     var dn = M.dayNames(s.lang, 'short', weekStart(s));
     var cols = [{ name: 'Time', w: C.small ? 18 : 25, cls: 'pl-td-b' }].concat(dn.map(function (d) { return { name: d, fr: 1, cls: 'pl-td-c' }; }));
-    var o = { cols: cols, maxFixed: 0.3, rowH: Math.max(s.spacing, 10), texts: function (r, c) { return c === 0 ? blocks[r] : ''; } };
+    var o = { cols: cols, maxFixed: 0.3, rowH: Math.max(s.spacing, 10), texts: function (r, c) { return c === 0 && blocks[r] ? blocks[r].t : ''; }, paths: function (r) { return blocks[r] ? blocks[r].path : ''; } };
     if (blocks.length) o.rows = blocks.length;
     table(C, grow(add(body, 'div', 'pl-w'), 1.35), o);
     var low = grow(add(body, 'div', 'pl-row'), 1);
     table(C, grow(add(low, 'div', 'pl-w'), 1.25), {
       cols: [{ name: 'Subject', w: C.small ? 22 : 32, cls: 'pl-td-b' }, { name: 'Topics to cover', fr: 1 }, { name: 'Done', w: 13, type: 'tick', cls: 'pl-td-c' }],
-      rowH: Math.max(s.spacing, 7), min: subs.length, maxFixed: 0.55, texts: function (r, c) { return c === 0 ? subs[r] : ''; }
+      rowH: Math.max(s.spacing, 7), min: subs.length, maxFixed: 0.55, texts: function (r, c) { return c === 0 && subs[r] ? subs[r].t : ''; }, paths: function (r) { return subs[r] ? subs[r].path : ''; }
     });
-    if (s.studyLearned) { var p = panel(low, 'What I learned'); grow(p.box, 1); rule(C, p.w); }
+    if (s.studyLearned) { var p = panel(low, 'What I learned', '', '', '', C); grow(p.box, 1); rule(C, p.w); }
     return finish(C, sh);
   }
 
@@ -448,31 +490,31 @@
   }
 
   function kHomework(C) {
-    var s = C.s, cn = list(s.hwCols, DEF.hwCols, 7), tick = s.hwTick && cn.length > 2;
+    var s = C.s, at = listAt(s.hwCols, 'hwCols', DEF.hwCols, 7), cn = at.map(function (x) { return x.t; }), tick = s.hwTick && cn.length > 2;
     var sh = sheet(C, [field('Name', C.small ? 26 : 44), field('Class', C.small ? 12 : 18)]);
-    table(C, grow(add(sh.body, 'div', 'pl-w'), 1), { cols: logCols(cn, C.small ? 20 : 28, C.small ? 16 : 21, tick ? 13 : 21, tick ? 'tick' : ''), rowH: Math.max(C.s.spacing, 7.5) });
+    table(C, grow(add(sh.body, 'div', 'pl-w'), 1), { cols: named(logCols(cn, C.small ? 20 : 28, C.small ? 16 : 21, tick ? 13 : 21, tick ? 'tick' : ''), at), rowH: Math.max(C.s.spacing, 7.5) });
     return finish(C, sh);
   }
 
   function kBudget(C) {
-    var s = C.s, cn = list(s.budgetCols, DEF.budgetCols, 7), boxes = list(s.budgetBoxes, null, 4);
+    var s = C.s, at = listAt(s.budgetCols, 'budgetCols', DEF.budgetCols, 7), cn = at.map(function (x) { return x.t; }), boxes = listAt(s.budgetBoxes, 'budgetBoxes', null, 4);
     var sh = sheet(C, [field('Month', C.small ? 26 : 40)]), body = sh.body;
     if (boxes.length) {
       var st = fix(add(body, 'div', 'pl-row'), 17);
-      boxes.forEach(function (b) { add(grow(add(st, 'div', 'pl-sum'), 1), 'span', 'pl-ht', b); });
+      boxes.forEach(function (b) { edit(C, add(hue(C, grow(add(st, 'div', 'pl-sum'), 1)), 'span', 'pl-ht', b.t), b.path, { max: 60 }); });
     }
     if (s.budgetGoal) {
       var r = info(body, [['Savings goal', 1], ['Saved so far', 1]]);
       progress(r).style.flex = (C.small ? 1 : 1.3) + ' 1 0mm';
     }
-    var cols = logCols(cn, C.small ? 17 : 22, C.small ? 22 : 34, C.small ? 24 : 32);
+    var cols = named(logCols(cn, C.small ? 17 : 22, C.small ? 22 : 34, C.small ? 24 : 32), at);
     cols[cols.length - 1].cls = 'pl-td-r';
     table(C, grow(add(body, 'div', 'pl-w'), 1), { cols: cols, rowH: Math.max(s.spacing, 7), total: s.budgetTotal ? 'Total' : '' });
     return finish(C, sh);
   }
 
   function kLesson(C) {
-    var s = C.s, parts = list(s.lessonParts, DEF.lessonParts, 10), big = s.lessonBig - 1;
+    var s = C.s, parts = listAt(s.lessonParts, 'lessonParts', DEF.lessonParts, 10), big = s.lessonBig - 1;
     var sh = sheet(C, [field('Date', C.small ? 22 : 34)]), body = sh.body;
     info(body, [['Teacher', 1.6], ['Class', 1], ['Subject', 1.4]]);
     info(body, [['Topic', 2.6], ['Time', 1.4]]);
@@ -482,17 +524,17 @@
     flush();
     rows.forEach(function (rw) {
       var r = grow(add(body, 'div', 'pl-row'), rw.w);
-      rw.items.forEach(function (p) { sideBox(C, r, p); });
+      rw.items.forEach(function (p) { sideBox(C, r, p.t, false, p.path); });
     });
     return finish(C, sh);
   }
 
   function kMeeting(C) {
-    var s = C.s, boxes = list(s.meetBoxes, DEF.meetBoxes, 6);
+    var s = C.s, boxes = listAt(s.meetBoxes, 'meetBoxes', DEF.meetBoxes, 6);
     var sh = sheet(C, [field('Date', C.small ? 22 : 34)]), body = sh.body;
     info(body, [['Time', 1], ['Place', 1.5], ['Led by', 1.5]]);
     info(body, [['Present', 1]]);
-    boxes.forEach(function (b, i) { var p = sideBox(C, body, b); grow(p.box, i === s.meetBig - 1 ? 2.1 : 1); });
+    boxes.forEach(function (b, i) { var p = sideBox(C, body, b.t, false, b.path); grow(p.box, i === s.meetBig - 1 ? 2.1 : 1); });
     if (s.meetActions) {
       table(C, grow(add(body, 'div', 'pl-w'), 1.15), {
         cols: [{ w: 6.5, type: 'tick', cls: 'pl-td-tk' }, { name: 'Action', fr: 1, cls: 'pl-td-task' }, { name: 'Who', w: C.small ? 22 : 34 }, { name: 'By when', w: C.small ? 20 : 26 }],
@@ -508,18 +550,18 @@
     info(body, [['Topic', 2], ['Subject', 1.2]]);
     var wrap = grow(add(body, 'div', 'pl-col pl-cwrap'), 1);
     var main = grow(add(wrap, 'div', 'pl-row pl-cmain'), 100 - s.summary);
-    var cue = panel(main, nm[0], '', 'pl-cue'); share(cue.box, s.cueWidth);
-    var notes = panel(main, nm[1], '', 'pl-cnotes'); grow(notes.box, 1);
+    var cue = panel(main, nm[0], '', 'pl-cue', 'cornellNames.0', C); share(cue.box, s.cueWidth);
+    var notes = panel(main, nm[1], '', 'pl-cnotes', 'cornellNames.1', C); grow(notes.box, 1);
     rule(C, notes.w, { open: true });
-    var sum = panel(wrap, nm[2], '', 'pl-box-top'); grow(sum.box, s.summary);
+    var sum = panel(wrap, nm[2], '', 'pl-box-top', 'cornellNames.2', C); grow(sum.box, s.summary);
     rule(C, sum.w);
     return finish(C, sh);
   }
 
   function kReading(C) {
-    var s = C.s, cn = list(s.readCols, DEF.readCols, 7), st = s.readStars && cn.length > 2;
+    var s = C.s, at = listAt(s.readCols, 'readCols', DEF.readCols, 7), cn = at.map(function (x) { return x.t; }), st = s.readStars && cn.length > 2;
     var sh = sheet(C, [field('Name', C.small ? 30 : 46)]), body = sh.body;
-    var cols = logCols(cn, C.small ? 16 : 20, C.small ? 13 : 17, st ? 27 : 20, st ? 'stars' : '');
+    var cols = named(logCols(cn, C.small ? 16 : 20, C.small ? 13 : 17, st ? 27 : 20, st ? 'stars' : ''), at);
     if (cols.length > 3) { cols[2].fr = 2; cols[2].w = 0; }
     table(C, grow(add(body, 'div', 'pl-w'), 1), { cols: cols, rowH: Math.max(s.spacing, 8), maxFixed: 0.5 });
     info(body, [['Books finished', 1], ['Favourite so far', 2]]);
@@ -529,18 +571,18 @@
   function kGoal(C) {
     var s = C.s, nm = names(s.goalNames, DEF.goalNames);
     var sh = sheet(C, [field('Date', C.small ? 22 : 34)]), body = sh.body;
-    var g = panel(body, nm[0]); fix(g.box, 7 + 2 * 10.5); rule(C, g.w, { kind: 'lined', rows: 2 });
-    var why = panel(body, nm[1]); grow(why.box, 0.62); rule(C, why.w);
+    var g = panel(body, nm[0], '', '', 'goalNames.0', C); fix(g.box, 7 + 2 * 10.5); rule(C, g.w, { kind: 'lined', rows: 2 });
+    var why = panel(body, nm[1], '', '', 'goalNames.1', C); grow(why.box, 0.62); rule(C, why.w);
     var r = info(body, [['Start', 1], ['Deadline', 1]]);
     progress(r).style.flex = (C.small ? 1.1 : 1.5) + ' 1 0mm';
-    var steps = panel(body, nm[2]); grow(steps.box, 1.7);
+    var steps = panel(body, nm[2], '', '', 'goalNames.2', C); grow(steps.box, 1.7);
     steps.w.classList.add('pl-t-under');
-    table(C, steps.w, {
+    table(C, steps.w, { inBox: true,
       cols: [{ w: 8, type: 'num', cls: 'pl-td-c pl-td-b' }, { name: 'Step', fr: 1 }, { name: 'By when', w: C.small ? 20 : 26 }, { name: 'Done', w: 13, type: 'tick', cls: 'pl-td-c' }],
       rowH: Math.max(s.spacing, 8), maxFixed: 0.5
     });
     var low = grow(add(body, 'div', 'pl-row'), 0.8);
-    sideBox(C, low, nm[3]); sideBox(C, low, nm[4]);
+    sideBox(C, low, nm[3], false, 'goalNames.3'); sideBox(C, low, nm[4], false, 'goalNames.4');
     return finish(C, sh);
   }
 
@@ -553,7 +595,7 @@
   function controls(s) {
     var daily = is('daily'), sched = function (x) { return x.kind === 'daily' && x.schedule; };
     return [
-      { id: 'kind', type: 'select', label: 'Page', group: 'Content', options: KINDS },
+      { id: 'kind', type: 'select', label: 'Page', group: 'Content', options: KINDS.map(function (k) { return [k[0], k[1], KIND_ICON[k[0]]]; }) },
       { id: 'title', type: 'text', label: 'Heading', group: 'Content', max: 120, placeholder: kindName(s.kind), help: 'Leave empty to use the name of the page.' },
       { id: 'start', type: 'date', label: 'Start date', group: 'Content', when: is('daily', 'weekly'), help: 'Leave empty for a page with no dates, to use any time.' },
       { id: 'copies', type: 'number', label: s.kind === 'weekly' ? 'Weeks to make' : 'Days to make', group: 'Content', min: 1, max: 53, step: 1, when: dated, help: 'One page each, in order.' },
@@ -613,28 +655,54 @@
       { id: 'readStars', type: 'toggle', label: 'Stars in the last column', group: 'Content', when: is('reading') },
       { id: 'goalNames', type: 'lines', label: 'Section names', group: 'Content', max: 5, rows: 5, when: is('goal') },
 
-      { id: 'weekLayout', type: 'select', label: 'Days laid out as', group: 'Layout', options: [['list', 'Rows'], ['spread', 'Two columns'], ['grid', 'Columns']], when: is('weekly') },
+      { id: 'weekLayout', type: 'select', label: 'Days laid out as', group: 'Layout', options: [['list', 'Rows', { icon: 'list' }], ['spread', 'Two columns', { icon: 'cols2' }], ['grid', 'Columns', { icon: 'cols3' }]], when: is('weekly') },
       { id: 'weekend', type: 'select', label: 'Saturday and Sunday', group: 'Layout', options: [['full', 'A box each'], ['share', 'Share a box']], when: is('weekly'), help: 'Sharing a box makes the week run Monday to Sunday.' },
       { id: 'monthRows', type: 'select', label: 'Weeks down', group: 'Layout', options: [['5', 'Five'], ['6', 'Six']], when: is('monthly') },
-      { id: 'monthStrip', type: 'select', label: 'Notes boxes go', group: 'Layout', options: [['bottom', 'Below'], ['side', 'At the side'], ['none', 'Nowhere']], when: is('monthly') },
+      { id: 'monthStrip', type: 'select', label: 'Notes boxes go', group: 'Layout', options: [['bottom', 'Below', { icon: 'portrait' }], ['side', 'At the side', { icon: 'cols2' }], ['none', 'Nowhere', { icon: 'grid' }]], when: is('monthly') },
       { id: 'cueWidth', type: 'range', label: 'Side column width', group: 'Layout', min: 22, max: 45, step: 1, unit: '%', when: is('cornell') },
       { id: 'summary', type: 'range', label: 'Summary height', group: 'Layout', min: 8, max: 35, step: 1, unit: '%', when: is('cornell') },
-      { id: 'ruling', type: 'select', label: 'Writing areas', group: 'Layout', options: [['lined', 'Lined'], ['dotted', 'Dotted'], ['squared', 'Squared'], ['blank', 'Blank']] },
+      { id: 'ruling', type: 'select', label: 'Writing areas', group: 'Layout', options: [['lined', 'Lined', { icon: 'lines' }], ['dotted', 'Dotted', { sample: '· · ·' }], ['squared', 'Squared', { icon: 'grid' }], ['blank', 'Blank', { icon: 'text', note: 'No lines' }]] },
       { id: 'spacing', type: 'range', label: 'Line spacing', group: 'Layout', min: 5, max: 12, step: 0.5, unit: 'mm', help: 'About 8 mm suits most handwriting. Go bigger for young children.' },
-      { id: 'binding', type: 'select', label: 'Room for punched holes', group: 'Layout', options: [['none', 'None'], ['left', 'Left'], ['right', 'Right'], ['top', 'Top']] },
+      { id: 'binding', type: 'select', label: 'Room for punched holes', group: 'Layout', options: [['none', 'None'], ['left', 'Left', { icon: 'left' }], ['right', 'Right', { icon: 'right' }], ['top', 'Top', { icon: 'portrait' }]] },
 
-      { id: 'header', type: 'select', label: 'Heading style', group: 'Look', options: [['plain', 'Plain'], ['underline', 'Underline'], ['band', 'Colour band']] },
+      { id: 'header', type: 'select', label: 'Heading style', group: 'Look', options: [['plain', 'Plain', { icon: 'text' }], ['underline', 'Underline', { icon: 'line' }], ['band', 'Colour band', { icon: 'shape' }]] },
       { id: 'tint', type: 'toggle', label: 'Tinted section names', group: 'Look', help: 'Uses a little more ink.' },
       { id: 'accent', type: 'color', label: 'Colour', group: 'Look', options: SWATCHES },
-      { id: 'font', type: 'font', label: 'Font', group: 'Look', options: FONTS },
+      { id: 'rainbow', type: 'toggle', label: 'A different colour for each section', group: 'Look', help: 'Bright colours in turn, so each part of the page is easy to find.' },
+      { id: 'decor', type: 'select', label: 'Decoration', group: 'Look', options: [['full', 'Full'], ['quiet', 'Light'], ['none', 'None']], help: 'Light keeps white paper and saves ink.', when: function (x) { return !!(M.style && M.style(x.look)); } },
+      { id: 'font', type: 'font', label: 'Font', group: 'Look', options: FONTS, when: function (x) { return !(M.style && M.style(x.look)); } },
 
       { id: 'paper', type: 'select', label: 'Paper', group: 'Paper', options: [['a4', 'A4'], ['letter', 'US Letter'], ['a5', 'A5']] },
-      { id: 'orientation', type: 'select', label: 'Direction', group: 'Paper', options: [['portrait', 'Upright'], ['landscape', 'Sideways']] }
+      { id: 'orientation', type: 'select', label: 'Direction', group: 'Paper', options: [['portrait', 'Upright', { icon: 'portrait' }], ['landscape', 'Sideways', { icon: 'landscape' }]] }
     ];
   }
+  var KIND_ICON = { daily: { icon: 'list', note: 'Hours, priorities and to do' }, weekly: { icon: 'cols3', note: 'Seven days on one page' }, monthly: { icon: 'grid', note: 'A month grid to fill in' },
+    habit: { icon: 'check', note: 'Tick a box every day' }, todo: { icon: 'check', note: 'Tick boxes, priority and due date' }, meal: { icon: 'boxes', note: 'A week of meals and a shopping list' },
+    study: { icon: 'school', note: 'Study times and subjects' }, homework: { icon: 'school', note: 'What is due and when' }, budget: { icon: 'lines', note: 'Money in, money out' },
+    lesson: { icon: 'school', note: 'Objective to plenary' }, meeting: { icon: 'text', note: 'Agenda, notes and actions' }, cornell: { icon: 'cols2', note: 'Key words, notes and a summary' },
+    reading: { icon: 'star', note: 'Books and a star rating' }, goal: { icon: 'star', note: 'A goal and the steps to it' } };
+
+  /* ---------- the wizard ---------- */
+  var SECTION_IDS = ['schedule', 'firstHour', 'lastHour', 'step', 'clock', 'priorities', 'water', 'mood', 'mealLine', 'dailyNames',
+    'weekLayout', 'weekend', 'weekSide', 'monthRows', 'monthStrip', 'monthBoxes', 'habits', 'habitDays', 'habitRows', 'habitGoal',
+    'todoItems', 'todoCols', 'todoPriority', 'todoDue', 'meals', 'mealShop', 'blocks', 'subjects', 'studyExam', 'studyLearned',
+    'hwCols', 'hwTick', 'budgetCols', 'budgetBoxes', 'budgetTotal', 'budgetGoal', 'lessonParts', 'lessonBig', 'meetBoxes', 'meetBig', 'meetActions',
+    'cornellNames', 'cueWidth', 'summary', 'readCols', 'readStars', 'goalNames'];
+  var WIZARD = [
+    { id: 'start', kind: 'template', title: 'What would you like to plan?', note: 'A day, a week, a month, habits, meals, study or a meeting: pick the page closest to yours. Everything on it can be changed next.' },
+    { id: 'style', kind: 'style', title: 'Choose a design style', ids: ['rainbow', 'decor'], note: 'A style changes the fonts, the colours and the little drawings around the edge. Original keeps the planner as it is.' },
+    { id: 'period', kind: 'controls', title: 'The page and its dates', ids: ['kind', 'title', 'start', 'copies', 'lang', 'weekStart'],
+      note: 'Leave the start date empty for pages without dates, to print and use any time. With a date, each day or week gets its own page.' },
+    { id: 'sections', kind: 'controls', title: 'What goes on the page', ids: SECTION_IDS, note: 'Turn parts on or off and name the sections. You can also click a section\'s name on the page and type.' },
+    { id: 'lines', kind: 'controls', title: 'Lines and paper', ids: ['ruling', 'spacing', 'header', 'binding', 'paper', 'orientation'], note: 'Lines about 8 mm apart suit most handwriting; go bigger for young children.' },
+    { id: 'done', kind: 'review', title: 'Print or download', note: 'Print as many as you need, or save a PDF to print later.' }
+  ];
 
   /* ---------- templates ---------- */
   var TEMPLATES = [
+    { id: 'daily-colour', name: 'Colourful day planner', group: 'Day and week', note: 'Every section in its own bright colour',
+      spec: { title: 'My day', rainbow: true, tint: true, header: 'band', accent: '#2F6FD6', font: 'Poppins', priorities: 3, spacing: 7.5,
+        dailyNames: ['Schedule', 'Top three', 'To do', 'Notes and ideas', 'Water', 'Mood', 'Meals'] } },
     { id: 'daily-hourly', name: 'Daily hour by hour', group: 'Day and week', note: 'Half-hour schedule, priorities, to-do list and trackers', spec: {} },
     { id: 'daily-simple', name: 'Simple day page', group: 'Day and week', note: 'Priorities, to do and dotted notes, no schedule',
       spec: { title: 'Today', schedule: false, ruling: 'dotted', spacing: 6, font: 'Nunito', accent: '#0F766E', header: 'plain', tint: true, dailyNames: ['Schedule', 'Three things that matter', 'To do', 'Notes and ideas', 'Water', 'Mood', 'Meals'] } },
@@ -675,7 +743,31 @@
     { id: 'meeting-notes', name: 'Meeting notes', group: 'Work and goals', note: 'Agenda, notes, decisions and an action list',
       spec: { kind: 'meeting', title: 'Meeting notes', accent: '#16131C', font: 'DM Sans' } },
     { id: 'goal-planner', name: 'Goal planner', group: 'Work and goals', note: 'A goal, why it matters, steps and a deadline',
-      spec: { kind: 'goal', title: 'Goal planner', accent: '#BE123C', font: 'Playfair Display', header: 'plain' } }
+      spec: { kind: 'goal', title: 'Goal planner', accent: '#BE123C', font: 'Playfair Display', header: 'plain' } },
+    { id: 'rainbow-week', name: 'Rainbow week', group: 'Colourful', note: 'Each day of the week in its own colour',
+      spec: { kind: 'weekly', title: 'This week', weekLayout: 'list', rainbow: true, tint: true, header: 'band', accent: '#7048E8', font: 'Nunito', weekSide: ['Big three', '[] To do', 'Happy moments'] } },
+    { id: 'chores-pop', name: 'Bright chore chart', group: 'Colourful', note: 'Round letters and bright colours for children',
+      spec: { kind: 'habit', look: 'colour-pop', accent: '#E5386D', title: 'Mira and Kabir\'s jobs', habitDays: '7', habitRows: 9, habitGoal: false, header: 'band', tint: true, spacing: 9.5,
+        habits: ['Make the bed', 'Brush teeth, morning and night', 'Water the plants', 'Pack the school bag', 'Read for 15 minutes', 'Help set the table', 'Tidy the toys'] } },
+    { id: 'gradient-todo', name: 'Gradient to-do list', group: 'Colourful', note: 'Two columns of tasks on soft colour',
+      spec: { kind: 'todo', look: 'gradient', accent: '#6D3BE0', title: 'Launch week', todoCols: '2', todoPriority: true, todoDue: false, header: 'band', spacing: 8,
+        todoItems: ['Final check of the website', 'Send the press note', 'Book the photographer', 'Print 200 flyers', 'Confirm the venue', 'Order snacks', 'Thank-you cards for the team'] } },
+    { id: 'notebook-study', name: 'Notebook study planner', group: 'School', note: 'A handwritten feel on squared paper',
+      spec: { kind: 'study', look: 'notebook', accent: '#D8473F', title: 'Exam study plan', header: 'plain', subjects: ['Maths', 'Science', 'English', 'Social studies', 'Hindi', 'Computers'] } },
+    { id: 'japanese-day', name: 'Japanese calm day', group: 'Day and week', note: 'White space, fine lines and dotted notes',
+      spec: { look: 'japanese', accent: '#C23B2A', title: 'Today', schedule: false, ruling: 'dotted', spacing: 6, header: 'plain', priorities: 3, water: true, mood: true, mealLine: false,
+        dailyNames: ['Schedule', 'Three things that matter', 'To do', 'Thoughts', 'Water', 'Mood', 'Meals'] } },
+    { id: 'editorial-week', name: 'Editorial week', group: 'Day and week', note: 'Magazine type with goals at the side',
+      spec: { kind: 'weekly', look: 'editorial', accent: '#B3261E', title: 'The week ahead', weekLayout: 'list', header: 'underline', weekSide: ['On my mind', '[] Errands', 'Notes'] } },
+    { id: 'watercolour-habits', name: 'Watercolour habits', group: 'Month and habits', note: 'A month of habits with soft colour',
+      spec: { kind: 'habit', look: 'watercolour', accent: '#2E86A6', title: 'Gentle habits', orientation: 'landscape', habitRows: 10,
+        habits: ['Morning stretch', 'Eight glasses of water', 'A walk outside', 'Read 20 pages', 'No screens after 10', 'Write three good things', 'Call a friend'] } },
+    { id: 'paper-meals', name: 'Meals on warm paper', group: 'Lists and home', note: 'A week of meals and a shopping list',
+      spec: { kind: 'meal', look: 'paper', accent: '#A4532A', title: 'This week\'s meals', meals: ['Breakfast', 'Lunch', 'Dinner', 'Tiffin'] } },
+    { id: 'origami-goal', name: 'Origami goal planner', group: 'Work and goals', note: 'A goal and its steps on folded paper',
+      spec: { kind: 'goal', look: 'origami', accent: '#E0533D', title: 'Run my first 10 km', header: 'band' } },
+    { id: 'minimal-meeting', name: 'Minimal meeting notes', group: 'Work and goals', note: 'Hairlines and one colour',
+      spec: { kind: 'meeting', look: 'minimal', accent: '#2F5BEA', title: 'Team meeting', header: 'plain' } }
   ];
 
   M.define({
@@ -683,11 +775,15 @@
     css: 'assets/css/mini/planner.css',
     defaults: DEF,
     maxPages: 60,
-    fonts: function (s) { return [[s.font, 400], [s.font, 700]]; },
+    styles: STYLE_IDS,
+    onLook: function (spec, style) { return style && LOOK_FIT[style.id] ? M.clone(LOOK_FIT[style.id]) : {}; },
+    fonts: function (s) { return (M.style && M.style(s.look) ? [] : [[s.font, 400], [s.font, 700]]).concat(M.lookFonts ? M.lookFonts(s) : []); },
     templates: TEMPLATES,
     controls: controls,
+    wizard: WIZARD,
     clean: function (s) {
       if (FONTS.indexOf(s.font) < 0) s.font = DEF.font;
+      if (DECOR.indexOf(s.decor) < 0) s.decor = 'full';
       ['copies', 'firstHour', 'lastHour', 'priorities', 'habitRows', 'lessonBig', 'meetBig', 'cueWidth', 'summary'].forEach(function (k) { s[k] = Math.round(s[k]); });
       s.spacing = Math.round(s.spacing * 2) / 2;
       if (s.lastHour < s.firstHour) s.lastHour = s.firstHour;
@@ -698,12 +794,17 @@
       var d = (s.kind === 'daily' || s.kind === 'weekly') && M.date(s.start) ? ' ' + s.start : '';
       return (txt(s.title) || kindName(s.kind)) + d;
     },
+    /* a page in a design style has the style's own margin: ask for it first, so every size is worked out from the real box */
     render: function (s, env) {
-      var C = context(s, env), build = BUILD[s.kind] || kDaily;
-      var start = s.kind === 'daily' || s.kind === 'weekly' ? M.date(s.start) : null;
-      var n = start && !env.thumb ? Math.min(s.copies, env.maxPages || 60) : 1, pages = [];
-      for (var i = 0; i < n; i++) pages.push(build(C, start ? shift(start, s.kind === 'daily' ? i : i * 7) : null));
-      return pages;
+      if (!env.look || !M.loadLooks) return draw(s, env, null);
+      return M.loadLooks().then(function (L) { return draw(s, env, L.margin(env.look.id, s.decor)); });
     }
   });
+  function draw(s, env, margin) {
+    var C = context(s, env, margin), build = BUILD[s.kind] || kDaily;
+    var start = s.kind === 'daily' || s.kind === 'weekly' ? M.date(s.start) : null;
+    var n = start && !env.thumb ? Math.min(s.copies, env.maxPages || 60) : 1, pages = [];
+    for (var i = 0; i < n; i++) pages.push(build(C, start ? shift(start, s.kind === 'daily' ? i : i * 7) : null));
+    return pages;
+  }
 })();

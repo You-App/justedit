@@ -365,7 +365,7 @@
 /* A new colour every month: the month's colour reaches the tiles, the day names and the small months */
 .mp-calendar.cal-rainbow.cal-cell-open .cal-c { background: var(--cal-tint); }
 .mp-calendar.cal-rainbow .cal-c:not(.cal-out) .cal-n { color: var(--cal-a); }
-.mp-calendar.cal-rainbow.cal-cell-open.cal-shade .cal-c.cal-we { background: var(--cal-tint); }
+.mp-calendar.cal-rainbow.cal-cell-open.cal-shade .cal-c.cal-we:not(.cal-out):not(.cal-blank) { background: var(--cal-tint); }
 .mp-calendar.cal-rainbow.cal-cell-open .cal-c.cal-out, .mp-calendar.cal-rainbow.cal-cell-open .cal-c.cal-blank { background: none; }
 .mp-calendar.cal-rainbow .cal-dname { color: var(--cal-a); }
 .mp-calendar.cal-rainbow .cal-mini-t { color: var(--cal-a); }

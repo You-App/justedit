@@ -148,3 +148,73 @@
 .mp-planner .pl-cue { border-right: 0.55mm solid var(--pl-acc); }
 .mp-planner .pl-cue .pl-h { padding-right: 2mm; }
 .mp-planner .pl-cnotes .pl-h { padding-left: 3mm; }
+
+/* ---------- a different colour for each section ---------- */
+.mp-planner.pl-rainbow .pl-gn { color: var(--pl-label); }
+.mp-planner.pl-rainbow .pl-trk .pl-ht { color: var(--pl-label); }
+
+/* ---------- design styles (docs/MINIAPPS.md, "Design styles") ----------
+   With a style the page takes its faces and colours; these rules give the planner's own parts the style: the heading in
+   the style's heading face (at the one weight that is loaded, --pl-hw), section names in the style's manner, rules and
+   tints from its palette. Writing lines stay light and even, so the page is still for writing on. */
+.mp-planner.mp-look { --pl-hw: 700; }
+.mp-planner.mp-look .pl-title { font-family: var(--mp-head-font); font-weight: var(--pl-hw); }
+.mp-planner.mp-look .pl-no, .mp-planner.mp-look .pl-hl { font-variant-numeric: lining-nums; }
+.mp-planner.mp-look.pl-tint .pl-we .pl-mn { background: var(--pl-paper); }
+
+/* Minimal: a sharp heading, a short accent bar before each section name */
+.mp-planner.mp-look-minimal .pl-title { letter-spacing: -0.025em; }
+.mp-planner.mp-look-minimal .pl-h { border-bottom-width: 0.3mm; border-bottom-color: var(--mp-ink); }
+.mp-planner.mp-look-minimal .pl-ht { padding-left: 2.2mm; border-left: 0.8mm solid var(--pl-acc); letter-spacing: 0.09em; color: var(--mp-ink); }
+.mp-planner.mp-look-minimal .pl-th { border-bottom: 0.3mm solid var(--mp-ink); }
+
+/* Notebook: a handwritten heading and section names, as if written in a school book */
+.mp-planner.mp-look-notebook .pl-ht, .mp-planner.mp-look-notebook .pl-gn { font-family: var(--mp-hand-font); font-size: 13pt; font-weight: 600; letter-spacing: 0; text-transform: none; line-height: 1.15; }
+.mp-planner.mp-look-notebook .pl-h { border-bottom-style: dashed; }
+.mp-planner.mp-look-notebook .pl-th { font-family: var(--mp-hand-font); font-size: 11.5pt; letter-spacing: 0; text-transform: none; font-weight: 600; }
+.mp-planner.mp-look-notebook .pl-title { font-size: 1.08em; }
+
+/* Editorial: a big serif, a thick and a thin rule, tracked small capitals */
+.mp-planner.mp-look-editorial .pl-title { letter-spacing: -0.015em; }
+.mp-planner.mp-look-editorial.pl-hd-underline .pl-head { border-bottom: 0.7mm solid var(--mp-ink); box-shadow: 0 0.8mm 0 0 var(--pl-paper), 0 1.05mm 0 0 var(--mp-ink); }
+.mp-planner.mp-look-editorial .pl-h { border-bottom: 0.25mm solid var(--mp-ink); }
+.mp-planner.mp-look-editorial .pl-box-top > .pl-h { border-top: 0.7mm solid var(--mp-ink); }
+.mp-planner.mp-look-editorial .pl-ht { font-weight: 400; letter-spacing: 0.2em; color: var(--mp-ink); }
+.mp-planner.mp-look-editorial .pl-th { border-bottom: 0.25mm solid var(--mp-ink); font-weight: 400; letter-spacing: 0.16em; color: var(--mp-ink); }
+
+/* Japanese: white space, a calligraphic heading, a vermilion dot before each section */
+.mp-planner.mp-look-japanese .pl-title { font-size: 1.1em; letter-spacing: 0.01em; }
+.mp-planner.mp-look-japanese .pl-h { border-bottom: 0.3mm solid var(--mp-ink); }
+.mp-planner.mp-look-japanese .pl-ht { font-weight: 400; letter-spacing: 0.22em; color: var(--mp-ink); }
+.mp-planner.mp-look-japanese .pl-ht::before { content: ""; display: inline-block; width: 1.6mm; height: 1.6mm; margin-right: 1.8mm; border-radius: 50%; background: var(--pl-acc); vertical-align: 0.3mm; }
+.mp-planner.mp-look-japanese.pl-hd-underline .pl-head { border-bottom-width: 0.35mm; border-bottom-color: var(--mp-ink); }
+
+/* Paper and Watercolour: warm and soft, section names in a hand */
+.mp-planner.mp-look-paper .pl-ht, .mp-planner.mp-look-watercolour .pl-ht, .mp-planner.mp-look-paper .pl-gn, .mp-planner.mp-look-watercolour .pl-gn { font-family: var(--mp-hand-font); font-size: 13pt; font-weight: 500; letter-spacing: 0; text-transform: none; line-height: 1.15; }
+.mp-planner.mp-look-paper .pl-h { border-bottom: 0.3mm dashed var(--pl-acc); }
+.mp-planner.mp-look-watercolour .pl-h { border-bottom: 1mm solid var(--mp-accent-soft); }
+.mp-planner.mp-look-watercolour .pl-box-top > .pl-h { border-top: 1mm solid var(--mp-accent-soft); }
+.mp-planner.mp-look-watercolour.pl-hd-band .pl-head { border-radius: 2.5mm 5mm 3mm 6mm; }
+.mp-planner.mp-look-paper .pl-th, .mp-planner.mp-look-watercolour .pl-th { font-family: var(--mp-hand-font); font-size: 11.5pt; font-weight: 500; letter-spacing: 0; text-transform: none; }
+
+/* Origami: crisp folds, a triangle before each section */
+.mp-planner.mp-look-origami.pl-hd-band .pl-head { border-radius: 0; }
+.mp-planner.mp-look-origami .pl-ht { letter-spacing: 0.1em; }
+.mp-planner.mp-look-origami .pl-ht::before { content: ""; display: inline-block; width: 0; height: 0; margin-right: 1.6mm; border-top: 1.3mm solid transparent; border-bottom: 1.3mm solid transparent; border-left: 2.2mm solid var(--pl-acc); vertical-align: -0.1mm; }
+.mp-planner.mp-look-origami .pl-h { border-bottom-style: dashed; border-bottom-width: 0.35mm; }
+
+/* Gradient: a heading band that runs from one colour to the next */
+.mp-planner.mp-look-gradient.pl-hd-band .pl-head { border-radius: 4mm; background-image: linear-gradient(100deg, var(--mp-accent), var(--mp-accent-2)); }
+.mp-planner.mp-look-gradient .pl-title { letter-spacing: -0.02em; }
+.mp-planner.mp-look-gradient .pl-ht { font-family: var(--mp-head-font); font-weight: var(--pl-hw); letter-spacing: 0.04em; }
+.mp-planner.mp-look-gradient .pl-h { border-bottom: 0; background-image: linear-gradient(90deg, var(--pl-acc), var(--mp-accent-2)); background-size: 100% 0.7mm; background-repeat: no-repeat; background-position: 0 100%; }
+.mp-planner.mp-look-gradient .pl-box-top > .pl-h { border-top: 0; background-position: 0 0; }
+
+/* Colour pop: round bands and section names in a bright pill */
+.mp-planner.mp-look-colour-pop.pl-hd-band .pl-head { border-radius: 5mm; }
+.mp-planner.mp-look-colour-pop .pl-ht { font-family: var(--mp-head-font); font-weight: var(--pl-hw); letter-spacing: 0.05em; }
+.mp-planner.mp-look-colour-pop.pl-tint .pl-h { border-radius: 2mm 2mm 0 0; }
+.mp-planner.mp-look-colour-pop .pl-h { border-bottom-width: 0.8mm; }
+.mp-planner.mp-look-colour-pop .pl-cb { border-radius: 1.2mm; border-color: var(--pl-acc); }
+/* boxes sit on white, so a wash in a corner never makes a section hard to read or write on */
+.mp-planner.mp-look-watercolour .pl-box, .mp-planner.mp-look-watercolour .pl-days, .mp-planner.mp-look-watercolour .pl-t, .mp-planner.mp-look-watercolour .pl-trk, .mp-planner.mp-look-watercolour .pl-info { background: rgba(255, 255, 255, 0.84); }

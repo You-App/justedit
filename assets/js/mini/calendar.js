@@ -797,7 +797,11 @@
   };
 
   var TEMPLATES = [
-    { id: 'family-photo-pop', name: 'Family photo calendar', group: 'Home', note: 'A photo and bright days for every month',
+    { id: 'family-photo', name: 'Family photo calendar', group: 'Home', note: 'A photo and a new colour every month',
+      spec: { layout: 'photo', orientation: 'portrait', rainbow: true, photoMode: 'each',
+        photos: pics(['garden-01', 'sky-01', 'nature-01', 'travel-01', 'garden-03', 'travel-04', 'nature-02', 'sky-03', 'still-01', 'travel-06', 'garden-05', 'street-01']),
+        header: 'band', cell: 'open', numSize: 'medium', font: 'Poppins', title: 'The Mehra family', dates: FAMILY } },
+    { id: 'family-photo-pop', name: 'Colour pop photo calendar', group: 'Colourful', note: 'A photo and bright days for every month',
       spec: { layout: 'photo', orientation: 'portrait', look: 'colour-pop', accent: '#E5386D', photoMode: 'each',
         photos: pics(['garden-01', 'sky-01', 'nature-01', 'travel-01', 'garden-03', 'travel-04', 'nature-02', 'sky-03', 'still-01', 'travel-06', 'garden-05', 'street-01']),
         header: 'band', cell: 'open', numSize: 'medium', title: 'The Mehra family', dates: FAMILY } },
@@ -899,7 +903,7 @@
   var RE_DMY = new RegExp('(\\d{1,2})(?:st|nd|rd|th)?\\s*(?:of\\s+)?(' + MON_RE + ')\\.?(?![a-z])(?:,?\\s*(\\d{4}))?', 'i');
   var RE_MDY = new RegExp('(' + MON_RE + ')\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?![\\d])(?:,?\\s*(\\d{4}))?', 'i');
   var RE_NUM = /(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{4}|\d{2}))?(?![\d])/;
-  var RE_SEP = /^\s*(?:-|–|—|to|till|until|through|thru|से|तक)\s*/i;
+  var RE_SEP = /^\s*(?:-|\u2013|\u2014|to|till|until|through|thru|से|तक)\s*/i;
   var KIND_WORDS = [
     ['holiday', /^(?:public |bank |school |national |gazetted |restricted |state |federal )?(?:holidays?|festival|vacation|break|day off|closed|leave|छुट्टी|अवकाश|त्योहार|त्यौहार)$/i],
     ['birthday', /^(?:birthdays?|bday|b'day|anniversary|anniversaries|wedding anniversary|जन्मदिन|सालगिरह|वर्षगांठ)$/i],
@@ -950,7 +954,7 @@
     return best;
   }
   function cleanLabel(t) {
-    return String(t || '').replace(/\*\*|__|`/g, '').replace(/^[\s|:,;.\-–—=>*•·]+|[\s|:,;\-–—=*•·]+$/g, '').replace(/\s+/g, ' ').trim();
+    return String(t || '').replace(/\*\*|__|`/g, '').replace(/^[\s|:,;.\-\u2013\u2014=>*•·]+|[\s|:,;\-\u2013\u2014=*•·]+$/g, '').replace(/\s+/g, ' ').trim();
   }
   /* one line of the answer → { from, to, label, kind, yearly } or null */
   function readLine(line, spec, cx) {
@@ -974,7 +978,7 @@
       if (b) rest = after.slice(b.len);
     } else {
       /* "15 to 20 May 2027" written day first: the month and year come with the second day */
-      var lead = /^\s*(\d{1,2})(?:st|nd|rd|th)?\s*(?:-|–|—|to|till|until)\s*/i.exec(t.slice(a.at));
+      var lead = /^\s*(\d{1,2})(?:st|nd|rd|th)?\s*(?:-|\u2013|\u2014|to|till|until)\s*/i.exec(t.slice(a.at));
       if (lead && a.len > lead[0].length && +lead[1] < a.d) { b = a; a = { y: b.y, m: b.m, d: +lead[1] }; }
     }
     if (b && !b.hasYear && b.y === a.y && (b.m < a.m)) b.y = a.y + 1;
@@ -982,7 +986,7 @@
     var from = iso3(a.y, a.m, a.d), to = b ? iso3(b.y, b.m, b.d) : '';
     if (!from) return null;
     var before = t.slice(0, a.at);
-    var fields = (before + ' | ' + rest).split(/\s*\|\s*|\t|\s+[-–—]\s+|\s*;\s*|^\s*[:–—-]\s*/);
+    var fields = (before + ' | ' + rest).split(/\s*\|\s*|\t|\s+[-\u2013\u2014]\s+|\s*;\s*|^\s*[:\u2013\u2014-]\s*/);
     var label = '', kind = '', yearly = null, extra = [];
     fields.forEach(function (f) {
       var bits = [], x = f.replace(/\(([^)]*)\)|\[([^\]]*)\]/g, function (all, p, q) { bits.push(p != null ? p : q); return ' '; });

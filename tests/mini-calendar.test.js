@@ -64,7 +64,7 @@ cases['ai: a Gemini table with day-first dates, a range across months and a note
     '| 26 January 2027 | Republic Day | Holiday | Every year |',
     '| 22 March 2027 | Holi | Festival | |',
     '| 9th January 2027 | Anika\'s Birthday | Birthday | Every year |',
-    '| 15 May – 30 June 2027 | Summer Vacation | Holiday | |',
+    '| 15 May \u2013 30 June 2027 | Summer Vacation | Holiday | |',
     '',
     '**Note:** Festival dates follow the lunar calendar and may vary by a day.'
   ].join('\r\n'));
@@ -83,11 +83,11 @@ cases['ai: a Grok list with numbers, month-first dates, a short range, US dates 
   const r = await parse(page, [
     'Here you go: dates for the Sharma family calendar (2027).',
     '',
-    '1. **Jan 1, 2027** – New Year\'s Day (holiday, every year)',
-    '2. **Feb 14** – Rohit & Priya\'s wedding anniversary (anniversary)',
+    '1. **Jan 1, 2027** \u2013 New Year\'s Day (holiday, every year)',
+    '2. **Feb 14** \u2013 Rohit & Priya\'s wedding anniversary (anniversary)',
     '3. **March 12th** - Rohan\'s birthday 🎂',
-    '4. **Nov 8–12, 2027** – Diwali break (holiday)',
-    '5. **12/25/2027** – Christmas Day (holiday, yearly)',
+    '4. **Nov 8\u201312, 2027** \u2013 Diwali break (holiday)',
+    '5. **12/25/2027** \u2013 Christmas Day (holiday, yearly)',
     '6. Monday, January 18, 2027: Office closed (holiday)'
   ].join('\n'));
   h.assert(!r.error, r.error);
@@ -122,7 +122,7 @@ cases['ai: a JSON block, Hindi with Devanagari digits, and months given as headi
   h.assert(find(hi, '2027-08-15')[0] && find(hi, '2027-08-15')[0].label === 'स्वतंत्रता दिवस', 'Devanagari digits');
   h.assert.equal(find(hi, '2027-01-09')[0].kind, 'birthday');
 
-  const g = await parse(page, '**January 2027**\r\n* 1 – New Year\'s Day (Holiday)\r\n* 14 – Makar Sankranti (Festival)\r\n\r\n**February**\r\n* 6 – Grandpa\'s birthday\r\n');
+  const g = await parse(page, '**January 2027**\r\n* 1 \u2013 New Year\'s Day (Holiday)\r\n* 14 \u2013 Makar Sankranti (Festival)\r\n\r\n**February**\r\n* 6 \u2013 Grandpa\'s birthday\r\n');
   h.assert(!g.error, g.error);
   h.assert.equal(find(g, '2027-01-14')[0].label, 'Makar Sankranti', 'a day under a month heading');
   h.assert(find(g, '2027-02-06')[0] && find(g, '2027-02-06')[0].kind === 'birthday', 'the next heading changes the month');
@@ -147,7 +147,7 @@ cases['ai: nothing readable gives a plain message; the prompt asks for the forma
   h.assert(/YYYY-MM-DD \| what it is \| holiday, birthday or event \| every year/.test(out.prompt), 'the prompt gives the format');
   h.assert(/India/.test(out.prompt) && /Anika 9 January/.test(out.prompt), 'and what the person asked for');
   h.assert(/Reply with only the list/.test(out.prompt), 'and asks for nothing else');
-  h.assert(!/[—]/.test(out.prompt), 'no em dash in the prompt');
+  h.assert(!/[\u2014]/.test(out.prompt), 'no em dash in the prompt');
   h.assert(out.ex >= 10, 'the example answer reads: ' + out.ex);
   h.assert.equal(out.added, out.len + 1, 'adding the same date again keeps one');
 };
