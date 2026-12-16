@@ -189,6 +189,7 @@
       var e = selId ? find(selId) : null;
       if (selId && !e) { selId = ''; }
       if (drag) return;
+      var hadFocus = !!frame && doc.activeElement === frame;
       dropFrame();
       [].forEach.call(pagesBox.querySelectorAll('.mx.is-sel'), function (n) { n.classList.remove('is-sel'); });
       if (!e) { showCard(null); return; }
@@ -204,6 +205,7 @@
       sh.classList.add('has-sel');
       sh.appendChild(frame);
       placeFrame(e);
+      if (hadFocus) frame.focus({ preventScroll: true });
       showCard(e);
     }
     function select(id, page, focus) {

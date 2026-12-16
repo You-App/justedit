@@ -375,8 +375,8 @@
   .ms-fullb[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
   .ms-offer { margin-bottom: 12px; padding: 8px; gap: 8px; border-radius: 16px; }
   .ms-offer-t { flex: 1 1 100%; padding: 2px 6px 0; } .ms-offer-t span { display: none; }
-  .ms-offer-acts { flex: 1 1 100%; flex-wrap: nowrap; gap: 6px; } .ms-offer-acts .btn { flex: 1 1 0; min-width: 0; padding: 0 6px; justify-content: center; font-size: 13px; white-space: nowrap; } .ms-offer-acts .ms-ico { display: none; }
-  .ms-tabs { flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 6px 8px; background: var(--surface); border-top: var(--hair-w, 1px) solid var(--line); border-bottom: var(--hair-w, 1px) solid var(--line); }
+  .ms-offer-acts { flex: 1 1 100%; flex-wrap: nowrap; gap: 6px; } .ms-offer-acts .btn { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 6px; justify-content: center; font-size: 13px; white-space: nowrap; } .ms-offer-acts .ms-ico { display: none; }
+  .ms-tabs { flex: none; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.15fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 0.85fr); gap: 2px; padding: 6px 8px; background: var(--surface); border-top: var(--hair-w, 1px) solid var(--line); border-bottom: var(--hair-w, 1px) solid var(--line); }
   .ms-tabs button, .ms-tabs [data-go] { display: block; min-width: 0; min-height: 44px; padding: 0 2px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: 13px; font-weight: 650; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background-color 140ms ease, color 140ms ease; }
   .ms-tabs [data-go] { color: var(--ink); }
   .ms-tabs button[aria-pressed="true"] { background: var(--selected-bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--selected-edge); }
@@ -391,7 +391,7 @@
   .ms-mini { min-height: 44px; padding: 0 10px; }
   .ms-seg button { min-height: 44px; }
   .ms-row-h, .ms-fold-h { min-height: 48px; }
-  .ms-sw { width: 40px; height: 40px; } .ms-swatches { gap: 8px; }
+  .ms-sw { width: 44px; height: 44px; } .ms-swatches { gap: 8px; }
   .ms-stepper { grid-template-columns: 44px minmax(0, 1fr) 44px; } .ms-stepb, .ms-color-in { min-height: 44px; } .ms-color-in { width: 44px; height: 44px; }
   .ms-toggle, .ms-fonts button, .ms-sel-act { min-height: 44px; }
   .ms-field input[type="range"] { min-height: 44px; }
@@ -401,7 +401,12 @@
   .ms-addtile small { display: none; }
 }
 @media (max-width: 979px) and (min-width: 600px) { .ms-lib { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ms-fold-b { max-width: 560px; } }
-@media (max-width: 420px) { .ms-top .ms-btn { padding: 0 12px; } .ms-acts .ms-btn { padding: 0 8px; } .ms-name { font-size: 14px; } }
+@media (max-width: 420px) { .ms-top .ms-btn { padding: 0 12px; } .ms-acts .ms-btn { padding: 0 8px; } .ms-name { font-size: 14px; } .ms-zb-w { display: none; } }
+@media (max-width: 374px) {
+  .ms-top { gap: 4px 6px; padding: 6px 8px; } .ms-brand { width: 32px; height: 32px; } .ms-dl .ms-ico-down { display: none; } .ms-top .ms-dl { padding: 0 10px; } .ms-acts .ms-btn { padding: 0 6px; font-size: 13px; }
+  .ms-tabs { padding: 6px 4px; gap: 0; } .ms-tabs button, .ms-tabs [data-go] { font-size: 12.5px; }
+  .ms-bar { gap: 4px; left: 6px; right: 6px; } .ms-bar-info { padding: 0 10px; } .ms-zb { padding: 0 10px; } .ms-zb-i { width: 36px; padding: 0; } .ms-fullb { padding: 0 10px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .ms-menu, .ms-pm, .ms-pm-box, .ms-pm.is-sheet .ms-pm-box { animation: none; }
   .ms-card, .ms-knob::after, .ms-thumb-in, .ms-ico-chev, .ms-tile, .ms-look, .ms-qai, .ms-sel-act { transition: none; }

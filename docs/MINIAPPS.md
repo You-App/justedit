@@ -166,3 +166,267 @@ that overflow or break, not pages that are ugly.
 - Print (the browser's print dialog at the exact paper size, sharp text, "Save as PDF" there), Download PDF and
   Download pictures (pages drawn to pictures on the device), and a settings file to share or keep.
 - Storage: `localStorage` `le-mini-<id>` (the last spec) and `le-mini-<id>-saved`; chosen photos in IndexedDB.
+
+## The studio's shared features
+
+Every maker gets these from the studio, with no interface code in the app file. An app only *declares* what it wants
+(`wizard`, `profile`, `ai`, `styles`), marks the texts that can be typed on the page (`env.edit`) and may give its `select`
+options a picture. A working example of all of it in one small file: `scripts/mini/demo.js`
+(`/scripts/mini/studio-dev.html?app=demo` on the local server).
+
+| Path | What | Loads |
+|---|---|---|
+| `assets/js/le-mini-studio.js`, `assets/css/mini-studio.css` | The studio, the glue for everything below, menus and sheets, typing on the page | with the page |
+| `assets/js/le-mini-wizard.js` | The wizard and the AI prompt and import step | first time the wizard opens |
+| `assets/js/le-mini-picker.js` | The picture picker | first time a picture is chosen |
+| `assets/js/le-mini-elements.js` | Elements on the page: drawing, selecting, moving | first time a page has an element, or Add is used |
+| `assets/js/le-mini-profile.js` | The profile editor | first time it opens |
+| `assets/css/mini-shell.css` | Styles for those four | with the first of them |
+
+The on-demand parts register as `LE.miniShell.parts.<name> = function (ctx) { ... }` and are fetched by
+`LE.miniShell.load(root, name)`. `scripts/build-mini.js` needs no tags for them. Libraries they use load later still:
+`le-stock.js` (Stock photos tab), `le-illustrations.js` (Illustrations tab), `le-qr.js` (a page with a QR code),
+`assets/data/withicons/line.json` and `index.json` (Icons tab), `assets/data/stickers.json`, `assets/data/stock-local.json`.
+
+### The wizard
+
+A step-by-step way through the same settings. It is a mode of the studio, not a window over it: its panel takes the
+place of the library and the settings and the real pages stay live beside it (above it on a phone), so text can still be
+typed on the page and elements dragged. It is offered on a first visit ("Start with the wizard" / "Start from a
+template", beside the pages, never over them) and opens at any time from the "Wizard" button. Escape and the labelled
+"Close wizard" close it. Everything done in it is one Undo step once it closes.
+
+```js
+M.define({
+  ...
+  wizard: [
+    { id: 'school', kind: 'profile',  title: 'Your school' },
+    { id: 'start',  kind: 'template', title: 'Pick a starting point' },
+    { id: 'style',  kind: 'style',    title: 'Choose a design style' },
+    { id: 'test',   kind: 'controls', title: 'About the test', ids: ['title', 'subject', 'klass'], note: 'These words go at the top.' },
+    { id: 'import', kind: 'import',   title: 'Write the questions with an AI assistant' },
+    { id: 'check',  kind: 'controls', title: 'Check the questions', ids: ['questions'] },
+    { id: 'extras', kind: 'elements', title: 'Add a QR code or a seal' },
+    { id: 'done',   kind: 'review',   title: 'Print or download' }
+  ]
+});
+```
+
+Each step: `{ id, kind, title, note?, ids?, group? }`. `title` is two to six plain words. `note` is one or two plain
+sentences under the title (each kind has a default).
+
+| kind | Shows |
+|---|---|
+| `profile` | The school profile form. It saves as the person types and fills the mapped settings, so the page follows. |
+| `template` | The templates as page pictures. |
+| `style` | The design styles as pictures (only when `LE.mini.STYLES` has styles this app allows; dropped otherwise). `ids` may add controls under them. |
+| `controls` | The controls whose ids are in `ids`, in that order, drawn exactly as the settings draw them (rows and custom controls included). Without `ids`, every control of `group` (default `Content`). |
+| `import` | The AI prompt and import step (below). Dropped when the app has no `ai`; added before `review` when the app has `ai` and lists no import step. |
+| `elements` | The Add tiles and a list of what is on the pages. |
+| `review` | Page count and paper, Print, Download PDF, Download pictures, Save a copy. |
+
+Without `wizard` the studio makes one: `profile` (when the app maps one), `template`, `style` (when allowed), the
+`Content` group, `import` (when the app has `ai`), `review`.
+
+### The profile
+
+One record for every maker, kept on the device in `localStorage` `le-mini-profile`:
+`{ kind: 'school' | 'college' | 'coaching' | 'other', name, short, address, motto, board, phone, email, website,
+principal, logo, accent, second }`. All strings; `logo` is an image key (the picture is in IndexedDB with the chosen
+photos, stored for every maker); `accent` and `second` are `#RRGGBB` or `''`.
+
+An app says which of its settings the profile fills:
+
+```js
+profile: {
+  school: 'name',                                          // spec key: profile field
+  tagline: function (p) { return [p.address, p.phone].filter(Boolean).join(' · '); },   // or a function of the profile
+  logo: 'logo',
+  accent: 'accent'
+}
+```
+
+Only top-level spec keys whose default is a string (a text, a colour, an image key) are filled, and only from profile
+fields that are not empty. With that map the studio shows a card above the settings ("Set up my school profile", then
+"Use my school profile" and "Edit profile"), puts "School profile" in the More makers menu, fills a template from the
+profile when a person opens one (and the first template on a first visit), and offers the profile as the wizard's first
+step. "Use my ... profile" is one Undo step. The button is named for the kind ("Use my college profile").
+
+### The picture picker
+
+Every `image` control ("Choose a picture") and every picture element opens the same dialog. Tabs: Your photos (a file
+from the device, and the pictures chosen before), Samples (the sample photos and the JustEdit collection), Stock photos
+(`LE.stock`: Openverse without a key; Pixabay, Pexels and Unsplash when the person has added a key in the Design Studio),
+Illustrations (`LE.illus`, the School set first), Icons (`withicons` Line), Stickers.
+
+- Nothing is asked of an online library until the person says yes to the same one question the Design Studio asks
+  (`LE.stock.consent()`, `localStorage` `le-online-libs`). After that a search sends only the search words.
+- A chosen online picture is fetched once, scaled to at most 1600 px and kept in IndexedDB `le-mini` / `pics` under a
+  `pic:` key, with its credit: `{ text, url, licence, provider }`. Credits of the pictures in use are listed above the
+  privacy line ("Picture credits"), with "Add the credits to the page".
+- An illustration is kept the same way (its SVG as a picture). An icon or a sticker is a small SVG kept inside the
+  element; for an `image` control it is kept as a picture too, so the control's value is always a key.
+- An `image` control may limit the tabs: `tabs: ['upload', 'samples', 'stock', 'illus', 'icons', 'stickers']`. `samples`
+  works as before and is shown first in the Samples tab. The value is still `'sample:<name>'`, a `pic:` key or `''`.
+
+Licences: illustrations as recorded in `docs/licenses/illustrations.md` (none needs a credit); icons and stickers are our
+own; the sample photos as in `docs/licenses/collage-photos.md`; stock photos carry the credit their library gives.
+
+### Elements on the page
+
+Things a person adds on top of an app's pages: QR code, Picture, Illustration, Icon, Sticker, Text box, Shape, Line,
+Signature line, School seal (from the profile). "Add" in the top bar (a sheet from the bottom on a phone).
+
+They are kept beside the spec, never in it, so an app's `defaults` and `clean` never see them. One list, `extras`:
+
+```js
+{ id, page, x, y, w, h, rot, kind, props, every? }
+```
+
+Millimetres from the top left of page `page` (1 is the first); `rot` in degrees; `every: true` shows it on every page.
+`kind` and its `props`:
+
+| kind | props |
+|---|---|
+| `qr` | `text` (link or text), `caption`, `color`, `look` (`square`, `rounded`, `dots`) |
+| `image` | `key` (image key), `fit` (`cover`, `contain`), `frame` (`none`, `round`, `circle`) |
+| `illus` | `key` |
+| `icon` | `svg` (markup with `currentColor`), `name`, `color` |
+| `sticker` | `svg`, `name` |
+| `text` | `text`, `size` (pt), `color`, `bold`, `align` (`left`, `center`, `right`), `font` (`''` is the page's own) |
+| `shape` | `shape` (`rect`, `round`, `circle`, `triangle`, `star`, `heart`), `color`, `look` (`fill`, `line`), `weight` (mm) |
+| `line` | `color`, `weight` (mm), `dash` (`solid`, `dashed`, `dotted`), `sign` (a signature line), `label` |
+| `seal` | `name`, `sub`, `mark` (letters in the middle), `logo` (image key), `color` |
+
+Every list goes through `clean` (known kinds, numbers held to their ranges, strings capped) wherever it comes from:
+storage, a saved copy, a settings file. Markup in an icon or a sticker is only ever shown as a picture (`<img>` with a
+`data:` address), never put into the page.
+
+Each page gets one `.mp-extras` layer on top of the app's content (`position: absolute`, drawn with inline styles and
+SVG attributes only). Because it is inside the page, Print, Download PDF and Download pictures include it with no other
+code, and thumbnails of saved copies show it. The selection frame and its handles sit on the sheet outside the page, so
+they are never printed. They are saved with the work (`le-mini-<id>`: `{ v, spec, tpl, extras }`), in saved copies
+(`extras` on the copy), in the settings file (`extras` beside `spec`) and in every Undo step.
+
+In the live pages: click or tap to select, drag to move, drag a corner to resize (pictures, codes, icons and the seal
+keep their proportions; Shift frees or holds them), the round handle turns (it snaps to quarter turns), arrow keys nudge
+1 mm (Shift 5, Alt 0.2), Delete removes, Ctrl+D duplicates, `[` and `]` change the order, Enter edits a text box,
+double-click a text box to type in it. The selected element's own settings show at the top of the settings (at the top
+of the wizard while it is open), with Duplicate, Bring to front, Send to back and Delete.
+
+An app does not need to do anything for elements. If its page has a spot that suits a QR code or a seal, say so in the
+`note` of an `elements` wizard step.
+
+### Edit on the page: `env.edit`
+
+```js
+var title = env.el('div', 'qp-title', spec.title);
+env.edit(title, 'title', { max: 120 });                              // returns the node
+env.edit(env.el('span', 'q', q.text), 'sections.0.questions.2.text', { lines: true, max: 400 });
+```
+
+`env.edit(node, path, { lines, max })` marks a node whose whole text is one value of the spec. `path` is where that value
+lives: keys and list positions joined by dots. `lines: true` lets Enter make a new line (the commit is then on leaving
+the text, or Ctrl+Enter); `max` caps the length. It only sets attributes (`data-ed`, `data-ed-lines`, `data-ed-max`), so
+it costs nothing in thumbnails, print or downloads, and the same pages are drawn for the same spec.
+
+In the live pages a marked node shows a soft outline under the pointer and becomes a plain text box in place on a click or
+a tap. Enter commits (unless `lines`), Escape cancels, clicking away commits. The commit is one `set` at that path, one
+Undo step, and the settings panel shows the same value. A redraw that lands while a person types carries the edit to the
+new page. A node whose text is not exactly the spec value (a number in front, upper case made in code) shows the spec
+value while it is edited, so mark the node that holds only the value, and do upper case in CSS.
+
+The studio gives `env.edit` to every app it draws. The preview tool and the contract checks draw without the studio, so
+until the core's `env` has it too, guard the call: `var edit = env.edit || function (n) { return n; };`.
+`LE.miniEdit.mark(node, path, opts)` is the same function for code with no `env` at hand.
+
+### Menus that show what they offer
+
+A `select` option may carry a third entry:
+
+```js
+options: [
+  ['one', 'One column', { icon: 'cols1' }],                 // an icon by name (list below)
+  ['classic', 'Classic', { preview: 'assets/img/mini/x.webp' }],   // a small ready-made picture, from the site root
+  ['navy', 'Navy', { swatch: '#1D3A8A' }],                  // a colour
+  ['a', 'a, b, c', { sample: 'a)', font: 'Fraunces' }],     // sample text, optionally in a font
+  ['x', 'Plain', { note: 'One line under the name' }]       // `note` works with any of them, in a menu
+]
+```
+
+Icon names: `portrait`, `landscape`, `cols1`, `cols2`, `cols3`, `list`, `lines`, `boxes`, `grid`, `left`, `centre`,
+`right`, `text`, `shape`, `line`, `star`, `qr`, `pics`, `school`, `sign`, `seal`, `check`.
+
+How a `select` is drawn: up to four options without visuals are a segmented row (as before); up to nine options with
+visuals are a grid of tiles in the panel; anything longer is a button that shows the choice made and opens a menu (a
+grid when the options have pictures, swatches or icons). On a phone that menu is a sheet from the bottom with 48 px rows
+and a labelled Close. A `font` control with more than eight families is the same kind of menu, each family in its own
+face (the faces load when the menu opens); eight or fewer stay as buttons. A `color` control without `options` offers a
+palette of print-friendly colours, with the profile's colours first.
+
+### AI prompt and import
+
+For content that is typed in bulk (questions, words, remarks). The studio sends nothing: the person copies a prompt
+into an assistant and pastes the answer back.
+
+```js
+ai: {
+  name: 'questions',                                  // plural noun, lower case: "Found 24 questions", "Add these questions"
+  ask: [                                              // optional: a few controls for the prompt, each with a starting `value`
+    { id: 'topic', type: 'text', label: 'Topic', value: '' },
+    { id: 'count', type: 'number', label: 'How many questions', min: 1, max: 40, value: 10 },
+    { id: 'level', type: 'select', label: 'How hard', options: [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']], value: 'medium' }
+  ],
+  prompt: function (spec, answers) { return '...'; },  // the text to copy; ask for a plain numbered format
+  parse: function (text, spec) {                       // lenient; throw Error('plain words') when nothing could be read
+    return { patch: { questions: [...] }, count: 24, summary: 'Found 24 questions in 4 sections.', notes: ['Two had no marks: 1 mark each.'] };
+  },
+  example: '1. What is evaporation? [1]\n2. ...',      // optional: "Show an example answer" fills the paste box
+  add: function (spec, patch) { return { questions: spec.questions.concat(patch.questions) }; },   // optional
+  label: 'Get questions from ChatGPT or Gemini',       // optional: the short cut above the settings
+  addLabel: 'Add to the paper', replaceLabel: 'Replace the questions'   // optional
+}
+```
+
+`ask` controls may be `text`, `number`, `range`, `select`, `toggle`, `lines` or `color`. `parse` returns `patch` (spec
+keys to set), `count`, and optionally `summary` (the line shown; default "Found N name.") and `notes` (a string or a few
+strings, shown small). "Replace" applies `patch`. "Add" applies `add(spec, patch)`, or by default joins every list in
+`patch` onto the list already in the spec. Both are one Undo step. The step draws: the `ask` form, the prompt (it
+follows the answers) with "Copy prompt", the links "Open ChatGPT", "Open Gemini", "Open Grok" (a new tab, nothing in the
+address), a paste box, the live count, and the two buttons. The same step opens from a short cut above the settings.
+
+### Design styles in the studio
+
+When the core has `LE.mini.STYLES` and an app opts in (`styles: true` or a list of ids) and its spec has `look`, the
+studio shows the styles as small pictures (`preview`) in a "Design style" section of the settings and in a `style`
+wizard step, with "Original" first. Choosing one is one patch: `{ look: id, accent: style.palette.accent }` plus
+whatever `def.onLook(spec, style)` returns (`style` is `null` for Original). A style with `ink: 'colour'` is labelled
+"Uses more ink". Without `LE.mini.STYLES` nothing is shown.
+
+### Phones
+
+Up to 979 px the studio is one column that fills the screen: a one-row top bar (Undo, Redo, Download), the pages (they
+stay in view while the panel under them scrolls, and shrink rather than leave when the keyboard is up), a row of five
+(Templates, Settings, Add, Wizard, More), then the panel. Page number, zoom and "Full page" float over the foot of the
+pages. Menus and long lists are sheets from the bottom. Controls are at least 44 px tall and text boxes are 16 px.
+Tested at 320, 360, 390 and 430 px.
+
+### What is kept, and what goes out
+
+- `localStorage`: `le-mini-profile` (the profile), `le-mini-tip-ed` (the "tap a text to change it" tip was shown),
+  `le-mini-<id>` and `le-mini-<id>-saved` (now with `extras`), and the Design Studio's `le-online-libs` and
+  `le-stock-keys`, which the Stock photos tab reads.
+- IndexedDB `le-mini` / `pics`: pictures chosen in a maker, `{ app, blob, at, credit? }`; `app: '*'` is shared by every
+  maker (the logo).
+- Network: only a stock search the person runs after saying yes, and the picture they choose from it. The assistant
+  links only open a new tab.
+
+The privacy policy (`about/index.html`) and `docs/LEGAL-NOTES.md` list storage keys and who receives a search: they
+need the two new keys and a note that the makers can search the same libraries as the Design Studio.
+
+### For tests and tools
+
+`window.LEMiniLab` also has: `extras()`, `setExtras(list)`, `addElement(kind, props)` (kind may be `'sign'`),
+`select(id)`, `wizard(stepIdOrKind)`, `closeWizard()`, `profile.get() / set(p) / use() / open()`, and `state()` adds
+`extras`, `selected` and `wizard` (`{ step, kind, index, count }` or `null`). `tests/mini.test.js` ("shell+" cases) runs
+all of it on the demo app at desktop and phone sizes.

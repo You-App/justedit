@@ -730,7 +730,7 @@
     var paperEl = h('span', { class: 'ms-paper' });
     var noteEl = h('p', { class: 'ms-trunc', hidden: true });
     var zoomOut = h('output', { class: 'ms-zoom-v', 'aria-label': 'Zoom' });
-    var zFit = h('button', { class: 'ms-zb', 'data-zoom': 'fit', 'aria-pressed': 'true', text: 'Fit width' });
+    var zFit = h('button', { class: 'ms-zb', 'data-zoom': 'fit', 'aria-pressed': 'true', 'aria-label': 'Fit width' }, [h('span', { text: 'Fit' }), h('span', { class: 'ms-zb-w', text: ' width' })]);
     var zMinus = h('button', { class: 'ms-zb ms-zb-i', 'data-zoom': 'out', 'aria-label': 'Zoom out', title: 'Zoom out', text: '−' });
     var zPlus = h('button', { class: 'ms-zb ms-zb-i', 'data-zoom': 'in', 'aria-label': 'Zoom in', title: 'Zoom in', text: '+' });
     var zFull = h('button', { class: 'ms-zb', 'data-zoom': '1', 'aria-pressed': 'false', text: '100%' });
@@ -1021,7 +1021,9 @@
     function show(r) {
       if (dead) return;
       var top0 = stage.scrollTop, left0 = stage.scrollLeft, frag = doc.createDocumentFragment();
-      if (editing && !editing.node.closest('.mx')) endEdit(false);
+      /* a redraw that lands while a person types on the page must not lose their words: the edit moves to the new page */
+      var carry = null;
+      if (editing && !editing.node.closest('.mx')) { carry = { key: editing.node.getAttribute('data-ed'), text: edText(editing), raw: editing.raw }; endEdit(false); }
       last = r;
       if (Els) Els.layer(r.pages, extras);
       r.pages.forEach(function (pg, i) {
@@ -1040,6 +1042,13 @@
       pageNow();
       if (Els) Els.refresh();
       root.setAttribute('data-state', 'ready');
+      if (carry && carry.key) {
+        var again = [].filter.call(pagesBox.querySelectorAll('[data-ed]'), function (n) { return n.getAttribute('data-ed') === carry.key; })[0];
+        if (again && editOn(again) && editing && editing.raw === carry.raw && carry.text !== carry.raw) {
+          again.textContent = carry.text;
+          try { var sel = global.getSelection(), rng = doc.createRange(); rng.selectNodeContents(again); rng.collapse(false); sel.removeAllRanges(); sel.addRange(rng); } catch (e) { /* the caret stays where it is */ }
+        }
+      }
       emit();
       if (!tipped && !opts.embed && pagesBox.querySelector('[data-ed]')) {
         tipped = true;
@@ -1934,11 +1943,15 @@
       if (editing && editing.node.contains(e.target)) return;
       var n = e.target.closest('[data-ed]');
       if (!n || !pagesBox.contains(n) || e.target.closest('.mx') || (Els && Els.busy())) return;
-      var path = edParse(n.getAttribute('data-ed')), v = getAt(spec, path), isNum = typeof v === 'number';
-      if (typeof v !== 'string' && !isNum) return;
       if (Els) Els.select('');
+      editOn(n, e.clientX, e.clientY);
+    });
+    /* Starts typing in a text the app marked. False when its path does not lead to a text or a number in the spec. */
+    function editOn(n, x, y) {
+      var path = edParse(n.getAttribute('data-ed')), v = getAt(spec, path), isNum = typeof v === 'number';
+      if (typeof v !== 'string' && !isNum) return false;
       startEdit(n, {
-        value: String(v), lines: n.hasAttribute('data-ed-lines') && !isNum, max: Number(n.getAttribute('data-ed-max')) || 0, x: e.clientX, y: e.clientY,
+        value: String(v), lines: n.hasAttribute('data-ed-lines') && !isNum, max: Number(n.getAttribute('data-ed-max')) || 0, x: x, y: y,
         commit: function (t) {
           if (isNum) { t = parseFloat(t); if (!isFinite(t)) return false; }
           var ok = change(path, t, { force: true });
@@ -1946,7 +1959,8 @@
           return ok;
         }
       });
-    });
+      return true;
+    }
 
     /* ---------- the profile, and the short cuts at the top of the settings ---------- */
     function useProfile(quiet) {
