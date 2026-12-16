@@ -233,7 +233,9 @@
       pad: { full: [18, 16, 21, 16], quiet: [16, 13, 21, 13] },
       draw: function (L, c, quiet) {
         var W = L.W, H = L.H, a = L.art, i, j;
-        if (!quiet) L.img('art-enso.webp', W - S - 92, S + 6, 84, 84, { opacity: 0.11 });
+        /* the ensō: smaller and fainter, tucked into the top corner, so it stays a quiet mark behind a heading block rather than
+           a ring through the details beside it (owner review, Dec 2026: it crossed a question paper's maximum marks) */
+        if (!quiet) L.img('art-enso.webp', W - S - 50, S + 1, 48, 48, { opacity: 0.075 });
         L.img('art-stroke.webp', S, S + 0.2, quiet ? 38 : 62, quiet ? 4 : 6.6, { opacity: 0.94 });
         /* the seal */
         var sx = W - S - 11.5, sy = H - S - 11, g = a.group({ transform: 'rotate(-4 ' + r2(sx + 4.75) + ' ' + r2(sy + 4.75) + ')' });
