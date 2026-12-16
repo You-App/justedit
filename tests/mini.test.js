@@ -322,4 +322,28 @@ cases['a generated page loads and mounts its app'] = async ({ browser, base, h }
   h.assert.noErrors(page);
 };
 
+/* Owner, Dec 2026: "people are not able to click and change the layouts" (question paper maker; the calendar's occasions
+   too). The button's press scale made it the box its card-wide ::after sits in, so a real press on a card's picture ended
+   on the card and the click picked nothing. A real mouse press on the picture, on desktop and on a phone, in both makers. */
+cases['shell: a real press on a template card picture opens it, on desktop and on a phone (question paper, calendar)'] = async ({ browser, base, h }) => {
+  for (const [url, vp] of [['/question-paper-maker/', 'desktop'], ['/calendar-maker/', 'desktop'], ['/question-paper-maker/', 'phone'], ['/calendar-maker/', 'phone']]) {
+    const page = await shell(browser, base, h, vp, url);
+    if (vp === 'phone') { const tab = page.locator('.ms-tabs [data-tab="library"], .ms-tab[data-tab="library"], button:has-text("Templates")').first(); if (await tab.count()) await tab.click(); }
+    const cards = page.locator('.ms-left .ms-card');
+    const first = await state(page);
+    const card = cards.nth(1);
+    await card.scrollIntoViewIfNeeded();
+    const thumb = await card.locator('.ms-thumb').boundingBox();
+    h.assert(thumb, url + ' ' + vp + ': the second card has a picture');
+    await page.mouse.move(thumb.x + thumb.width / 2, thumb.y + thumb.height / 3);
+    await page.mouse.down(); await page.waitForTimeout(90); await page.mouse.up();
+    await settled(page);
+    const s = await state(page);
+    const on = await page.evaluate(() => { const c = document.querySelectorAll('.ms-left .ms-card')[1]; return c.classList.contains('is-on'); });
+    h.assert(on && JSON.stringify(s) !== JSON.stringify(first), url + ' ' + vp + ': the card pressed on its picture is opened (' + JSON.stringify(s).slice(0, 120) + ')');
+    h.assert.noErrors(page);
+    await page.context().close();
+  }
+};
+
 module.exports = cases;

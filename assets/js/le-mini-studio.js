@@ -808,7 +808,9 @@
       }
     });
     libBox.addEventListener('click', function (e) {
-      var b = e.target.closest('.ms-pick'); if (!b || !def) return;
+      /* a press that ends elsewhere on the card still picks it */
+      var card = e.target.closest('.ms-card'), b = e.target.closest('.ms-pick') || (card && !e.target.closest('button, a, input, select, textarea') ? card.querySelector('.ms-pick') : null);
+      if (!b || !def) return;
       var key = b.getAttribute('data-pick') || '';
       if (key.indexOf('t:') === 0) useTemplate(key.slice(2));
       else {
