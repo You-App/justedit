@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Captures the install-dialog screenshots, and draws the brand icons (icon-192/512, maskable-512, favicon-32,
+/* Captures the install-dialog screenshots, and draws the brand icons (icon-192/512, maskable-512, favicon-32, favicon.ico,
    og.jpg) and the app-shortcut icons referenced by manifest.webmanifest, from assets/icons/icon.svg (favicon), icon-large.svg and
    maskable.svg (the single source of the mark).
    Run from the repo root:  node scripts/screenshots.js [--icons-only]   then   node scripts/build.js
@@ -58,6 +58,22 @@ async function svgPng(page, svg, size) {
   return page.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: size, height: size } });
 }
 
+/* A Windows icon file holding PNG pictures (every browser since 2012 reads PNG entries). Browsers ask for /favicon.ico
+   by themselves (a raw file, a download, an old bookmark), so the site serves one beside the SVG the pages name. */
+function icoFromPngs(pngs) {
+  const head = Buffer.alloc(6 + 16 * pngs.length);
+  head.writeUInt16LE(0, 0); head.writeUInt16LE(1, 2); head.writeUInt16LE(pngs.length, 4);
+  let at = head.length;
+  pngs.forEach(({ size, png }, i) => {
+    const e = 6 + 16 * i;
+    head.writeUInt8(size >= 256 ? 0 : size, e); head.writeUInt8(size >= 256 ? 0 : size, e + 1);
+    head.writeUInt16LE(1, e + 4); head.writeUInt16LE(32, e + 6);
+    head.writeUInt32LE(png.length, e + 8); head.writeUInt32LE(at, e + 12);
+    at += png.length;
+  });
+  return Buffer.concat([head].concat(pngs.map((p) => p.png)));
+}
+
 async function brandIcons(browser, base) {
   const ROOTI = path.join(h.ROOT, 'assets', 'icons');
   /* icon.svg is the small cut (drawn at 16-32 px); icon-large.svg is the full mark for 192 px and up (scripts/logo/apply-logo.js) */
@@ -71,6 +87,12 @@ async function brandIcons(browser, base) {
     fs.writeFileSync(path.join(ROOTI, file), png);
     console.log(file, Math.round(png.length / 1024 * 10) / 10 + ' KB');
   }
+  /* /favicon.ico at the site root (both sites; scripts/deploy.sh): the small cut at 16, 32 and 48 px */
+  const icoPngs = [];
+  for (const size of [16, 32, 48]) icoPngs.push({ size, png: await svgPng(page, small, size) });   /* one page: one size at a time */
+  const ico = icoFromPngs(icoPngs);
+  fs.writeFileSync(path.join(h.ROOT, 'favicon.ico'), ico);
+  console.log('favicon.ico', Math.round(ico.length / 1024 * 10) / 10 + ' KB');
   for (const [name, glyph] of Object.entries(GLYPHS)) {
     const png = await svgPng(page, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">' + TILE +
       '<path d="M48 0C9.6 0 0 9.6 0 48s9.6 48 48 48 48-9.6 48-48S86.4 0 48 0z" fill="url(#t)"/><g transform="translate(24 24) scale(2)" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + glyph + '</g></svg>', 96);

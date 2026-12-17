@@ -409,4 +409,23 @@ cases['maker forms: the photo remove button is a 44px target that still draws a 
   h.assert(!/inset: -/.test(disc), 'the target does not rely on an overflow the thumbnail clips');
 };
 
+cases['favicon.ico: the small mark at 16, 32 and 48 px, served by both sites with its type, cached misses cleared'] = async ({ h }) => {
+  const ico = fs.readFileSync(path.join(ROOT, 'favicon.ico'));
+  h.assert(ico.readUInt16LE(0) === 0 && ico.readUInt16LE(2) === 1, 'an icon file header');
+  const n = ico.readUInt16LE(4), sizes = [];
+  for (let i = 0; i < n; i++) {
+    const e = 6 + 16 * i, at = ico.readUInt32LE(e + 12), len = ico.readUInt32LE(e + 8);
+    h.assert(at + len <= ico.length, 'entry ' + i + ' lies inside the file');
+    h.assert(ico.slice(at, at + 8).toString('hex') === '89504e470d0a1a0a', 'entry ' + i + ' is a PNG');
+    h.assert(ico.readUInt32BE(at + 16) === ico[e], 'entry ' + i + ' PNG width matches its directory entry');
+    sizes.push(ico[e]);
+  }
+  h.assert(sizes.join() === '16,32,48', 'sizes 16, 32 and 48: ' + sizes.join());
+  h.assert(ico.length < 12 * 1024, 'small: ' + ico.length + ' bytes');
+  const sh = fs.readFileSync(path.join(ROOT, 'scripts/deploy.sh'), 'utf8');
+  h.assert(/AGENT_INCLUDE=\([^)]*"favicon\.ico"/.test(sh), 'on the agents allow-list');
+  h.assert((sh.match(/pass "\$CC_PAGE" "image\/x-icon" "(favicon|\*)\.ico"/g) || []).length === 2, 'typed image/x-icon on both sites');
+  h.assert((sh.match(/"\/favicon\.ico"/g) || []).length === 2, 'both invalidation lists clear a cached 404');
+};
+
 module.exports = cases;

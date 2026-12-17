@@ -292,7 +292,7 @@ if [ "$TARGET" = agents ]; then
   # AGENT_INCLUDE is the whole allow-list; nothing else from the repo goes to the agents bucket.
   # Not the site home page (index.html) or sw.js: the agents landing is dist/agents/index.html and the worker dist/agents/sw.js (scripts/build.js,
   # CRITICAL_AGENTS: the studio, offline.html and the manifest), uploaded as /sw.js below.
-  AGENT_INCLUDE=("studio/*" "assets/*" "offline.html" "404.html" "manifest.webmanifest" "manifest-design.webmanifest" "llms.txt" "robots.txt" "schema/*.json" "agent-kit/*")
+  AGENT_INCLUDE=("studio/*" "assets/*" "offline.html" "404.html" "manifest.webmanifest" "manifest-design.webmanifest" "llms.txt" "robots.txt" "favicon.ico" "schema/*.json" "agent-kit/*")
   for d in "${PUBLIC_DOCS[@]}"; do AGENT_INCLUDE+=("docs/$d.md"); done
   echo "== Uploading the agent platform to $DEST$([ "$DRY" = 1 ] && echo ' (dry run)')"
   pass "$CC_MONTH" "" "assets/fonts/*" "assets/vendor/*"
@@ -309,6 +309,7 @@ if [ "$TARGET" = agents ]; then
   pass "$CC_PAGE" "" "offline.html" "404.html"
   pass "$CC_PAGE" "application/schema+json" "schema/*.json"
   pass "$CC_PAGE" "" "agent-kit/*" "studio/*" "llms.txt" "robots.txt"
+  pass "$CC_PAGE" "image/x-icon" "favicon.ico"   # browsers ask for it by themselves; without it they got a 404
   # Includes after NEVER on purpose (as in the site pass 6b): only these Markdown files get through.
   tree_up --exclude "*" "${NEVER[@]}" "${DOC_INCLUDES[@]}" --include "agent-kit/*.md" --cache-control "$CC_PAGE" --content-type "text/markdown; charset=utf-8" "${COMMON[@]}"
   # Downloads: CLI package tarball (npm pack tools/le-cli), agent-kit zip, MCP config. Built into dist/agent-downloads/
@@ -385,7 +386,8 @@ pass "$CC_CODE" "application/vnd.localeditor.workflow+json" "*.leworkflow"
 pass "$CC_CODE" "application/vnd.localeditor.project+zip" "*.leproject"
 # 6. Pages and site files: always revalidate. The three app manifests (docs/INSTALL.md) need their own type.
 pass "$CC_PAGE" "application/manifest+json" "manifest.webmanifest" "manifest-*.webmanifest"
-pass "$CC_PAGE" "" "*.html" "robots.txt" "sitemap.xml" "llms.txt" "*.ico"
+pass "$CC_PAGE" "" "*.html" "robots.txt" "sitemap.xml" "llms.txt"
+pass "$CC_PAGE" "image/x-icon" "*.ico"   # favicon.ico: browsers ask for it by themselves; typed, never guessed
 # 6b. Published guides for people and agents, at their repository paths (llms.txt links them): the agent guide, the
 #     format specs and the agent kit as plain Markdown, and the JSON Schema at its $id URL. The includes come after
 #     NEVER on purpose, so only these Markdown files are let through; every other docs/ and *.md file stays private.
@@ -453,11 +455,11 @@ if [ -n "$DIST" ]; then
     # Shards are new names (nothing to invalidate); index.json, designs and thumbnails may change in place.
     INV=("/$TPL/catalog.json" "/$TPL/index.json" "/$TPL/t/*" "/$TPL/previews/*")
   elif [ "$TARGET" = agents ]; then
-    INV=("/studio/*" "/sw.js" "/manifest*" "/llms.txt" "/agent-kit/*" "/docs/*" "/schema/*" "/downloads/*"
+    INV=("/studio/*" "/sw.js" "/manifest*" "/llms.txt" "/favicon.ico" "/agent-kit/*" "/docs/*" "/schema/*" "/downloads/*"
          "/assets/js/*" "/assets/css/*" "/assets/data/*" "/assets/i18n/*" "/assets/media/*" "/assets/photos/*" "/assets/img/*" "/assets/fonts/*" "/assets/engine/engine.json")
     if [ "$MODELS" = 1 ]; then INV+=("/models/manifest.json"); fi
   else
-  INV=("/" "/index.html" "/404.html" "/offline.html" "/sw.js" "/manifest*" "/robots.txt" "/sitemap.xml" "/llms.txt"
+  INV=("/" "/index.html" "/404.html" "/offline.html" "/sw.js" "/manifest*" "/robots.txt" "/sitemap.xml" "/llms.txt" "/favicon.ico"
        "/studio/*" "/pdf-studio/*" "/embed/*" "/assets/js/*" "/assets/css/*" "/assets/data/*" "/assets/i18n/*"
        "/assets/photos/*" "/assets/img/*" "/assets/fonts/*" "/assets/media/*" "/assets/icons/*" "/assets/vendor/*" "/assets/engine/engine.json")
   fi
