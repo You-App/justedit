@@ -3487,7 +3487,6 @@
     scene.load(p.pages[p.activePage]);
     S.silent = false;
     S.layerCount = layerCount();
-    setTimeout(function () { coachMark(0); }, 700);
     S.autoFit = true;
     fit();
     hideStart();
@@ -4759,7 +4758,6 @@
     add('view', { cmd: 'settings', icon: 'gauge', t: 'Settings', d: 'Speed, storage and offline' });
     add('help', { cmd: 'shortcuts', icon: 'keyboard', t: 'Keyboard shortcuts', d: 'Every key on one sheet', k: '?' });
     add('help', { cmd: 'trustPanel', icon: 'shield', t: 'Privacy proof', d: 'See that nothing leaves this device' });
-    if (window.LEWelcome) add('help', { cmd: 'welcome', icon: 'sparkle', t: 'Show the welcome again', d: 'Privacy, photo sources and offline use' });
     if (window.LEAgent) add('help', { cmd: 'agentMode', icon: 'sparkle', t: 'Agent mode…', d: 'Let an AI agent drive the editor', more: 1 });
     if (rawCmd('rawLicence')) add('help', { cmd: 'rawLicence', icon: 'file', t: 'Camera RAW licence', d: 'The licence of the RAW engine', more: 1 });
     add('help', { href: '../recipes/', icon: 'recipes', t: 'Recipe library', d: 'Ready-made looks and edits' });
@@ -5967,9 +5965,10 @@
     if (t === 'rebus-designer') { cmd('wordArt:rebus'); return; }
     if (/^word-art(-[a-z0-9]+)?$/.test(t || '')) { cmd(t === 'word-art' ? 'wordArt' : 'wordArt:' + t.slice(9)); return; }   /* the Word art studio dialog, or one of its styles (le-studio-wordartlab.js) */
     if (!t || !TOOL_MAP[t]) return;
-    /* A link to a search or a kind of template ("Make an invitation") opens the one big gallery over the start screen, not
-       a second, narrow one beside it. On a phone the panel is the full page already. */
-    if (t === 'templates' && !S.project && !isPhone() && /[?&](q|cat|size)=/.test(location.search) && LE.modules && LE.modules.need) {
+    /* A link to the templates (?tool=design, ?tool=templates), a search or a kind of template ("Make an invitation") opens
+       the one big gallery over the start screen right away, not a second, narrow one beside it. On a phone the panel is
+       the full page already. */
+    if ((t === 'design' || t === 'templates') && !S.project && !isPhone() && LE.modules && LE.modules.need) {
       LE.modules.need('templates').then(function () { if (S.project || !LE.templates.openGallery()) openPanel('templates'); }).catch(function () { openPanel('templates'); });
       return;
     }
