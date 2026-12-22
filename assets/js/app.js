@@ -249,9 +249,11 @@
 
   var root = document.documentElement;
   try {
-    /* One rule on every page, error pages included: light unless this person chose Dark, or chose Auto (which follows the
-       system). A dark system alone never turns a page dark. The head snippet on each page applies the same rule before the first frame. */
+    /* One rule on every page, error pages included: the studio follows the system when this person has not chosen a theme
+       (Auto); other pages stay light unless Dark or Auto is chosen. A dark system alone never turns the other pages dark.
+       The head snippet on each studio page applies the same rule before the first frame. */
     var saved = localStorage.getItem('le-theme') || localStorage.getItem('it-theme');
+    if (!saved && (document.body.classList.contains('sx-body') || document.body.classList.contains('ps-body'))) saved = 'auto';
     if (saved === 'auto') saved = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     root.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
     /* Aqua is the default for anyone who has not chosen; Clear is the one theme with no attribute (the base token set). */
@@ -348,8 +350,13 @@
   LEX.appearance = {
     skins: SKINS,
     skin: function () { var k = lsGetA('le-skin'); return SKINS.some(function (x) { return x.id === k; }) ? k : DEFAULT_SKIN; },
-    /* Nothing stored means Light. Auto is a choice and is stored as "auto", so it holds on every page. */
-    mode: function () { var m = lsGetA('le-theme') || lsGetA('it-theme'); return m === 'dark' || m === 'auto' ? m : 'light'; },
+    /* Nothing stored means Auto on the studio pages (they follow the system) and Light on the other pages. Auto is a choice and
+       is stored as "auto", so it holds on every page. */
+    mode: function () {
+      var m = lsGetA('le-theme') || lsGetA('it-theme');
+      if (!m) return document.body && (document.body.classList.contains('sx-body') || document.body.classList.contains('ps-body')) ? 'auto' : 'light';
+      return m === 'dark' || m === 'auto' ? m : 'light';
+    },
     state: function () { return { skin: LEX.appearance.skin(), mode: LEX.appearance.mode(), dark: root.getAttribute('data-theme') === 'dark' }; },
     setSkin: function (id) {
       if (!SKINS.some(function (x) { return x.id === id; })) return;
