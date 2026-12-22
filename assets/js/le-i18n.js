@@ -375,7 +375,11 @@
       var go = function () { set(saved); };
       if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', go); else go();
     } else if (!saved) {
-      var ask = function () { suggest(); };
+      var ask = function () {
+        /* A browser in Russian gets Russian at once, with no question. Other languages still get the one-time offer. */
+        if (browserLang() === 'ru') { set('ru'); return; }
+        suggest();
+      };
       if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', ask); else ask();
     }
   }
