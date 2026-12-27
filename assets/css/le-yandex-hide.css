@@ -1,0 +1,64 @@
+/* Yandex Games build only: linked from index.html by scripts/build-yandex.js.
+   Extra layer over the LE_YANDEX checks in the scripts: online photo library controls stay hidden
+   even if a script draws them.    The Kanva collection and local folders are not touched. The privacy proof (home side menu and Help menu)
+   and its link in the "Where is my work kept?" popover are hidden too. */
+.lsg-connect-btn,
+.lsg-connect,
+.lsg-side [data-connect],
+.lsg-navgroup:has([data-connect]),
+.lsg-row [data-src="openverse"],
+.lsg-row [data-src="pixabay"],
+.lsg-row [data-src="pexels"],
+.lsg-row [data-src="unsplash"],
+.lsg-row [data-src="iconify"],
+.lsg-setup-line,
+.lsg-libs-off,
+.lsg-consent:not(.gm-consent),
+.sh-side [data-act="privacy"],
+.sx-mm-card[data-cmd="trustPanel"],
+.sx-pop-saveinfo [data-cmd="trustPanel"],
+.sx-online-libs,
+.sx-photo-setup,
+.qs-link[data-online],
+.ph-source,
+details[data-le-fold="settings.offline"],
+[data-le-help="settings.offline"],
+.ld-studio-btn,
+.ld-studio-note,
+.lp-sub a[href*="device-check"],
+.lp-sub {
+  display: none !important;
+}
+
+/* Hidden for now (kept in the code for later): other download ways, Print, and the menu's job chooser. */
+.sxe-ways,
+.sxe-act[data-act="print"],
+.sxe-printnote,
+.sx-pop-app [data-cmd="startChooser"] {
+  display: none !important;
+}
+
+/* No text selection and no long-press callout anywhere (the "i" help sheets, the download panel too).
+   Text fields and the canvas text editor keep selection. */
+html,
+body,
+html * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+input,
+textarea,
+[contenteditable="true"],
+.le-textedit {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
+}
+img,
+canvas {
+  -webkit-user-drag: none;
+}
+.tpgx-grid img {
+  pointer-events: none;
+}
