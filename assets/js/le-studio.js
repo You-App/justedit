@@ -1,12 +1,15 @@
-/* JustEdit Design Studio: a live, layered design editor on LE.Scene. Originals are never changed. */
+/* Kanva Design Studio: a live, layered design editor on LE.Scene. Originals are never changed. */
 (function () {
   'use strict';
   var LE = window.LE;
   if (!LE || !LE.Scene || !LE.project) return;
   var PANELS = window.LEStudioPanels || {};
+  var OFF = window.LE_YANDEX_OFF || {};   /* Yandex Games build: features left out of the archive */
   var HOOKS = PANELS._hooks = PANELS._hooks || {};
   function fire(name, a, b) {
     var out;
+    /* Late scripts (le-yandex.js) use this to know that the studio has finished booting and fired 'ready'. */
+    if (name === 'ready') PANELS._ready = true;
     (HOOKS[name] || []).forEach(function (f) {
       try { var r = f(ctx, a, b); if (r) out = r; } catch (err) { console.error(err); }
     });
@@ -1004,13 +1007,13 @@
     }
     row('Document colors', docColors());
     row('Recent', S.recentColors);
-    row('JustEdit palette', PALETTE);
+    row('Kanva palette', PALETTE);
     if (o.gradient) row('Gradients', GRADIENTS, true);
     return openPop(anchor, body, { title: o.title || 'Color', cls: 'sx-pop-colors' });
   }
 
   /* ---------- Shell ---------- */
-  /* Header (spec §5.3), left to right: the logo (a link to the JustEdit home, goHome saves first) and "…" = the app menu (File, Edit, View, Help) · the design title with its menu and
+  /* Header (spec §5.3), left to right: the logo (a link to the Kanva home, goHome saves first) and "…" = the app menu (File, Edit, View, Help) · the design title with its menu and
      the one save status (it opens the privacy proof; it replaces the "Private by design" pill) · Undo, Redo · Simple | Expert
      (1280 px and wider; the View menu below that) · Share (grey) · Download, the one filled button. History, Performance,
      Theme, Shortcuts and Start left the header: they are in the app menu. On a phone: menu · title · Undo · Download (icon). */
@@ -1027,10 +1030,12 @@
     markNoDesign();
     var st = S.dirty ? 'dirty' : 'saved';
     E.head.innerHTML =
-      '<span class="sx-logo"><a class="sx-logo-home" href="../" data-home aria-label="JustEdit home" title="JustEdit home"><span class="sx-mark">' + MARK + '</span></a>' +
+      '<span class="sx-logo">' + (window.LE_YANDEX
+        ? '<button type="button" class="sx-logo-home" data-home aria-label="Home" title="Home"><img class="sx-mark" src="assets/icons/icon.svg" alt="" width="28" height="28"></button>'
+        : '<a class="sx-logo-home" href="../" data-home aria-label="Home" title="Home"><img class="sx-mark" src="assets/icons/icon.svg" alt="" width="28" height="28"></a>') +
       '<button type="button" class="sx-logo-btn sx-file-btn has-label" data-cmd="fileMenu" aria-haspopup="dialog" aria-expanded="false" aria-label="Menu: file, save, edit, view and help" title="Menu" data-le-help="shell.menu" data-le-help-at="none">' + ic('more', 'sx-logo-more') + '<span class="sx-lbl">Menu</span></button></span>' +
       '<div class="sx-title">' +
-        '<span class="sx-home-t le-wordmark" aria-hidden="true">justedit<span></span></span>' +
+        (window.LE_YANDEX ? '<span class="sx-home-t le-wordmark" aria-hidden="true">Kanva<span></span></span>' : '<span class="sx-home-t le-wordmark" aria-hidden="true">Kanva<span></span></span>') +
         '<label class="sx-name"><span class="sr">Design name</span><input id="sx-name" value="' + esc(name) + '" maxlength="120" spellcheck="false" aria-label="Design name"></label>' +
         '<button type="button" class="sx-iconbtn sx-title-btn sx-head-act" data-cmd="titleMenu" aria-haspopup="menu" aria-expanded="false" aria-label="Design options: rename, resize, duplicate" title="Design options" data-le-help="shell.title" data-le-help-at="none">' + ic('chev') + '</button>' +
         '<button type="button" class="sx-save" id="sx-save" data-cmd="trustPanel" data-state="' + st + '" aria-haspopup="dialog" title="Nothing leaves this device. See what this page has sent." data-le-help="shell.status" data-le-help-at="none"><i aria-hidden="true"></i><span>' + saveText(st) + '</span></button>' +
@@ -1042,8 +1047,9 @@
       '<button type="button" class="sx-iconbtn sx-head-act has-label" data-cmd="undo" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)"' + (S.canUndo ? '' : ' disabled') + '>' + ic('undo') + '<span>Undo</span></button>' +
       '<button type="button" class="sx-iconbtn sx-head-act sx-redo has-label" data-cmd="redo" aria-label="Redo (Ctrl+Shift+Z)" title="Redo (Ctrl+Shift+Z)"' + (S.canRedo ? '' : ' disabled') + '>' + ic('redo') + '<span>Redo</span></button>' +
       modeSeg() +
-      '<button type="button" class="btn sx-share sx-head-act" data-cmd="share" aria-label="Share" title="Share" data-le-help="shell.share" data-le-help-at="none">' + ic('share') + '<span>Share</span></button>' +
-      '<button type="button" class="btn btn-gold sx-download sx-head-act" data-cmd="export" aria-label="Download" title="Download (Ctrl+E)">' + ic('download') + '<span>Download</span></button>';
+      '<button type="button" class="btn btn-gold sx-download sx-head-act" data-cmd="export" aria-label="Download" title="Download (Ctrl+E)">' + ic('download') + '<span>Download</span></button>' +
+      /* Themes on the home only (right-hand corner): the same Appearance sheet as in the menu and Settings. */
+      '<button type="button" class="sx-iconbtn sx-home-theme" data-appearance aria-label="Appearance" title="Appearance" data-le-help="theme-mode" data-le-help-at="none">' + ic('moon') + '</button>';
     var input = byId('sx-name');
     input.addEventListener('change', function () {
       if (!S.project) return;
@@ -1405,7 +1411,7 @@
   function panelRepair(bad) {
     PM.repairs++;
     pmNote('repair', (bad || []).join('; '));
-    try { console.warn('JustEdit panels: put right: ' + (bad || []).join('; ')); } catch (e) {}
+    try { console.warn('Kanva panels: put right: ' + (bad || []).join('; ')); } catch (e) {}
     var id = S.panel, p = E.panel;
     if (id && !PANELS[id]) { S.panel = null; S.panelSpec = null; id = null; }
     if (typeof sheetGrab !== 'undefined' && sheetGrab) guard('grab', function () { sheetGrab.cancel(); });
@@ -2600,7 +2606,7 @@
     if (t === 'text') out += it('upper', 'upper', l && l.uppercase ? 'Normal case' : 'Uppercase') + (PANELS._cmds && PANELS._cmds.fields && !E.tool.querySelector('[data-cmd^="fields:"]') ? it('fields:make', 'sheet', 'Make it fillable') : '');
     /* a text behind a subject (le-studio-textfx.js): its dialog opens again from here */
     if (t === 'text' && l && scene.layers().slice(scene.layers().findIndex(function (x) { return x.id === l.id; }) + 1).some(function (x) { return x.type === 'image' && x.cutout && /^Subject \(in front/.test(x.name || ''); })) out += it('photoTextBehind', 'text', 'Edit text behind');
-    if (t === 'image') out += it('photoPage:adjust', 'adjust', 'Adjust') + it('photoPage:effects', 'sparkle', 'Effects') + it('photoTextBehind', 'text', 'Text behind subject') + it('eraseObjects', 'eraser', 'Remove objects') + it('enhancePhoto', 'wand', 'Enhance photo') + it('tool:upscale', 'upscale', 'Upscale') + it('redactStart', 'shield', 'Hide parts') + it('setBg', 'background', 'Set as background') + it('resetLayer', 'reset', 'Reset edits') + it('tool:metadata', 'metadata', 'Photo details');
+    if (t === 'image') out += it('photoPage:adjust', 'adjust', 'Adjust') + it('photoPage:effects', 'sparkle', 'Effects') + it('photoTextBehind', 'text', 'Text behind subject') + (OFF.eraser ? '' : it('eraseObjects', 'eraser', 'Remove objects')) + (OFF.enhance ? '' : it('enhancePhoto', 'wand', 'Enhance photo')) + (OFF.upscale ? '' : it('tool:upscale', 'upscale', 'Upscale')) + it('redactStart', 'shield', 'Hide parts') + it('setBg', 'background', 'Set as background') + it('resetLayer', 'reset', 'Reset edits') + it('tool:metadata', 'metadata', 'Photo details');
     if (t === 'shape' || t === 'svg' || t === 'path' || t === 'group') out += it('flipMenu', 'flip', 'Flip…');
     if (l && t !== 'image' && bgSource(l) && !l.locked) out += it('setBg', 'background', 'Set as background');
     return out;
@@ -4393,7 +4399,7 @@
       case 'versionRestore': restoreVersion(); break;
       case 'yourDesigns': openPanel('projects'); break;
       case 'versionCancel': cancelPreview(); break;
-      case 'newDesign': closePop(); flushSave(); releaseUrls(); releasePhotosSoon(); S.project = null; scene.load(LE.Scene.blank(1080, 1080)); renderHead(); showStart(); break;
+      case 'newDesign': closePop(); flushSave(); releaseUrls(); releasePhotosSoon(); S.project = null; scene.load(LE.Scene.blank(1080, 1080)); renderHead(); showStart(); openStartGallery(); break;
       case 'openPhoto': closePop(); pickFiles('add'); break;
       case 'importProject': closePop(); pickFiles('project'); break;
       case 'exportProject': closePop(); exportProject(); break;
@@ -4588,7 +4594,7 @@
         { cmd: 'photoPage:effects', icon: 'sparkle', label: 'Effects' }, { cmd: 'crop', icon: 'crop', label: 'Crop' },
         { cmd: 'eraseObjects', icon: 'eraser', label: 'Remove objects' }, { cmd: 'enhancePhoto', icon: 'wand', label: 'Enhance photo' },
         { cmd: 'tool:upscale', icon: 'upscale', label: 'Upscale' }, { cmd: 'photoTextBehind', icon: 'text', label: 'Text behind subject' },
-        { cmd: 'redactStart', icon: 'shield', label: 'Hide parts' }] },
+        { cmd: 'redactStart', icon: 'shield', label: 'Hide parts' }].filter(function (x) { return !(OFF.cutout && x.cmd === 'cutout') && !(OFF.eraser && x.cmd === 'eraseObjects') && !(OFF.enhance && x.cmd === 'enhancePhoto') && !(OFF.upscale && x.cmd === 'tool:upscale'); }) },
       { cmd: 'replace', icon: 'replace', label: (l.slot || !l.src) ? 'Replace photo' : 'Replace…', ctx: true }, l.src ? { cmd: 'setBg', icon: 'background', label: 'Set as background', disabled: lk } : null,
       { cmd: 'removeBg', icon: 'pipette', label: 'Remove a plain colour' }, { cmd: 'resetLayer', icon: 'reset', label: 'Reset edits' }, { cmd: 'tool:metadata', icon: 'metadata', label: 'Photo details' }]);
     /* Patterns, gradients, waves, blobs, icons, illustrations and stickers become the page background the same way. */
@@ -4758,11 +4764,12 @@
     add('view', { cmd: 'settings', icon: 'gauge', t: 'Settings', d: 'Speed, storage and offline' });
     add('help', { cmd: 'shortcuts', icon: 'keyboard', t: 'Keyboard shortcuts', d: 'Every key on one sheet', k: '?' });
     add('help', { cmd: 'trustPanel', icon: 'shield', t: 'Privacy proof', d: 'See that nothing leaves this device' });
-    if (window.LEAgent) add('help', { cmd: 'agentMode', icon: 'sparkle', t: 'Agent mode…', d: 'Let an AI agent drive the editor', more: 1 });
-    if (rawCmd('rawLicence')) add('help', { cmd: 'rawLicence', icon: 'file', t: 'Camera RAW licence', d: 'The licence of the RAW engine', more: 1 });
-    add('help', { href: '../recipes/', icon: 'recipes', t: 'Recipe library', d: 'Ready-made looks and edits' });
-    add('help', { href: '../pdf-studio/', icon: 'file', t: 'Go to PDF Studio', d: 'Sign, fill, merge and convert PDFs' });
-    add('help', { href: '../', icon: 'home', t: 'JustEdit home', d: 'Every tool and studio', home: 1 });
+    add('help', { cmd: 'eraseAll', icon: 'x', t: 'Erase everything', d: 'Clear settings, designs and photos from this device' });
+    if (!OFF.studioOnly && window.LEAgent) add('help', { cmd: 'agentMode', icon: 'sparkle', t: 'Agent mode…', d: 'Let an AI agent drive the editor', more: 1 });
+    if (!OFF.studioOnly && rawCmd('rawLicence')) add('help', { cmd: 'rawLicence', icon: 'file', t: 'Camera RAW licence', d: 'The licence of the RAW engine', more: 1 });
+    if (!OFF.studioOnly) add('help', { href: '../recipes/', icon: 'recipes', t: 'Recipe library', d: 'Ready-made looks and edits' });
+    if (!OFF.studioOnly) add('help', { href: '../pdf-studio/', icon: 'file', t: 'Go to PDF Studio', d: 'Sign, fill, merge and convert PDFs' });
+    if (!OFF.studioOnly) add('help', { href: '../', icon: 'home', t: 'Kanva home', d: 'Every tool and studio', home: 1 });
     return L.filter(function (o) { return !o.more; }).concat(L.filter(function (o) { return o.more; }));
   }
   function mmCard(o) {
@@ -4931,8 +4938,19 @@
     if (b) b.setAttribute('aria-checked', String(on));
     toast(on ? 'Info tips are on' : 'Info tips are off. Turn them back on in the menu or Settings.');
   }
-  /* The logo and "JustEdit home": save unsaved work first, then leave (no "leave site?" prompt). */
+  /* The logo and "Kanva home": save unsaved work first, then leave (no "leave site?" prompt). */
   function goHome(e, a) {
+    /* The Yandex Games build stays in the game: the logo leaves the design and opens the studio's own home screen.
+       The open design is saved and let go, so a photo picked on the home screen starts a new design. */
+    if (window.LE_YANDEX) {
+      e.preventDefault(); closePop(); cancelPreview();
+      var finish = function () {
+        releaseUrls(); releasePhotosSoon(); S.project = null; S.baseId = null;
+        scene.load(LE.Scene.blank(1080, 1080)); renderHead(); showStart(); openStartGallery();
+      };
+      if (S.project && S.dirty) saveNow().then(finish, finish); else finish();
+      return;
+    }
     if (!S.dirty || !S.project) return;
     e.preventDefault();
     var href = a.href;
@@ -5360,7 +5378,7 @@
   window.addEventListener('pointercancel', function () { if (!S.pointer) return; S.pointer = false; setTimeout(settle, 0); });
   lostTouch(function () { return !!S.pointer; }, function () { S.pointer = false; setTimeout(settle, 0); }, E.sceneEl);
 
-  /* The logo and the menu's "JustEdit home" (a plain click; a new-tab click leaves this page as it is). */
+  /* The logo and the menu's "Kanva home" (a plain click; a new-tab click leaves this page as it is). */
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[data-home]');
     if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
@@ -5378,6 +5396,8 @@
     else if (b && !/^(textDone|bold|italic|underline|strike|align|list|size)(:|$)/.test(b.getAttribute('data-cmd'))) scene._commitEdit(true);
   }, true);
   root.addEventListener('click', function (e) {
+    var hb = e.target.closest && e.target.closest('button[data-home]');
+    if (hb && root.contains(hb)) { e.preventDefault(); goHome(e, hb); return; }
     var p = e.target.closest('[data-panel-btn]');
     if (p) {
       var id = p.getAttribute('data-panel-btn');
@@ -5882,7 +5902,7 @@
 
   /* ---------- Expert mode boot hook (docs/EXPERT-UI.md): the workspace in assets/js/expert/ loads on the first switch ---------- */
   (window.LE_SUPPORT_DEFS = window.LE_SUPPORT_DEFS || []).push({ id: 'expert.workspace', name: 'Expert mode', group: 'Design Studio', needs: ['canvas-2d'], wants: ['webgl2', 'pointer-fine', 'device-memory-4gb'], memoryMB: 400 });
-  var XP_JS = new URL('../assets/js/expert/expert.js', location.href).href;
+  var XP_JS = new URL('assets/js/expert/expert.js', location.href).href;
   function xpOn() { return root.classList.contains('is-expert'); }
   function xpData(l) { return l && (l.type === 'adjust' || (l.fx && l.fx.length) || (l.mask && l.mask.parts) || l.retouch); }
   function modeSeg() { var x = xpOn(), tt = window.IT && IT.tt ? IT.tt : function (k, en) { return en; }; return '<span class="sx-mode" role="group" aria-label="' + tt('mode.label', 'Workspace') + '" data-i18n-attr="aria-label:mode.label"><button type="button" data-cmd="mode:simple" aria-pressed="' + !x + '" title="Simple mode (Ctrl Shift E)" data-i18n="mode.simple">' + tt('mode.simple', 'Simple') + '</button><button type="button" data-cmd="mode:expert" aria-pressed="' + x + '" title="Expert mode (Ctrl Shift E)" data-i18n="mode.expert">' + tt('mode.expert', 'Expert') + '</button></span>'; }
@@ -5957,6 +5977,15 @@
     if (isPhone() && S.project && typeof m !== 'string' && m[1] && m[1].crop) { var ci = targetImage(); if (ci) { startCrop(ci.id); return; } }
     openPanel(typeof m === 'string' ? m : m[0], typeof m === 'string' ? {} : Object.assign({}, m[1]));
   }
+  /* The studio opens on the inspiration feed (the full-screen window: Templates, Layouts and Quick makers in one scroll).
+     It opens every time the studio is entered without a chosen tool link, and again whenever the person is back on the
+     start screen (New design, the Kanva home button in the game build). Closing it with "+" shows the start screen. */
+  function openStartGallery() {
+    if (!LE.modules || !LE.modules.need) return;
+    LE.modules.need('templates').then(function () {
+      if (LE.templates && LE.templates.openGallery) LE.templates.openGallery();
+    }, function () {});
+  }
   function applyToolParam() {
     var t = new URLSearchParams(location.search).get('tool');
     if (t === 'shape-studio') { cmd('shapeLab'); return; }   /* the Shape studio dialog (le-studio-shapelab.js) */
@@ -5968,7 +5997,7 @@
     /* A link to the templates (?tool=design, ?tool=templates), a search or a kind of template ("Make an invitation") opens
        the one big gallery over the start screen right away, not a second, narrow one beside it. On a phone the panel is
        the full page already. */
-    if ((t === 'design' || t === 'templates') && !S.project && !isPhone() && LE.modules && LE.modules.need) {
+    if ((t === 'design' || t === 'templates') && !S.project && LE.modules && LE.modules.need) {
       LE.modules.need('templates').then(function () { if (S.project || !LE.templates.openGallery()) openPanel('templates'); }).catch(function () { openPanel('templates'); });
       return;
     }
@@ -6057,12 +6086,14 @@
   }
   ctx.launchKind = launchKind;
   function boot() {
+    var handed = false, openedById = false;
     var handoff = LE.handoff ? LE.handoff.take().catch(function () { return null; }) : Promise.resolve(null);
     return handoff.then(function (ho) {
       /* An unusable gradient record falls through to the normal start below. */
       if (ho && ho.meta && ho.meta.kind === 'gradient') return addHandoffGradient(ho.meta).then(function (r) { return r ? { done: r } : null; }, function () { return null; });
       return ho;
     }).then(function (ho) {
+      if (ho) handed = true;
       if (ho && ho.done) return ho.done;
       if (ho && ho.meta && ho.meta.kind === 'svg') return addHandoffSvg(ho.meta);
       if (ho && ho.blob) {
@@ -6094,6 +6125,7 @@
       try { last = localStorage.getItem('le-studio-last'); } catch (e) {}
       if (how.design) {
         /* ?design=<id>: that design, whatever opened the page (a missing one leaves the start screen). */
+        openedById = true;
         return openProject(how.design).then(function () { return 'ok'; }, function () { return null; });
       }
       if (!last) return null;
@@ -6115,6 +6147,9 @@
     }).then(function (r) {
       if (!S.project) showStart();
       if (r !== 'panel') applyToolParam();
+      /* The feed opens every time the studio is entered, also over the design that came back from the last visit. A
+         tool link, a shared design link, a home search or a hand-off opens its own thing instead. */
+      if (!handed && !openedById && r !== 'panel' && !S.panel && !/[?&](?:tool|make|q)=/.test(location.search)) openStartGallery();
       fire('ready', r);
     }).catch(function (err) {
       console.error(err);
